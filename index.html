@@ -2169,7 +2169,7 @@
       lines: [
         ['第三章：收果。小树大约 5 个月就会结出红红的果串。', 'Chapter 3: Harvest. In about 5 months the young palms will grow bunches of red fruit.', 'Bab 3: Menuai. Dalam kira-kira 5 bulan, pokok muda akan berbuah tandan merah.'],
         ['果熟了，要自己选一家果站卖。下雨路会变泥，罗里会卡住，记得建一座小涵管桥。', 'When the fruit is ripe, you choose a station to sell it. Rain turns the road to mud and the lorry can get stuck, so remember to build a small culvert bridge.', 'Bila buah masak, kamu pilih stesen untuk jual. Hujan buat jalan berlumpur dan lori boleh tersangkut, jadi ingat bina jambatan pembetung kecil.'],
-        ['卖之前先估一估有几吨，卖完对一对单据。伯伯最看重：诚实守信。你自己也要做一个讲信用的人。', 'Before selling, guess how many tonnes you have; after selling, check the receipt. What matters most: 诚实守信 (chéng shí shǒu xìn) — be honest and keep your word.', 'Sebelum jual, anggar berapa tan; selepas jual, semak resit. Yang paling penting: 诚实守信 (chéng shí shǒu xìn) — jujur dan tepati janji.']
+        ['伯伯做了几十年生意，最看重诚实守信：秤一定要准，说过的话一定要算数。卖完果，记得看看单据。', 'I have done business for decades, and what matters most is 诚实守信 (chéng shí shǒu xìn) — be honest and keep your word: the scale must be fair, and a promise must be kept. After selling, check your receipt.', 'Pak Cik sudah berniaga berpuluh tahun. Yang paling penting ialah 诚实守信 (chéng shí shǒu xìn) — jujur dan tepati janji: timbangan mesti tepat, janji mesti ditepati. Selepas jual, semak resit kamu.']
       ],
       done: ['第一次卖果了！记住：诚实的人，大家都愿意跟你做生意。第三章完成！', 'Your first sale! Remember: everyone likes to do business with an honest person. Chapter 3 complete!', 'Jualan pertama kamu! Ingat: semua orang suka berniaga dengan orang jujur. Bab 3 selesai!']
     },
@@ -2833,7 +2833,7 @@
     // 三家价格只差 RM 20；哪一家秤不老实，画面上不说，只有坊间传闻
     const stations = [
       { id: 'siyanzai', name: '四眼仔油棕', label: ['四眼仔油棕', 'Four-Eyes Palm', 'Sawit Empat Mata'], ico: '👓', price: state.basePrice - 20, stealRate: 0, leakRate: 0,
-        desc: ['村口的老果站，开了很多年', 'An old station at the village entrance, open for many years', 'Stesen lama di pintu masuk kampung, sudah bertahun-tahun'] },
+        desc: ['开了很多年的老字号，村里的老园主都放心在这里卖', 'A trusted old station — the village\'s senior planters all sell here', 'Stesen lama yang dipercayai — pekebun veteran kampung semua jual di sini'] },
       { id: 'aming', name: '阿明果站', label: ['阿明果站', 'Ah Ming\'s', 'Kedai Ah Ming'], ico: '🏪', price: state.basePrice, stealRate: 0.36, leakRate: 0,
         desc: ['镇上的大果站，门口挂着大价钱牌', 'A big station in town with a large price board', 'Stesen besar di pekan dengan papan harga besar'] },
       { id: 'aqiang', name: '阿强果站', label: ['阿强果站', 'Ah Keong\'s', 'Kedai Ah Keong'], ico: '🏠', price: state.basePrice, stealRate: 0.28, leakRate: 0.12,
@@ -2845,7 +2845,7 @@
     const GOSSIP = [
       ['咖啡店里，李叔小声说：“阿明那边的秤啊……我上次卖完，回家越算越不对。”', 'At the coffee shop, Uncle Lee whispers: "That scale at Ah Ming\'s… after I sold there, my numbers just did not add up."', 'Di kedai kopi, Pak Cik Lee berbisik: "Timbangan di kedai Ah Ming tu… lepas saya jual, kira-kira tak kena."'],
       ['菜市场的阿姨说：“阿强那里收果，果串怎么好像会变少……”', 'An auntie at the market says: "At Ah Keong\'s, somehow the bunches seem to get fewer…"', 'Seorang mak cik di pasar berkata: "Di kedai Ah Keong, entah kenapa tandan buah macam berkurang…"'],
-      ['工人阿迪说：“我表哥说，卖果前自己先估吨数，卖完对一对单据，就知道哪家实在。”', 'Worker Adi says: "My cousin says: guess the tonnes before you sell, then check the receipt. You will know who is honest."', 'Pekerja Adi berkata: "Sepupu saya kata: anggar tan sebelum jual, kemudian semak resit. Nanti tahu siapa yang jujur."']
+      ['工人阿迪说：“我表哥的果都载去四眼仔油棕，他说那里的单据跟自己估的一模一样。”', 'Worker Adi says: "My cousin always sends his fruit to Four-Eyes Palm. He says the receipt matches his own guess every time."', 'Pekerja Adi berkata: "Sepupu saya selalu hantar buah ke Sawit Empat Mata. Katanya resit sama dengan anggaran dia setiap kali."']
     ];
     const gossip = heard ? `<div class="gossip">🗣️ ${tr('坊间传闻', 'Village talk', 'Cakap-cakap orang kampung')}：${T3(GOSSIP[Math.floor(Math.random() * GOSSIP.length)])}</div>` : '';
     showModal({
@@ -2929,7 +2929,7 @@
                   body: tr(`你估大约有 <b>${rawTons} 吨</b>，单据上只写 <b>${paidTons} 吨</b>，拿到 <b>RM ${net.toLocaleString()}</b>。<div class="gossip">🗣️ 隔壁的陈伯看了单据，摇摇头：“差那么多？村里早有人在讲那边的秤……你自己想一想吧。”</div>`,
                            `You guessed about <b>${rawTons} t</b>, but the receipt says only <b>${paidTons} t</b>. You got <b>RM ${net.toLocaleString()}</b>.<div class="gossip">🗣️ Old Mr Tan next door looks at the receipt and shakes his head: "So much less? People in the village have been talking about that scale… think about it."</div>`,
                            `Kamu anggar kira-kira <b>${rawTons} tan</b>, tetapi resit tulis <b>${paidTons} tan</b> sahaja. Dapat <b>RM ${net.toLocaleString()}</b>.<div class="gossip">🗣️ Pak Cik Tan sebelah rumah lihat resit dan geleng kepala: "Kurang banyak tu? Orang kampung memang ada cakap pasal timbangan di situ… fikirlah sendiri."</div>`),
-                  tip: tr('卖果前先估一估吨数，卖完对一对单据。哪一家实在，自己心里就有数。', 'Guess the tonnes before selling, then check the receipt. You will soon know which station is honest.', 'Anggar tan sebelum jual, kemudian semak resit. Nanti kamu tahu stesen mana yang jujur.')
+                  tip: tr('老园主都说：单据跟自己估的一样，才是实在的果站。', 'The senior planters say: an honest station gives a receipt that matches your own guess.', 'Pekebun veteran berkata: stesen yang jujur beri resit yang sama dengan anggaran kamu.')
                 });
               }
               if (!state.seenFirstHarvestVideo) {
