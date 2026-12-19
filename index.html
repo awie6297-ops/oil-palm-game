@@ -318,6 +318,24 @@
   .ts-sub { display: inline-block; margin-top: 10px; font-size: clamp(15px, 4vw, 19px); font-weight: 800; color: #fff;
     background: rgba(20, 83, 45, 0.78); border-radius: 999px; padding: 6px 16px; }
   .ts-gap { flex: 1; min-height: 26px; }
+  .ts-start { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 420px; }
+  .ts-play { width: 100%; font-size: 26px; font-weight: 900; color: #fff; padding: 18px 20px; border-radius: 22px;
+    background: linear-gradient(180deg, #34d36f, #16a34a); box-shadow: 0 6px 0 #0f6b32, 0 14px 26px rgba(0,0,0,0.3);
+    animation: tsPulse 1.8s ease-in-out infinite; }
+  .ts-play small { display: block; font-size: 15px; font-weight: 800; opacity: 0.95; margin-top: 3px; }
+  .ts-play:active { transform: translateY(4px); box-shadow: 0 2px 0 #0f6b32; }
+  .ts-switch { font-size: 17px; font-weight: 900; color: #14532d; background: rgba(255,255,255,0.93); padding: 10px 20px;
+    border-radius: 999px; box-shadow: 0 3px 10px rgba(0,0,0,0.22); }
+  .who-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .who-btn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 2px solid #bbf7d0;
+    background: #f0fdf4; text-align: left; }
+  .who-btn .w-ico { font-size: 28px; }
+  .who-btn .w-n { font-size: 18px; font-weight: 900; color: #14532d; }
+  .who-btn .w-m { font-size: 13px; font-weight: 700; color: #64748b; }
+  .who-btn.new { border-style: dashed; border-color: #86efac; background: #fff; }
+  .name-input { width: 100%; font-size: 22px; font-weight: 900; text-align: center; padding: 12px; border: 3px solid #86efac;
+    border-radius: 14px; margin: 4px 0 12px; color: #14532d; outline: none; }
+  @keyframes tsPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
   .ts-pick { font-size: 19px; font-weight: 900; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.6); margin-bottom: 10px; }
   .ts-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; width: 100%; max-width: 780px; }
   .ts-card { background: rgba(255,255,255,0.95); border-radius: 20px; padding: 12px 8px 10px; display: flex; flex-direction: column;
@@ -442,8 +460,7 @@
       <div class="ts-sub">跟着四眼仔伯伯，从一片老芭做到百万园主！</div>
     </div>
     <div class="ts-gap"></div>
-    <div class="ts-pick">👇 你是谁？点你的名字开始</div>
-    <div class="ts-cards" id="tsCards"></div>
+    <div class="ts-start" id="tsStart"></div>
     <div class="ts-board" id="tsBoard"></div>
   </div>
   <button class="ts-menu-btn" id="tsMenuBtn" title="大人用的设定">⚙️</button>
@@ -3822,29 +3839,38 @@
     actors = []; particles = []; floatTexts = []; fallingFruits = [];
   }
 
+  function playerMeta(d) {
+    return d ? `第 ${d.month} 月 · ⭐ ${(d.badges || []).length} · RM ${Number(d.cash || 0).toLocaleString()}` : '还没开始';
+  }
+  function lastPlayer() {
+    let id = null;
+    try { id = localStorage.getItem(LAST_USER_KEY); } catch {}
+    const p = id && getPlayerList().find(x => x.id === id);
+    return p && getSlotData(p.id, p.n) ? p : null;
+  }
+  function freeSlot() {
+    return getPlayerList().find(x => !getSlotData(x.id, x.n)) || null;
+  }
+
   function promptNameSelect() {
     const ts = document.getElementById('titleScreen');
     const list = getPlayerList();
-    document.getElementById('tsCards').innerHTML = list.map(x => {
-      const d = getSlotData(x.id, x.n);
-      const meta = d
-        ? `<span class="ts-meta">第 ${d.month} 月 · ⭐ ${(d.badges || []).length}</span><span class="ts-meta money">💰 RM ${Number(d.cash || 0).toLocaleString()}</span>`
-        : '<span class="ts-meta new">✨ 新的开始</span>';
-      return `<button class="ts-card ${d ? 'has' : ''}" data-pid="${x.id}">
-        <span class="ts-ava">${x.ico}</span>
-        <span class="ts-name">${escapeHtml(x.n)}</span>${meta}
-      </button>`;
-    }).join('');
+    const last = lastPlayer();
+    const box = document.getElementById('tsStart');
+    box.innerHTML = last
+      ? `<button class="ts-play" id="tsPlay">▶ 继续玩<small>${last.ico} ${escapeHtml(last.n)} · ${playerMeta(getSlotData(last.id, last.n))}</small></button>
+         <button class="ts-switch" id="tsWho">👥 换人玩</button>`
+      : `<button class="ts-play" id="tsPlay">▶ 开始玩</button>
+         ${list.some(x => getSlotData(x.id, x.n)) ? '<button class="ts-switch" id="tsWho">👥 家里已经有人在玩？点这里</button>' : ''}`;
+    document.getElementById('tsPlay').addEventListener('click', () => last ? startPlayer(last.id) : startNewPlayer());
+    document.getElementById('tsWho')?.addEventListener('click', openWhoModal);
 
     const board = list.map(x => ({ ...x, d: getSlotData(x.id, x.n) })).filter(x => x.d).sort((a, b) => b.d.cash - a.d.cash);
     const bEl = document.getElementById('tsBoard');
-    bEl.style.display = board.length ? 'block' : 'none';
+    bEl.style.display = board.length > 1 ? 'block' : 'none';
     bEl.innerHTML = `<div class="ts-board-h">🏆 家族荣誉榜</div>` + board.slice(0, 7).map((x, i) =>
       `<div class="ts-board-row"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${x.ico} ${escapeHtml(x.n)}</span><b>RM ${Number(x.d.cash || 0).toLocaleString()}</b></div>`).join('');
 
-    document.querySelectorAll('#tsCards [data-pid]').forEach(btn => {
-      btn.addEventListener('click', () => startPlayer(btn.dataset.pid));
-    });
     document.getElementById('tsMenu').classList.remove('open');
     document.getElementById('modalBg').classList.remove('open');
     if (!ts.classList.contains('open')) {
@@ -3854,9 +3880,65 @@
     }
   }
 
-  function startPlayer(pid) {
+  // 换人玩：只列出已经在玩的人 + 新玩家
+  function openWhoModal() {
+    const players = getPlayerList().map(x => ({ ...x, d: getSlotData(x.id, x.n) })).filter(x => x.d);
+    document.getElementById('mIcon').textContent = '👥';
+    document.getElementById('mTitle').textContent = '谁要玩？';
+    document.getElementById('mBody').innerHTML = '';
+    document.getElementById('mTip').style.display = 'none';
+    const cWrap = document.getElementById('mChoices');
+    cWrap.innerHTML = `<div class="who-list">${players.map(x => `
+      <button class="who-btn" data-pid="${x.id}"><span class="w-ico">${x.ico}</span><span><div class="w-n">${escapeHtml(x.n)}</div><div class="w-m">${playerMeta(x.d)}</div></span></button>`).join('')}
+      <button class="who-btn new" id="whoNew"><span class="w-ico">➕</span><span><div class="w-n">我是新玩家</div><div class="w-m">进去后再打自己的名字</div></span></button>
+    </div><button class="btn-3d blue" id="whoClose">返回</button>`;
+    cWrap.querySelectorAll('[data-pid]').forEach(b => b.addEventListener('click', () => startPlayer(b.dataset.pid)));
+    document.getElementById('whoNew').addEventListener('click', startNewPlayer);
+    document.getElementById('whoClose').addEventListener('click', () => document.getElementById('modalBg').classList.remove('open'));
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  // 新玩家：先进游戏，再问名字
+  function startNewPlayer() {
+    const slot = freeSlot();
+    if (!slot) {
+      showModal({ icon: '😅', title: '位子满了', body: '这个家庭已经有 7 个人在玩了。请爸爸妈妈在 ⚙️ 爸爸后台 或 改名字 里整理一下。' });
+      return;
+    }
+    const custom = loadCustomNames(); custom[slot.id] = '新园主';
+    try { localStorage.setItem(CUSTOM_NAMES_KEY, JSON.stringify(custom)); } catch {}
+    startPlayer(slot.id, true);
+    setTimeout(() => askPlayerName(slot.id), 2800);
+  }
+  function askPlayerName(pid) {
+    document.getElementById('mIcon').textContent = '🌱';
+    document.getElementById('mTitle').textContent = '欢迎来到油棕园！你叫什么名字？';
+    document.getElementById('mBody').innerHTML = '打你的名字，以后打开游戏就会记得你。';
+    document.getElementById('mTip').style.display = 'none';
+    const cWrap = document.getElementById('mChoices');
+    cWrap.innerHTML = `<input class="name-input" id="newName" maxlength="10" placeholder="例如：小明" autocomplete="off">
+      <button class="btn-3d" id="newNameOk">✅ 好了，开始种油棕！</button>`;
+    const inp = document.getElementById('newName');
+    const done = () => {
+      const n = inp.value.trim();
+      if (!n) { inp.focus(); inp.style.borderColor = '#f87171'; return; }
+      const custom = loadCustomNames(); custom[pid] = n;
+      try { localStorage.setItem(CUSTOM_NAMES_KEY, JSON.stringify(custom)); } catch {}
+      state.playerName = n;
+      saveState(); renderUI();
+      document.getElementById('modalBg').classList.remove('open');
+      sfxFanfare();
+      toast(`你好，${n}小园主！`, 'good');
+    };
+    document.getElementById('newNameOk').addEventListener('click', done);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(); });
+    document.getElementById('modalBg').classList.add('open');
+    setTimeout(() => inp.focus(), 100);
+  }
+
+  function startPlayer(pid, isNew = false) {
     const player = getPlayerList().find(p => p.id === pid) || { id: pid, n: '小园主' };
-    const saved = getSlotData(pid, player.n);
+    const saved = isNew ? null : getSlotData(pid, player.n);
     if (saved) {
       state = saved;
       state.slotId = pid;
@@ -3865,8 +3947,8 @@
     } else {
       state = freshState();
       state.slotId = pid;
-      state.playerName = player.n;
-      toast(`欢迎你，${player.n}小园主！新油棕园开张啦！`, 'good');
+      state.playerName = isNew ? '新园主' : player.n;
+      if (!isNew) toast(`欢迎你，${player.n}小园主！新油棕园开张啦！`, 'good');
     }
     actors = []; particles = []; floatTexts = []; fallingFruits = [];
     sfxFanfare();
