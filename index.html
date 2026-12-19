@@ -371,6 +371,41 @@
     .ts-name { font-size: 18px; }
     .ts-meta { font-size: 13px; }
   }
+  /* ===== 第 2 段：伯伯讲故事 ===== */
+  .story { position: fixed; inset: 0; z-index: 90; display: none; background: #86ccff; overflow: hidden; }
+  .story.open { display: block; }
+  .story-bg { position: absolute; inset: 0; }
+  .story-shade { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0) 24%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.42) 100%); }
+  .story-card { position: absolute; left: 0; right: 0; top: calc(max(16px, env(safe-area-inset-top)) + 44px); text-align: center; padding: 0 12px;
+    opacity: 0; transform: translateY(-18px) scale(0.94); transition: opacity 0.6s, transform 0.6s; pointer-events: none; }
+  .story-card.show { opacity: 1; transform: none; }
+  .sc-n { display: inline-block; background: #fde047; color: #14532d; font-weight: 900; font-size: 17px; border-radius: 999px; padding: 4px 16px; box-shadow: 0 3px 0 #ca8a04; }
+  .sc-t { font-size: clamp(36px, 10vw, 62px); font-weight: 900; color: #fff; line-height: 1.15; margin-top: 6px;
+    text-shadow: 0 3px 0 #16a34a, 0 6px 0 #15803d, 0 12px 22px rgba(0,0,0,0.4); }
+  .sc-s { display: inline-block; margin-top: 8px; background: rgba(20,83,45,0.82); color: #fff; font-weight: 800; font-size: 17px; border-radius: 999px; padding: 5px 16px; }
+  .story-skip { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 2; background: rgba(255,255,255,0.92);
+    font-weight: 900; font-size: 15px; color: #14532d; padding: 8px 15px; border-radius: 999px; box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
+  .story-box { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+    width: min(700px, calc(100% - 20px)); display: flex; gap: 12px; align-items: flex-start; background: #fffdf3;
+    border: 4px solid #16a34a; border-radius: 22px; padding: 12px 14px 22px; box-shadow: 0 7px 0 #0f6b32, 0 16px 30px rgba(0,0,0,0.35);
+    cursor: pointer; opacity: 0; transition: opacity 0.3s, transform 0.3s; user-select: none; }
+  .story-box.show { opacity: 1; transform: translateX(-50%); }
+  .sb-face { flex: 0 0 68px; height: 68px; }
+  .sb-main { flex: 1; min-width: 0; }
+  .sb-name { display: inline-block; background: #16a34a; color: #fff; font-weight: 900; font-size: 15px; border-radius: 999px; padding: 2px 12px; margin-bottom: 4px; }
+  .sb-text { font-size: 20px; font-weight: 800; line-height: 1.5; color: #1f2937; min-height: 60px; }
+  .sb-next { position: absolute; right: 14px; bottom: 4px; font-size: 16px; color: #16a34a; animation: sbBlink 1s infinite; }
+  @keyframes sbBlink { 50% { opacity: 0.2; } }
+  .mentor-ico { width: 30px; height: 30px; }
+  .pill.chap { background: #fef3c7; color: #92400e; cursor: pointer; border: 1.5px solid #fcd34d; }
+  .gossip { margin-top: 8px; background: #f1f5f9; border-left: 4px solid #94a3b8; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #334155; text-align: left; }
+  .ts-lang { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; z-index: 2; display: flex; gap: 3px;
+    background: rgba(255,255,255,0.93); border-radius: 999px; padding: 4px; box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
+  .ts-lang button { font-size: 14px; font-weight: 900; padding: 7px 10px; border-radius: 999px; color: #14532d; }
+  .ts-lang button.on { background: #16a34a; color: #fff; }
+  .ts-logo { margin-top: 46px; }
+  @media (max-width: 520px) { .sb-text { font-size: 18px; } .sb-face { flex-basis: 52px; height: 52px; } .story-box { gap: 9px; padding: 10px 11px 20px; } }
 </style>
 </head>
 <body>
@@ -385,17 +420,19 @@
           <span class="pill" id="hudMonth">第 1 月</span>
           <span class="pill sun" id="hudWeather">☀️ 晴天</span>
           <span class="pill" id="hudFamily">👤 单身园主</span>
+          <span class="pill chap" id="hudChapter">📖 1/6</span>
         </div>
       </div>
     </div>
     <div class="hud-right">
       <div class="stat-pill money">💰 <span id="hudCash">RM 1,000</span></div>
       <div class="stat-pill star" title="好名声与口碑">🤝 <span id="hudRep">20</span></div><div class="stat-pill star">⭐ <span id="hudBadges">0/12</span></div>
-      <button class="save-btn" id="btnSave" title="保存当前进度">💾 存档</button>
+      <button class="save-btn" id="btnSave" title="保存当前进度" data-i18n="save">💾 存档</button>
       <button class="icon-btn" id="btnSwitch" title="切换小园主/登录页">👤</button>
       <button class="icon-btn" id="btnDadDash" title="爸爸后台：查看全员进度">📊</button>
       <button class="icon-btn" id="btnSettings" title="自定义玩家名字">⚙️</button>
       <button class="icon-btn" id="btnShare" title="复制游戏链接分享给朋友">📤</button>
+      <button class="icon-btn" id="btnLang" title="语言 Language Bahasa">🌐</button>
       <button class="icon-btn" id="btnMute" title="开关声音">🔊</button>
       <button class="icon-btn" id="btnReset" title="重新开始">🔄</button>
     </div>
@@ -408,43 +445,43 @@
     <div class="top-strip">
       <div class="plot-switch" id="plotSwitch"></div>
       <div class="mentor">
-        <div class="mentor-ico">🌴</div>
+        <div class="mentor-ico" id="mentorFace"></div>
         <div class="mentor-msg" id="mentorText">第1步：点「🚜 推土机开芭」，看黄色推土机把青芭推平！</div>
       </div>
     </div>
 
     <div class="canvas-box">
       <canvas id="gameCanvas"></canvas>
-      <button class="cam-reset" id="btnCamReset" title="镜头回正">🎥 回正</button>
-      <div class="canvas-hint">👆 一指拖动转镜头 · 两指放大 · 点树也能互动</div>
+      <button class="cam-reset" id="btnCamReset" title="镜头回正" data-i18n="camReset">🎥 回正</button>
+      <div class="canvas-hint" data-i18n="camHint">👆 一指拖动转镜头 · 两指放大 · 点树也能互动</div>
     </div>
 
     <div class="bottom-strip">
       <div class="meters">
         <div class="m-box">
-          <div class="m-top"><span>❤️ 健康</span><span id="valHealth">100%</span></div>
+          <div class="m-top"><span data-i18n="health">❤️ 健康</span><span id="valHealth">100%</span></div>
           <div class="m-track"><div class="m-fill" id="barHealth" style="width:100%;background:#22a055;"></div></div>
         </div>
         <div class="m-box">
-          <div class="m-top"><span>🍽 营养</span><span id="valFood">65%</span></div>
+          <div class="m-top"><span data-i18n="food">🍽 营养</span><span id="valFood">65%</span></div>
           <div class="m-track"><div class="m-fill" id="barFood" style="width:65%;background:#2589f5;"></div></div>
         </div>
         <div class="m-box">
-          <div class="m-top"><span>🌿 杂草</span><span id="valWeed">10%</span></div>
+          <div class="m-top"><span data-i18n="weed">🌿 杂草</span><span id="valWeed">10%</span></div>
           <div class="m-track"><div class="m-fill" id="barWeed" style="width:10%;background:#84cc16;"></div></div>
         </div>
       </div>
-      <button class="btn-3d blue" id="btnNextMonth">⏭️ 进入下个月，看小树长大！</button>
+      <button class="btn-3d blue" id="btnNextMonth" data-i18n="next">⏭️ 进入下个月，看小树长大！</button>
     </div>
   </section>
 
   <!-- RIGHT: 4-TAB COMPACT PANEL -->
   <section class="right-col">
     <div class="tab-bar">
-      <button class="tab-btn active" data-tab="work">🚜 干活</button>
-      <button class="tab-btn" data-tab="shop">🛠 工具</button>
-      <button class="tab-btn" data-tab="life">🏡 成长理财</button>
-      <button class="tab-btn" data-tab="badges">⭐ 徽章</button>
+      <button class="tab-btn active" data-tab="work" data-i18n="tWork">🚜 干活</button>
+      <button class="tab-btn" data-tab="shop" data-i18n="tShop">🛠 工具</button>
+      <button class="tab-btn" data-tab="life" data-i18n="tLife">🏡 成长理财</button>
+      <button class="tab-btn" data-tab="badges" data-i18n="tBadges">⭐ 徽章</button>
     </div>
     <div class="panel-body" id="panelBody"></div>
   </section>
@@ -455,20 +492,33 @@
   <div class="ts-shade"></div>
   <div class="ts-content">
     <div class="ts-logo">
-      <div class="ts-badge">🌴 3D 油棕园</div>
-      <div class="ts-title">小小油棕园主</div>
-      <div class="ts-sub">跟着四眼仔伯伯，从一片老芭做到百万园主！</div>
+      <div class="ts-badge" data-i18n="tsBadge">🌴 3D 油棕园</div>
+      <div class="ts-title" data-i18n="tsTitle">小小油棕园主</div>
+      <div class="ts-sub" data-i18n="tsSub">跟着四眼仔伯伯，从一片老芭做到百万园主！</div>
     </div>
     <div class="ts-gap"></div>
     <div class="ts-start" id="tsStart"></div>
     <div class="ts-board" id="tsBoard"></div>
   </div>
+  <div class="ts-lang" id="tsLang"><button data-lang="zh">华文</button><button data-lang="en">English</button><button data-lang="ms">Melayu</button></div>
   <button class="ts-menu-btn" id="tsMenuBtn" title="大人用的设定">⚙️</button>
   <div class="ts-menu" id="tsMenu">
-    <button id="tsDad">📊 爸爸后台</button>
-    <button id="tsNames">✏️ 改名字</button>
-    <button id="tsShare">📤 分享游戏</button>
-    <button id="tsFam">☁️ 家人一起玩（家庭码）</button>
+    <button id="tsDad" data-i18n="tsDad">📊 爸爸后台</button>
+    <button id="tsNames" data-i18n="tsNames">✏️ 改名字</button>
+    <button id="tsShare" data-i18n="tsShare">📤 分享游戏</button>
+    <button id="tsFam" data-i18n="tsFam">☁️ 家人一起玩（家庭码）</button>
+  </div>
+</div>
+
+<div class="story" id="story">
+  <div class="story-bg" id="storyBg"></div>
+  <div class="story-shade"></div>
+  <div class="story-card" id="storyCard"><div class="sc-n" id="scN"></div><div class="sc-t" id="scT"></div><div class="sc-s" id="scS"></div></div>
+  <button class="story-skip" id="storySkip">跳过 ⏭</button>
+  <div class="story-box" id="storyBox">
+    <div class="sb-face" id="sbFace"></div>
+    <div class="sb-main"><div class="sb-name" id="sbName">四眼仔伯伯</div><div class="sb-text" id="sbText"></div></div>
+    <div class="sb-next">▶</div>
   </div>
 </div>
 
@@ -745,6 +795,45 @@
 <script>
 (() => {
   'use strict';
+  // ---------- 语言：华文 / English / Melayu（每部手机自己记，不上云） ----------
+  const LANG_KEY = 'opg_lang';
+  let LANG = (() => { try { return localStorage.getItem(LANG_KEY); } catch { return null; } })();
+  if (!['zh', 'en', 'ms'].includes(LANG)) LANG = 'zh';
+  function tr(zh, en, ms) { return LANG === 'en' ? en : LANG === 'ms' ? ms : zh; }
+  const STR = {
+    save: ['💾 存档', '💾 Save', '💾 Simpan'],
+    camReset: ['🎥 回正', '🎥 Reset', '🎥 Pusat'],
+    camHint: ['👆 一指拖动转镜头 · 两指放大 · 点树、点伯伯都能互动', '👆 Drag to turn · pinch to zoom · tap trees or Uncle', '👆 Seret untuk pusing · cubit untuk zum · tekan pokok atau Pak Cik'],
+    health: ['❤️ 健康', '❤️ Health', '❤️ Kesihatan'],
+    food: ['🍽 营养', '🍽 Nutrients', '🍽 Nutrien'],
+    weed: ['🌿 杂草', '🌿 Weeds', '🌿 Rumpai'],
+    next: ['⏭️ 进入下个月，看小树长大！', '⏭️ Next month — watch the palms grow!', '⏭️ Bulan depan — lihat pokok membesar!'],
+    tWork: ['🚜 干活', '🚜 Work', '🚜 Kerja'],
+    tShop: ['🛠 工具', '🛠 Tools', '🛠 Alatan'],
+    tLife: ['🏡 成长理财', '🏡 Life & Money', '🏡 Hidup & Wang'],
+    tBadges: ['⭐ 徽章', '⭐ Badges', '⭐ Lencana'],
+    tsBadge: ['🌴 3D 油棕园', '🌴 3D Oil Palm Farm', '🌴 Ladang Sawit 3D'],
+    tsTitle: ['小小油棕园主', 'Little Palm Planter', 'Pekebun Sawit Cilik'],
+    tsSub: ['跟着四眼仔伯伯，从一片老芭做到百万园主！', 'Follow Uncle Four-Eyes from one old plot to a million!', 'Ikut Pak Cik Empat Mata, dari satu lot lama hingga jutawan!'],
+    tsDad: ['📊 爸爸后台', '📊 Parents\' page', '📊 Halaman ibu bapa'],
+    tsNames: ['✏️ 改名字', '✏️ Edit names', '✏️ Tukar nama'],
+    tsShare: ['📤 分享游戏', '📤 Share game', '📤 Kongsi permainan'],
+    tsFam: ['☁️ 家人一起玩（家庭码）', '☁️ Play with family (family code)', '☁️ Main bersama keluarga (kod keluarga)']
+  };
+  function S(k) { const a = STR[k]; return a ? tr(a[0], a[1], a[2]) : k; }
+  function applyStatic() {
+    document.documentElement.lang = LANG === 'zh' ? 'zh-Hans' : LANG;
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = S(el.dataset.i18n); });
+    document.querySelectorAll('#tsLang [data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+  }
+  function setLang(l) {
+    if (!['zh', 'en', 'ms'].includes(l)) return;
+    LANG = l;
+    try { localStorage.setItem(LANG_KEY, l); } catch {}
+    applyStatic();
+    renderUI();
+    if (document.getElementById('titleScreen').classList.contains('open')) promptNameSelect();
+  }
 
   const SLOT_PREFIX = 'kid_oil_palm_slot_v3_';
   const LAST_USER_KEY = 'kid_oil_palm_last_user_v3';
@@ -790,7 +879,7 @@
     { id: 'basal', icon: '🏗️', name: '挖洞底肥王', lesson: '挖泥机挖洞，工人放鸡粪底肥，根系才强壮！' },
     { id: 'plant', icon: '🌱', name: '小小种植家', lesson: '大家合力种下小苗并浇水，油棕宝宝安家啦！' },
     { id: 'rain', icon: '🌧️', name: '懂天气达人', lesson: '大雨会把化肥冲走，雨天施有机肥最聪明！' },
-    { id: 'station', icon: '👓', name: '精明卖果王', lesson: '报价高不一定赚得多！选「四眼仔油棕站」实秤足重、名声最好，实拿反而更多！' },
+    { id: 'station', icon: '👓', name: '精明卖果王', lesson: '报价高不一定拿得多！卖完对一对单据，选实在的果站，长远拿得最多。' },
     { id: 'marry', icon: '💍', name: '幸福成家', lesson: '辛勤管理油棕芭存到钱，迎娶贤惠老婆一起打拼！' },
     { id: 'kids', icon: '👶', name: '儿女双全', lesson: '生了可爱宝宝，从小带孩子认识油棕园！' },
     { id: 'expand', icon: '🗺️', name: '大地主扩建', lesson: '买下新一段青芭重新布局，打造家族大油棕园！' },
@@ -855,6 +944,10 @@
       seenFirstHarvestVideo: false,
       didIntegrityEv: false,
       didDelayedEv: false,
+      introSeen: false,   // 看过伯伯开场
+      chapter: 1,         // 第几章（1-6）
+      chSeen: [],         // 看过哪几章的开头
+      cheatedCount: 0,    // 被果站坑过几次（之后会听到坊间传闻）
       tab: 'work',
       plots: [
         makePlot('A', 'A段老芭', true, 'flat', false),
@@ -953,12 +1046,12 @@
     document.getElementById('mTitle').textContent = title || '';
     document.getElementById('mBody').innerHTML = body || '';
     const tEl = document.getElementById('mTip');
-    if (tip) { tEl.textContent = '💡 小课堂：' + tip; tEl.style.display = 'block'; }
+    if (tip) { tEl.textContent = tr('💡 小课堂：', '💡 Tip: ', '💡 Tip: ') + tip; tEl.style.display = 'block'; }
     else tEl.style.display = 'none';
 
     const cWrap = document.getElementById('mChoices');
     cWrap.innerHTML = '';
-    const list = choices || [{ label: '我知道啦！', btnClass: 'btn-3d', onClick: null }];
+    const list = choices || [{ label: tr('我知道啦！', 'Got it!', 'Faham!'), btnClass: 'btn-3d', onClick: null }];
     list.forEach(c => {
       const btn = document.createElement('button');
       if (c.html) {
@@ -1505,6 +1598,7 @@
     // 停着的罗里
     world.idleLorry = makeLorry(); world.idleLorry.position.set(-12.2, 0, ROAD_Z - 0.1); scene.add(world.idleLorry);
     world.idleLorry.userData.tap = 'lorry';
+    buildUncle();
 
     // 6 个种树位
     world.spots = [];
@@ -1702,7 +1796,7 @@
     if (st.sig !== state.stationSign) {
       st.sig = state.stationSign;
       if (st.sign.map) st.sign.map.dispose();
-      st.sign.map = good ? textTex([state.stationSign, '公道 · 服务最好'], '#fef08a', '#14532d', '#15803d') : textTex([state.stationSign, '卖果站'], '#fee2e2', '#991b1b', '#b91c1c');
+      st.sign.map = good ? textTex([state.stationSign, '油棕收购站'], '#fef08a', '#14532d', '#15803d') : textTex([state.stationSign, '卖果站'], '#fee2e2', '#991b1b', '#b91c1c');
       st.sign.needsUpdate = true;
       st.roof.color.setHex(good ? 0x16a34a : 0xdc2626);
     }
@@ -1966,11 +2060,11 @@
     '屋子暖暖的，心也暖暖的！'
   ];
   function tapAt(clientX, clientY) {
-    if (busy || camMode === 'title') return;
+    if (busy || camMode === 'title' || camMode === 'story') return;
     const rect = renderer.domElement.getBoundingClientRect();
     const ndc = new T.Vector2((clientX - rect.left) / rect.width * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     const ray = new T.Raycaster(); ray.setFromCamera(ndc, camera);
-    const targets = [world.house, world.idleLorry, ...world.spots];
+    const targets = [world.house, world.idleLorry, world.uncle, ...world.spots].filter(Boolean);
     const hits = ray.intersectObjects(targets, true);
     let tag = null, idx = -1;
     for (const h of hits) {
@@ -1989,6 +2083,7 @@
   function onTap(tag, i) {
     const p = getPlot();
     const roadY = H * 0.84;
+    if (tag === 'uncle') { talkToUncle(); return; }
     if (tag === 'house') {
       houseBounce = 18;
       sfxFanfare();
@@ -2032,11 +2127,345 @@
     }
   }
 
+  // ================= 第 2 段：四眼仔伯伯 + 开场故事 + 六章 =================
+  const UNCLE_SVG = '<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="31" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><ellipse cx="32" cy="24" rx="19" ry="13" fill="#d1d5db"/><circle cx="32" cy="35" r="17" fill="#f2c79a"/><path d="M15 31 q2-15 17-15 q15 0 17 15 q-4-8-17-8 q-13 0-17 8z" fill="#e5e7eb"/><circle cx="15.5" cy="36" r="3" fill="#f2c79a"/><circle cx="48.5" cy="36" r="3" fill="#f2c79a"/><circle cx="25" cy="34" r="5.6" fill="#fff" fill-opacity=".55" stroke="#111827" stroke-width="2.3"/><circle cx="39" cy="34" r="5.6" fill="#fff" fill-opacity=".55" stroke="#111827" stroke-width="2.3"/><line x1="30.6" y1="34" x2="33.4" y2="34" stroke="#111827" stroke-width="2"/><circle cx="25" cy="34.3" r="1.7" fill="#111827"/><circle cx="39" cy="34.3" r="1.7" fill="#111827"/><path d="M25 41.5 q7 -3.5 14 0" stroke="#9ca3af" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M27 44.5 q5 4 10 0" stroke="#7c2d12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
+  const UNCLE_NAME = () => tr('四眼仔伯伯', 'Uncle Four-Eyes', 'Pak Cik Empat Mata');
+
+  // 每章：名字、成语、目标、开场对白、完成对白、镜头
+  const CHAPTERS = [
+    null,
+    {
+      name: ['开芭', 'Clearing the Land', 'Membuka Tanah'],
+      idiom: ['先苦后甜 xiān kǔ hòu tián', '先苦后甜 (xiān kǔ hòu tián) — work hard first, sweet days later', '先苦后甜 (xiān kǔ hòu tián) — susah dahulu, senang kemudian'],
+      goals: [{ t: ['用推土机把 A 段青芭推平', 'Bulldoze the bush on Plot A', 'Tolak semak di Lot A dengan jentolak'], ok: s => stageOf(s.plots[0]) >= 1 }],
+      shots: ['fieldHigh', 'fieldLow', 'uncle'],
+      lines: [
+        ['第一章：开芭。这片老芭长满了野草和杂树，要先推平，才能种新的油棕。', 'Chapter 1: Clearing the land. This old plot is full of wild grass and bushes. We must clear it before we can plant new oil palms.', 'Bab 1: Membuka tanah. Lot lama ini penuh rumput dan semak. Kita mesti tolak dahulu, baru boleh tanam kelapa sawit baharu.'],
+        ['你手上有 RM 1,000。可以先推芭，也可以先买跑车、先结婚摆酒……想清楚再按哦！', 'You have RM 1,000. You can clear the land first, or buy a sports car, or throw a big wedding party… think carefully before you tap!', 'Kamu ada RM 1,000. Boleh tolak tanah dahulu, atau beli kereta sport, atau buat majlis kahwin besar… fikir baik-baik sebelum tekan!'],
+        ['伯伯教你一个成语：先苦后甜。先把钱用在会生钱的地方，以后才有甜甜的好日子。', 'Here is a Chinese idiom: 先苦后甜 (xiān kǔ hòu tián) — work hard first, sweet days later. Spend money on things that make money first.', 'Ini satu simpulan bahasa Cina: 先苦后甜 (xiān kǔ hòu tián) — susah dahulu, senang kemudian. Guna wang untuk benda yang menjana wang dahulu.']
+      ],
+      done: ['做得好！先投资，以后才有收成。第一章完成啦！', 'Well done! Invest first, harvest later. Chapter 1 complete!', 'Syabas! Labur dahulu, baru ada hasil. Bab 1 selesai!']
+    },
+    {
+      name: ['种树', 'Planting', 'Menanam'],
+      idiom: ['拔苗助长 bá miáo zhù zhǎng', '拔苗助长 (bá miáo zhù zhǎng) — pulling seedlings up does not help them grow', '拔苗助长 (bá miáo zhù zhǎng) — tarik anak pokok tidak buat ia cepat besar'],
+      goals: [
+        { t: ['挖洞，放鸡粪底肥', 'Dig holes and add chicken-manure base fertilizer', 'Gali lubang dan letak baja tahi ayam'], ok: s => stageOf(s.plots[0]) >= 3 },
+        { t: ['大家一起种下 6 棵小苗', 'Plant 6 seedlings together', 'Tanam 6 anak pokok bersama-sama'], ok: s => stageOf(s.plots[0]) >= 4 }
+      ],
+      shots: ['spots', 'fieldLow', 'uncle'],
+      lines: [
+        ['第二章：种树。地推平了，现在请挖泥机挖洞，工人放鸡粪底肥，根才会长得强壮。', 'Chapter 2: Planting. The land is flat now. The excavator digs holes, and the workers put in chicken-manure fertilizer so the roots grow strong.', 'Bab 2: Menanam. Tanah sudah rata. Jengkaut gali lubang, pekerja letak baja tahi ayam supaya akar kuat.'],
+        ['然后大家一起种小苗、浇水。以后每个月要除草、施肥。下大雨就用有机肥，肥料才不会被冲走。', 'Then we plant the seedlings and water them. Every month, remove weeds and add fertilizer. When it rains hard, use organic fertilizer so it is not washed away.', 'Kemudian kita tanam anak pokok dan siram. Setiap bulan, cabut rumput dan bubuh baja. Bila hujan lebat, guna baja organik supaya tidak dihanyutkan.'],
+        ['古时候有个农夫嫌禾苗长得慢，把它们一棵棵拔高，结果全死了。这就是拔苗助长——种树急不来！', 'Long ago a farmer thought his rice grew too slowly, so he pulled every plant up a little. They all died! That is 拔苗助长 (bá miáo zhù zhǎng) — you cannot rush growing.', 'Dahulu ada petani rasa padinya lambat besar, jadi dia tarik setiap pokok ke atas. Semuanya mati! Itulah 拔苗助长 (bá miáo zhù zhǎng) — menanam tidak boleh tergesa-gesa.']
+      ],
+      done: ['6 棵小苗种好啦！耐心照顾，它们会慢慢长大结果。第二章完成！', 'All 6 seedlings are planted! Care for them patiently and they will grow and bear fruit. Chapter 2 complete!', 'Semua 6 anak pokok sudah ditanam! Jaga dengan sabar, nanti ia akan berbuah. Bab 2 selesai!']
+    },
+    {
+      name: ['收果', 'Harvest', 'Menuai'],
+      idiom: ['诚实守信 chéng shí shǒu xìn', '诚实守信 (chéng shí shǒu xìn) — be honest and keep your word', '诚实守信 (chéng shí shǒu xìn) — jujur dan tepati janji'],
+      goals: [{ t: ['割红果卖掉，对一对单据', 'Harvest, sell the fruit and check the receipt', 'Tuai, jual buah dan semak resit'], ok: s => ((s.siyanSales || 0) + (s.cheatedCount || 0)) >= 1 }],
+      shots: ['station', 'bridge', 'uncle'],
+      lines: [
+        ['第三章：收果。小树大约 5 个月就会结出红红的果串。', 'Chapter 3: Harvest. In about 5 months the young palms will grow bunches of red fruit.', 'Bab 3: Menuai. Dalam kira-kira 5 bulan, pokok muda akan berbuah tandan merah.'],
+        ['果熟了，要自己选一家果站卖。下雨路会变泥，罗里会卡住，记得建一座小涵管桥。', 'When the fruit is ripe, you choose a station to sell it. Rain turns the road to mud and the lorry can get stuck, so remember to build a small culvert bridge.', 'Bila buah masak, kamu pilih stesen untuk jual. Hujan buat jalan berlumpur dan lori boleh tersangkut, jadi ingat bina jambatan pembetung kecil.'],
+        ['卖之前先估一估有几吨，卖完对一对单据。伯伯最看重：诚实守信。你自己也要做一个讲信用的人。', 'Before selling, guess how many tonnes you have; after selling, check the receipt. What matters most: 诚实守信 (chéng shí shǒu xìn) — be honest and keep your word.', 'Sebelum jual, anggar berapa tan; selepas jual, semak resit. Yang paling penting: 诚实守信 (chéng shí shǒu xìn) — jujur dan tepati janji.']
+      ],
+      done: ['第一次卖果了！记住：诚实的人，大家都愿意跟你做生意。第三章完成！', 'Your first sale! Remember: everyone likes to do business with an honest person. Chapter 3 complete!', 'Jualan pertama kamu! Ingat: semua orang suka berniaga dengan orang jujur. Bab 3 selesai!']
+    },
+    {
+      name: ['做人', 'Being a Good Person', 'Menjadi Insan Baik'],
+      idiom: ['饮水思源 yǐn shuǐ sī yuán', '饮水思源 (yǐn shuǐ sī yuán) — when you drink water, remember who dug the well', '饮水思源 (yǐn shuǐ sī yuán) — bila minum air, ingat siapa yang gali perigi'],
+      goals: [
+        { t: ['孝顺父母、感恩公公婆婆一次', 'Show love to your parents and grandparents once', 'Berbakti kepada ibu bapa dan datuk nenek sekali'], ok: s => (s.badges || []).includes('filial') },
+        { t: ['照顾工人，或帮村里修路一次', 'Care for your workers, or help fix the village road once', 'Jaga pekerja, atau bantu baiki jalan kampung sekali'], ok: s => (s.badges || []).includes('kind') }
+      ],
+      shots: ['house', 'fieldLow', 'uncle'],
+      lines: [
+        ['第四章：做人。会赚钱还不够，还要会做人。', 'Chapter 4: Being a good person. Making money is not enough — you must also be a good person.', 'Bab 4: Menjadi insan baik. Pandai cari duit tidak cukup — kita juga mesti jadi orang baik.'],
+        ['孝顺爸爸妈妈，感恩公公婆婆，照顾辛苦的工人，帮村里修路，兄弟姐妹要齐心。去「🏡 成长理财」看看可以做什么。', 'Love your parents, thank your grandparents, care for your hard-working workers, help fix the village road, and stay close with your brothers and sisters. Look in the "🏡 Life & Money" tab.', 'Sayangi ibu bapa, berterima kasih kepada datuk nenek, jaga pekerja yang rajin, bantu baiki jalan kampung, dan adik-beradik mesti bersatu. Lihat tab "🏡 Hidup & Wang".'],
+        ['喝水的时候，要想到挖井的人，这就是饮水思源。好名声会带来贵人和好机会！', 'When you drink water, remember the person who dug the well — 饮水思源 (yǐn shuǐ sī yuán). A good name brings good friends and good chances!', 'Bila minum air, ingat orang yang gali perigi — 饮水思源 (yǐn shuǐ sī yuán). Nama baik membawa kawan baik dan peluang baik!']
+      ],
+      done: ['你是一个有良心的园主，村里的人都称赞你！第四章完成！', 'You are a kind-hearted planter, and the whole village praises you! Chapter 4 complete!', 'Kamu pekebun yang baik hati, seluruh kampung memuji kamu! Bab 4 selesai!']
+    },
+    {
+      name: ['成家扩园', 'Family & a Bigger Farm', 'Berkeluarga & Besarkan Ladang'],
+      idiom: ['未雨绸缪 wèi yǔ chóu móu', '未雨绸缪 (wèi yǔ chóu móu) — fix the roof before the rain comes', '未雨绸缪 (wèi yǔ chóu móu) — baiki bumbung sebelum hujan'],
+      goals: [
+        { t: ['存够钱，结婚成家', 'Save enough money, then get married', 'Kumpul wang secukupnya, kemudian berkahwin'], ok: s => !!s.married },
+        { t: ['买下 B 段新芭', 'Buy the new Plot B', 'Beli Lot B yang baharu'], ok: s => !!(s.plots[1] && s.plots[1].unlocked) }
+      ],
+      shots: ['house', 'farWide', 'uncle'],
+      lines: [
+        ['第五章：成家扩园。存够钱再结婚，家里才不会为钱烦恼。', 'Chapter 5: Family and a bigger farm. Save enough money before you marry, so your family will not worry about money.', 'Bab 5: Berkeluarga dan besarkan ladang. Kumpul wang dahulu sebelum berkahwin, supaya keluarga tidak risau tentang wang.'],
+        ['有钱了可以买 B 段、C 段新芭，园子越来越大。', 'With more money you can buy Plot B and Plot C, and your farm grows bigger and bigger.', 'Bila ada lebih wang, kamu boleh beli Lot B dan Lot C, dan ladang semakin besar.'],
+        ['天气会变，人会生病。下雨之前先补好屋顶，这叫未雨绸缪。买保险就是这个道理。', 'Weather changes and people get sick. Fix the roof before the rain — 未雨绸缪 (wèi yǔ chóu móu). That is why we buy insurance.', 'Cuaca berubah dan orang boleh sakit. Baiki bumbung sebelum hujan — 未雨绸缪 (wèi yǔ chóu móu). Sebab itu kita beli insurans.']
+      ],
+      done: ['家有了，园子也大了！伯伯真为你高兴。第五章完成！', 'You have a family and a bigger farm! I am so happy for you. Chapter 5 complete!', 'Kamu sudah berkeluarga dan ladang pun besar! Pak Cik sangat gembira. Bab 5 selesai!']
+    },
+    {
+      name: ['冲百万', 'Road to a Million', 'Menuju Sejuta'],
+      idiom: ['积少成多 jī shǎo chéng duō', '积少成多 (jī shǎo chéng duō) — many small savings become a lot', '积少成多 (jī shǎo chéng duō) — sedikit-sedikit, lama-lama jadi bukit'],
+      goals: [{ t: ['存到 RM 1,000,000，成为百万园主', 'Save RM 1,000,000 and become a millionaire planter', 'Kumpul RM 1,000,000 dan jadi pekebun jutawan'], ok: s => !!s.millionaireWon }],
+      shots: ['sky', 'farWide', 'uncle'],
+      lines: [
+        ['最后一章：冲百万！读书、学 AI、投资理财，让钱慢慢生钱。', 'Final chapter: Road to a million! Study, learn AI, and invest wisely so your money grows.', 'Bab terakhir: Menuju sejuta! Belajar, kenali AI, dan labur dengan bijak supaya wang bertambah.'],
+        ['一粒米一粒米地存，也会变成一大袋米。这就是积少成多。', 'Save one grain of rice at a time and you will fill a whole sack — 积少成多 (jī shǎo chéng duō).', 'Simpan sebutir demi sebutir beras, akhirnya penuh satu karung — 积少成多 (jī shǎo chéng duō).'],
+        ['AI 是好帮手，但最后的决定要你自己想清楚。伯伯在终点等你！', 'AI is a great helper, but you must think and decide for yourself. I will be waiting at the finish line!', 'AI pembantu yang hebat, tetapi kamu mesti fikir dan buat keputusan sendiri. Pak Cik tunggu di garisan penamat!']
+      ],
+      done: ['百万园主！伯伯为你骄傲！', 'A millionaire planter! I am proud of you!', 'Pekebun jutawan! Pak Cik bangga dengan kamu!']
+    }
+  ];
+  const T3 = a => (Array.isArray(a) ? tr(a[0], a[1], a[2]) : a);
+  function stageOf(plot) { return Math.min(...plot.spots.map(s => s.stage)); }
+  function chapterNow(s = state) {
+    for (let c = 1; c <= 5; c++) if (!CHAPTERS[c].goals.every(g => g.ok(s))) return c;
+    return 6;
+  }
+  function chName(c) { return T3(CHAPTERS[c].name); }
+  function isFreshGame(s) { return s.month === 1 && s.cash === 1000 && stageOf(s.plots[0]) === 0 && !(s.badges || []).length; }
+  function fillName(txt) { return txt.replace(/\{n\}/g, (state.playerName && state.playerName !== '新园主') ? state.playerName : tr('小园主', 'little planter', 'pekebun cilik')); }
+
+  // 镜头位置（手机竖着或横着都看得到）
+  const SHOTS = {
+    road:      { p: [-23, 4.2, 13.5], t: [-15, 1.0, 4.6] },
+    uncle:     { p: [-7.4, 3.3, 9.6], t: [-9.6, 1.6, 3.2] },
+    fieldHigh: { p: [-1.6, 25, 13], t: [-1.6, 0, -2.2] },
+    fieldLow:  { p: [-15, 3.6, 4], t: [1, 1.2, -2] },
+    spots:     { p: [-3.5, 7, 7.5], t: [-1.8, 0.6, -1.6] },
+    station:   { p: [5, 5, 11], t: [11.9, 1.2, 2.4] },
+    bridge:    { p: [-3.5, 3.6, 10], t: [0, 0.3, 4.6] },
+    house:     { p: [-7.5, 4.6, -0.5], t: [-13.2, 1.3, -6.4] },
+    farWide:   { p: [22, 17, 22], t: [-2, 0, -4] },
+    sky:       { p: [0.5, 36, 7], t: [0, 0, -3] }
+  };
+
+  let story = null, arrive = null;
+  const storyEl = document.getElementById('story');
+  function storyShot(i) {
+    if (!has3D || !story) return;
+    const key = story.shots[Math.min(i, story.shots.length - 1)];
+    if (i > 0 && key === story.shots[Math.min(i - 1, story.shots.length - 1)]) return;
+    const s = SHOTS[key];
+    const toT = new T.Vector3(...s.t), toP = new T.Vector3(...s.p);
+    // 手机竖着看时，远景要拉远一点才看得到整片园子
+    const wide = ['fieldHigh', 'fieldLow', 'farWide', 'sky', 'spots'].includes(key);
+    if (wide && camera.aspect < 1.2) toP.sub(toT).multiplyScalar(Math.min(2.3, 1.25 / Math.max(0.42, camera.aspect))).add(toT);
+    fly = { start: performance.now(), ms: i === 0 ? 2400 : 1800, fromP: camera.position.clone(), fromT: controls.target.clone(), toP, toT };
+  }
+  function playStory(o) {
+    if (story) return;
+    story = { lines: o.lines.map(l => fillName(T3(l))), i: -1, shots: o.shots || ['uncle'], onDone: o.onDone, timer: null, full: true };
+    document.getElementById('modalBg').classList.remove('open');
+    const card = document.getElementById('storyCard');
+    if (o.card) {
+      document.getElementById('scN').textContent = o.card.n || '';
+      document.getElementById('scT').textContent = o.card.t || '';
+      const sEl = document.getElementById('scS'); sEl.textContent = o.card.s || ''; sEl.style.display = o.card.s ? '' : 'none';
+      card.classList.add('show');
+      setTimeout(() => card.classList.remove('show'), o.cardMs || 3000);
+    } else card.classList.remove('show');
+    document.getElementById('sbName').textContent = UNCLE_NAME();
+    document.getElementById('storySkip').textContent = tr('跳过 ⏭', 'Skip ⏭', 'Langkau ⏭');
+    document.getElementById('storyBox').classList.remove('show');
+    storyEl.classList.add('open');
+    if (has3D) { moveSceneTo(document.getElementById('storyBg')); camMode = 'story'; controls.enabled = false; }
+    if (o.arrive && has3D) {
+      const s = SHOTS.road;
+      camera.position.set(...s.p); controls.target.set(...s.t); fly = null;
+      arrive = { start: performance.now(), cb: () => { story && (story.shots = o.shots.slice(1)); story && (story.i = -1); storyNext(); } };
+    } else {
+      storyShot(0);
+      setTimeout(storyNext, o.card ? 1700 : 250);
+    }
+  }
+  function storyNext() {
+    if (!story) return;
+    if (!story.full) { // 字还在跑：一次显示完
+      clearInterval(story.timer); story.full = true;
+      document.getElementById('sbText').textContent = story.lines[story.i];
+      return;
+    }
+    story.i++;
+    if (story.i >= story.lines.length) return endStory();
+    storyShot(story.i);
+    const box = document.getElementById('storyBox'), el = document.getElementById('sbText');
+    box.classList.add('show');
+    const txt = story.lines[story.i]; let k = 0;
+    story.full = false; el.textContent = '';
+    beep(520 + Math.random() * 120, 0.05, 'sine', 0.035);
+    story.timer = setInterval(() => {
+      k += LANG === 'zh' ? 1 : 2;
+      el.textContent = txt.slice(0, k);
+      if (k >= txt.length) { clearInterval(story.timer); if (story) story.full = true; }
+    }, 34);
+  }
+  function endStory() {
+    if (!story) return;
+    clearInterval(story.timer);
+    if (arrive) finishArrive();
+    const cb = story.onDone;
+    story = null;
+    storyEl.classList.remove('open');
+    document.getElementById('storyBox').classList.remove('show');
+    document.getElementById('storyCard').classList.remove('show');
+    if (has3D) { sceneHome(); camMode = 'game'; controls.enabled = true; resetCamera(true); }
+    saveState(); renderUI();
+    if (cb) cb();
+  }
+  document.getElementById('storyBox').addEventListener('click', storyNext);
+  document.getElementById('storySkip').addEventListener('click', e => { e.stopPropagation(); endStory(); });
+
+  // 开场：伯伯开罗里来
+  const LORRY_HOME_X = -12.2;
+  function finishArrive() {
+    arrive = null;
+    world.idleLorry.position.x = LORRY_HOME_X;
+  }
+  function syncUncle() {
+    const u = world.uncle; if (!u) return;
+    const pending = !state.introSeen && isFreshGame(state);
+    if (arrive) {
+      const k = Math.min(1, (performance.now() - arrive.start) / 3600), e = 1 - Math.pow(1 - k, 3);
+      world.idleLorry.visible = true;
+      world.idleLorry.position.x = -40 + (LORRY_HOME_X + 40) * e;
+      (world.idleLorry.userData.wheels || []).forEach(w => { w.rotation.z -= 0.3 * (1 - e); });
+      u.visible = false;
+      if (k >= 1) { const cb = arrive.cb; finishArrive(); sfxHorn(); cb(); }
+      return;
+    }
+    if (pending && !story) { world.idleLorry.visible = false; u.visible = false; return; }
+    u.visible = true;
+    const ud = u.userData.body;
+    const talking = !!story && story.i >= 0;
+    ud.arms[1].rotation.x = talking ? -2.5 + Math.sin(tick * 0.18) * 0.35 : Math.sin(tick * 0.03) * 0.08;
+    ud.arms[1].rotation.z = talking ? 0.25 : 0;
+    ud.head.rotation.x = talking ? Math.sin(tick * 0.22) * 0.08 : 0;
+    u.userData.body.position && (u.position.y = 0);
+    u.userData.tag.position.y = 2.55 + Math.sin(tick * 0.08) * 0.06;
+    const want = story ? 0.5 : 0.35;
+    u.rotation.y += (want - u.rotation.y) * 0.1;
+    if (u.userData.lang !== LANG) {
+      u.userData.lang = LANG;
+      const sp = u.userData.tag;
+      if (sp.material.map) sp.material.map.dispose();
+      sp.material.map = uncleTagTex();
+      sp.material.needsUpdate = true;
+    }
+  }
+  function uncleTagTex() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fef9c3'; x.fillRect(0, 0, 512, 128);
+    x.strokeStyle = '#16a34a'; x.lineWidth = 12; x.strokeRect(6, 6, 500, 116);
+    x.fillStyle = '#14532d'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const txt = '👓 ' + UNCLE_NAME();
+    let fs = 64;
+    do { x.font = `900 ${fs}px "PingFang SC","Microsoft YaHei",sans-serif`; fs -= 2; } while (x.measureText(txt).width > 470 && fs > 20);
+    x.fillText(txt, 256, 66);
+    const t = new T.CanvasTexture(c); t.anisotropy = 4;
+    return t;
+  }
+  function buildUncle() {
+    const g = new T.Group();
+    const body = makePerson({ shirt: 0x38bdf8, pants: 0x374151, glasses: true, scale: 1.6 });
+    const hair = mk(new T.SphereGeometry(0.185, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2.6), 0xd1d5db); hair.position.set(0, 1.07, -0.03); hair.rotation.x = -0.55; body.add(hair);
+    const mus = mk(box(0.16, 0.035, 0.03), 0x9ca3af, false); mus.position.set(0, 0.99, 0.165); body.add(mus);
+    const collar = mk(box(0.3, 0.06, 0.24), 0xf8fafc, false); collar.position.set(0, 0.86, 0.01); body.add(collar);
+    g.add(body);
+    const tag = new T.Sprite(new T.SpriteMaterial({ map: uncleTagTex(), depthTest: true }));
+    tag.scale.set(2.0, 0.5, 1); tag.position.y = 2.55; tag.renderOrder = 5; g.add(tag);
+    g.userData = { tap: 'uncle', body: body.userData, tag, lang: LANG };
+    g.position.set(-9.6, 0, 3.2); g.rotation.y = 0.35;
+    scene.add(g);
+    world.uncle = g;
+  }
+
+  function playOpening() {
+    playStory({
+      arrive: true,
+      card: { n: tr('开场', 'Prologue', 'Prolog'), t: tr('伯伯来啦！', 'Here comes Uncle!', 'Pak Cik datang!') },
+      cardMs: 3200,
+      shots: ['road', 'uncle', 'fieldHigh', 'uncle'],
+      lines: [
+        ['叭叭！{n}，伯伯来啦！我是四眼仔伯伯，种油棕种了很多年。', 'Honk honk! {n}, Uncle is here! I am Uncle Four-Eyes. I have grown oil palms for many years.', 'Pon pon! {n}, Pak Cik sudah sampai! Saya Pak Cik Empat Mata. Sudah lama Pak Cik tanam kelapa sawit.'],
+        ['这是 A 段老芭，还有 RM 1,000 本钱，伯伯现在都交给你。', 'This is Plot A, an old farm, and here is RM 1,000 to start. Now they are yours.', 'Ini Lot A, ladang lama, dan RM 1,000 sebagai modal. Sekarang semuanya milik kamu.'],
+        ['园主不是靠运气，是靠头脑和良心。伯伯带你一步一步来！', 'A good planter does not depend on luck, but on a clever head and a kind heart. I will guide you step by step!', 'Pekebun yang baik tidak bergantung pada nasib, tetapi pada otak yang bijak dan hati yang baik. Pak Cik bimbing kamu langkah demi langkah!']
+      ],
+      onDone: () => { state.introSeen = true; saveState(); }
+    });
+  }
+  function playGreeting() {
+    const c = state.chapter;
+    playStory({
+      shots: ['uncle'],
+      lines: [[
+        `{n}，伯伯回来啦！以后每一章，伯伯都会来跟你讲故事。我们现在在第 ${c} 章「${CHAPTERS[c].name[0]}」。`,
+        `{n}, Uncle is back! From now on I will tell you a story in every chapter. We are now in Chapter ${c}: "${CHAPTERS[c].name[1]}".`,
+        `{n}, Pak Cik sudah kembali! Mulai sekarang Pak Cik akan bercerita dalam setiap bab. Kita sekarang di Bab ${c}: "${CHAPTERS[c].name[2]}".`
+      ]]
+    });
+  }
+  function goalLine(c) {
+    const ch = CHAPTERS[c];
+    const list = ch.goals.map(g => (g.ok(state) ? '✅ ' : '⬜ ') + T3(g.t)).join('　');
+    return tr(`第 ${c} 章「${chName(c)}」的目标：${list}`, `Chapter ${c} "${chName(c)}" goals: ${list}`, `Matlamat Bab ${c} "${chName(c)}": ${list}`);
+  }
+  function playChapterIntro(c) {
+    const ch = CHAPTERS[c];
+    playStory({
+      card: { n: tr(`第 ${c} 章`, `Chapter ${c}`, `Bab ${c}`), t: chName(c), s: ch.idiom[0] },
+      shots: ch.shots,
+      lines: ch.lines.concat([goalLine(c)]),
+      onDone: () => { if (!state.chSeen.includes(c)) state.chSeen.push(c); saveState(); renderUI(); }
+    });
+  }
+  function playChapterDone(c) {
+    state.chapter = c + 1;
+    saveState();
+    sfxFanfare();
+    if (typeof confetti === 'function') confetti({ particleCount: 120, spread: 90, origin: { y: 0.5 }, zIndex: 120 });
+    playStory({
+      card: { n: tr(`第 ${c} 章`, `Chapter ${c}`, `Bab ${c}`), t: tr('完成啦！🎉', 'Complete! 🎉', 'Selesai! 🎉'), s: chName(c) },
+      cardMs: 2600,
+      shots: ['uncle'],
+      lines: [CHAPTERS[c].done]
+    });
+  }
+  function talkToUncle() {
+    if (story || busy) return;
+    const c = state.chapter || chapterNow();
+    playStory({ shots: ['uncle'], lines: [goalLine(c), getMentorText()] });
+  }
+
+  function storyTick() {
+    if (story || busy || fly || !state.slotId) return;
+    if (!state.playerName || state.playerName === '新园主') return;
+    if (document.getElementById('titleScreen').classList.contains('open')) return;
+    if (document.getElementById('modalBg').classList.contains('open')) return;
+    if (document.querySelector('.opg-mask')) return;
+    if (!Array.isArray(state.chSeen)) state.chSeen = [];
+    if (!state.introSeen) {
+      if (isFreshGame(state)) { state.chapter = 1; return playOpening(); }
+      state.introSeen = true;
+      state.chapter = chapterNow();
+      for (let c = 1; c < state.chapter; c++) if (!state.chSeen.includes(c)) state.chSeen.push(c);
+      saveState();
+      return playGreeting();
+    }
+    if (!state.chapter) state.chapter = chapterNow();
+    const now = chapterNow();
+    if (now > state.chapter) return playChapterDone(state.chapter);
+    if (!state.chSeen.includes(state.chapter)) return playChapterIntro(state.chapter);
+  }
+  setInterval(storyTick, 700);
+  // ================= 第 2 段 完 =================
+
   // ---------- 开始 ----------
   function render3D() {
     const p = getPlot();
     for (let i = 0; i < 6; i++) syncSpot(i, p);
-    syncHouse(); syncFamily(); syncStation(); syncLorryIdle(); syncActors(); syncFruits(); syncSky();
+    syncHouse(); syncFamily(); syncStation(); syncLorryIdle(); syncUncle(); syncActors(); syncFruits(); syncSky();
     if (fly) {
       const k = Math.min(1, (performance.now() - fly.start) / fly.ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       camera.position.lerpVectors(fly.fromP, fly.toP, e);
@@ -2401,44 +2830,33 @@
   function openStationModal() {
     const p = getPlot();
     if (busy || p.ripeFruit < 0.4) return;
-    const siyanPrice = state.basePrice - 80;   // 表面价格最低，但实秤足重！
-    const mingPrice = state.basePrice + 120;   // 表面价格最高，但吃秤头 -28%！
-    const qiangPrice = state.basePrice + 20;   // 表面价格中等，又偷果又吃秤头 -38%！
-
+    // 三家价格只差 RM 20；哪一家秤不老实，画面上不说，只有坊间传闻
+    const stations = [
+      { id: 'siyanzai', name: '四眼仔油棕', label: ['四眼仔油棕', 'Four-Eyes Palm', 'Sawit Empat Mata'], ico: '👓', price: state.basePrice - 20, stealRate: 0, leakRate: 0,
+        desc: ['村口的老果站，开了很多年', 'An old station at the village entrance, open for many years', 'Stesen lama di pintu masuk kampung, sudah bertahun-tahun'] },
+      { id: 'aming', name: '阿明果站', label: ['阿明果站', 'Ah Ming\'s', 'Kedai Ah Ming'], ico: '🏪', price: state.basePrice, stealRate: 0.36, leakRate: 0,
+        desc: ['镇上的大果站，门口挂着大价钱牌', 'A big station in town with a large price board', 'Stesen besar di pekan dengan papan harga besar'] },
+      { id: 'aqiang', name: '阿强果站', label: ['阿强果站', 'Ah Keong\'s', 'Kedai Ah Keong'], ico: '🏠', price: state.basePrice, stealRate: 0.28, leakRate: 0.12,
+        desc: ['路边的果站，老板很会说话', 'A roadside station; the owner is a smooth talker', 'Stesen tepi jalan; tauke pandai bercakap'] }
+    ];
+    for (let i = stations.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [stations[i], stations[j]] = [stations[j], stations[i]]; }
+    // 坊间传闻：被坑过、名声好有贵人、或碰巧在咖啡店听到，才会出现
+    const heard = (state.cheatedCount || 0) > 0 || getInsiderTier() >= 1 || Math.random() < 0.35;
+    const GOSSIP = [
+      ['咖啡店里，李叔小声说：“阿明那边的秤啊……我上次卖完，回家越算越不对。”', 'At the coffee shop, Uncle Lee whispers: "That scale at Ah Ming\'s… after I sold there, my numbers just did not add up."', 'Di kedai kopi, Pak Cik Lee berbisik: "Timbangan di kedai Ah Ming tu… lepas saya jual, kira-kira tak kena."'],
+      ['菜市场的阿姨说：“阿强那里收果，果串怎么好像会变少……”', 'An auntie at the market says: "At Ah Keong\'s, somehow the bunches seem to get fewer…"', 'Seorang mak cik di pasar berkata: "Di kedai Ah Keong, entah kenapa tandan buah macam berkurang…"'],
+      ['工人阿迪说：“我表哥说，卖果前自己先估吨数，卖完对一对单据，就知道哪家实在。”', 'Worker Adi says: "My cousin says: guess the tonnes before you sell, then check the receipt. You will know who is honest."', 'Pekerja Adi berkata: "Sepupu saya kata: anggar tan sebelum jual, kemudian semak resit. Nanti tahu siapa yang jujur."']
+    ];
+    const gossip = heard ? `<div class="gossip">🗣️ ${tr('坊间传闻', 'Village talk', 'Cakap-cakap orang kampung')}：${T3(GOSSIP[Math.floor(Math.random() * GOSSIP.length)])}</div>` : '';
     showModal({
       icon: '⚖️',
-      title: '选择卖果站！要把油棕果卖给谁？',
-      body: `本批共有 <b>${p.ripeFruit.toFixed(1)} 吨</b> 新鲜油棕果。别只看表面报价，小心「吃秤头」和「偷果」哦！`,
-      tip: '做生意看长远：名声好、秤头准的果站，最后拿到手的钱才真正最多！',
-      choices: [
-        {
-          cls: 'station-btn best',
-          html: `
-            <div class="st-top"><span>👓 四眼仔油棕站</span><span class="st-price low">RM ${siyanPrice}/吨（价格最低）</span></div>
-            <div class="st-tags"><span class="st-tag good">⚖️ 秤头最好最准</span><span class="st-tag gold">🏆 名声最好</span><span class="st-tag good">💯 绝不偷果</span></div>
-            <div class="st-desc">报价虽然最低，但老实公道、足秤实付，口碑一流！</div>
-          `,
-          onClick: () => runHarvestSequence({ id: 'siyanzai', name: '四眼仔油棕', price: siyanPrice, stealRate: 0, leakRate: 0 })
-        },
-        {
-          cls: 'station-btn bad',
-          html: `
-            <div class="st-top"><span>😒 阿明果站</span><span class="st-price">RM ${mingPrice}/吨（价格最高）</span></div>
-            <div class="st-tags"><span class="st-tag gold">💸 报价最高</span><span class="st-tag bad">🕵️ 听说会吃秤头</span></div>
-            <div class="st-desc">门口写着全镇最高价，但传闻电子秤暗地里扣重量……</div>
-          `,
-          onClick: () => runHarvestSequence({ id: 'aming', name: '阿明果站', price: mingPrice, stealRate: 0.28, leakRate: 0 })
-        },
-        {
-          cls: 'station-btn bad',
-          html: `
-            <div class="st-top"><span>😠 阿强果站</span><span class="st-price">RM ${qiangPrice}/吨（价格中等）</span></div>
-            <div class="st-tags"><span class="st-tag bad">🕵️ 听说偷果</span><span class="st-tag bad">⚖️ 又吃秤头</span></div>
-            <div class="st-desc">报价中等看似不错，但听说又偷果又做秤头手脚！</div>
-          `,
-          onClick: () => runHarvestSequence({ id: 'aqiang', name: '阿强果站', price: qiangPrice, stealRate: 0.20, leakRate: 0.18 })
-        }
-      ]
+      title: tr('要把油棕果卖给哪一家？', 'Which station will you sell to?', 'Mahu jual buah sawit ke stesen mana?'),
+      body: tr(`本批大约有 <b>${p.ripeFruit.toFixed(1)} 吨</b> 新鲜油棕果。`, `This load is about <b>${p.ripeFruit.toFixed(1)} tonnes</b> of fresh fruit.`, `Muatan ini kira-kira <b>${p.ripeFruit.toFixed(1)} tan</b> buah segar.`) + gossip,
+      choices: stations.map(s => ({
+        cls: 'station-btn',
+        html: `<div class="st-top"><span>${s.ico} ${T3(s.label)}</span><span class="st-price">RM ${s.price}/${tr('吨', 'tonne', 'tan')}</span></div><div class="st-desc">${T3(s.desc)}</div>`,
+        onClick: () => runHarvestSequence(s)
+      }))
     });
   }
 
@@ -2497,27 +2915,27 @@
                 sfxCoin();
                 spawnParticles(W * 0.78, roadY - 22, ['#fbbf24', '#f59e0b', '#fef08a'], 24, { speed: 3.4, size: 4.5 });
                 addFloatText(W * 0.72, roadY - 44, `四眼仔油棕 +RM ${net.toLocaleString()}!`, '#fef08a');
-                const vipTxt = vipBonus > 1 ? '（含贵人VIP +10%！）' : '';
+                const vipTxt = vipBonus > 1 ? tr('（含贵人 VIP +10%）', ' (incl. VIP +10%)', ' (termasuk VIP +10%)') : '';
                 state.reputation = (state.reputation || 20) + 5;
-                toast(`👓 四眼仔油棕足秤实付 ${paidTons} 吨${vipTxt}！实赚 RM ${net.toLocaleString()} · 名声 +5`, 'good');
+                toast(tr(`🧾 单据 ${paidTons} 吨，和你估的一样${vipTxt}！实拿 RM ${net.toLocaleString()} · 名声 +5`, `🧾 Receipt: ${paidTons} t, same as your guess${vipTxt}! You got RM ${net.toLocaleString()} · Reputation +5`, `🧾 Resit: ${paidTons} tan, sama dengan anggaran${vipTxt}! Dapat RM ${net.toLocaleString()} · Nama baik +5`), 'good');
                 state.siyanSales = (state.siyanSales || 0) + 1; earnBadge('station'); checkChallenges(); checkInsiderTipUnlock();
               } else {
                 sfxOops();
-                const badReason = station.id === 'aming'
-                  ? `😱 表面最高价却是大坑！阿明果站暗地里<b>吃秤头</b>，原本 ${rawTons} 吨只算你 ${paidTons} 吨，实际只拿到 <b>RM ${net.toLocaleString()}</b>！还不如四眼仔足秤实在！`
-                  : `😤 惨啦！阿强果站<b>又偷果又吃秤头</b>，原本 ${rawTons} 吨大缩水成 ${paidTons} 吨，才卖了 <b>RM ${net.toLocaleString()}</b>！`;
-                addFloatText(W * 0.72, roadY - 44, `被坑啦! 仅 RM ${net}`, '#fca5a5');
+                state.cheatedCount = (state.cheatedCount || 0) + 1;
+                addFloatText(W * 0.72, roadY - 44, `RM ${net}`, '#fca5a5');
                 showModal({
-                  icon: '😱',
-                  title: `${station.name} 结算吃大亏！`,
-                  body: badReason,
-                  tip: '下次记得选「👓 四眼仔油棕站」，报价虽低但秤头最准、名声最好、绝不偷果！'
+                  icon: '🧾',
+                  title: tr(`${station.name} 的单据`, `Receipt from ${T3(station.label || station.name)}`, `Resit daripada ${T3(station.label || station.name)}`),
+                  body: tr(`你估大约有 <b>${rawTons} 吨</b>，单据上只写 <b>${paidTons} 吨</b>，拿到 <b>RM ${net.toLocaleString()}</b>。<div class="gossip">🗣️ 隔壁的陈伯看了单据，摇摇头：“差那么多？村里早有人在讲那边的秤……你自己想一想吧。”</div>`,
+                           `You guessed about <b>${rawTons} t</b>, but the receipt says only <b>${paidTons} t</b>. You got <b>RM ${net.toLocaleString()}</b>.<div class="gossip">🗣️ Old Mr Tan next door looks at the receipt and shakes his head: "So much less? People in the village have been talking about that scale… think about it."</div>`,
+                           `Kamu anggar kira-kira <b>${rawTons} tan</b>, tetapi resit tulis <b>${paidTons} tan</b> sahaja. Dapat <b>RM ${net.toLocaleString()}</b>.<div class="gossip">🗣️ Pak Cik Tan sebelah rumah lihat resit dan geleng kepala: "Kurang banyak tu? Orang kampung memang ada cakap pasal timbangan di situ… fikirlah sendiri."</div>`),
+                  tip: tr('卖果前先估一估吨数，卖完对一对单据。哪一家实在，自己心里就有数。', 'Guess the tonnes before selling, then check the receipt. You will soon know which station is honest.', 'Anggar tan sebelum jual, kemudian semak resit. Nanti kamu tahu stesen mana yang jujur.')
                 });
               }
               if (!state.seenFirstHarvestVideo) {
                 state.seenFirstHarvestVideo = true;
                 saveState(); renderUI();
-                setTimeout(() => openFirstHarvestVideoModal(), 550);
+                (function waitClose() { if (document.getElementById('modalBg').classList.contains('open')) setTimeout(waitClose, 400); else openFirstHarvestVideoModal(); })();
               } else {
                 saveState(); renderUI();
               }
@@ -3176,28 +3594,33 @@
   // =========================================================
   function getMentorText() {
     const p = getPlot();
-    if (busy) return '机器和工人们正在卖力干活，快看画面里的动作！';
+    const pn = p.id === 'A' ? tr('A段老芭', 'Plot A', 'Lot A') : p.id === 'B' ? tr('B段新芭', 'Plot B', 'Lot B') : tr('C段大芭', 'Plot C', 'Lot C');
+    if (busy) return tr('机器和工人们正在卖力干活，快看画面！', 'The machines and workers are busy — watch the screen!', 'Mesin dan pekerja sedang bekerja keras — lihat skrin!');
     const st = overallStage(p);
-    if (st === 0) return p.id === 'A' ? '开局你有 RM 1,000！选先推芭、先买车，还是先结婚？想清楚再点哦！' : `${p.name}：点「🚜 推土机开芭」，看推土机推平青芭！`;
-    if (st === 1) return `${p.name}：点「🏗️ 挖洞 + 撒底肥」，看挖泥机和工人合作！`;
-    if (st === 3) return `${p.name}：点「🌱 大家一起种油棕」，看 3 位工人合力种苗！`;
-    if (p.ripeFruit >= 0.4) return '红果熟透啦！点「⚖️ 选果站割果卖钱」，认准四眼仔油棕最高价！';
-    if (state.isRain && !p.didFert) return '正在下大雨🌧！化肥会被冲走，选「🟤 有机肥」最聪明！';
-    if (p.weed >= 45 && !p.didWeed) return '杂草长高啦🌿，快派工人挥割草机除草！';
-    if (!p.didFert && p.food < 75) return '快派工人扬手撒肥料，小树才长得快！';
-    if (state.cash >= 2200 && !state.married) return '存够钱啦！去「🏡 成家买芭」娶老婆、生小孩、再买新芭！';
-    if (maxAge(p) < 5) return `干得好！再点 ${5 - maxAge(p)} 次「进入下个月」就能割红果卖钱！`;
-    return '照顾得很棒！点「进入下个月」继续等待丰收！';
+    if (st === 0) return p.id === 'A'
+      ? tr('你有 RM 1,000！先推芭、先买车，还是先结婚？想清楚再按哦！', 'You have RM 1,000! Clear the land, buy a car, or get married first? Think before you tap!', 'Kamu ada RM 1,000! Tolak tanah, beli kereta, atau kahwin dahulu? Fikir dulu sebelum tekan!')
+      : tr(`${pn}：按「🚜 推土机开芭」，看推土机推平青芭！`, `${pn}: tap "🚜 Bulldoze" to clear the bush!`, `${pn}: tekan "🚜 Jentolak" untuk tolak semak!`);
+    if (st === 1) return tr(`${pn}：按「🏗️ 挖洞 + 底肥」，看挖泥机和工人合作！`, `${pn}: tap "🏗️ Dig + base fertilizer"!`, `${pn}: tekan "🏗️ Gali + baja asas"!`);
+    if (st === 3) return tr(`${pn}：按「🌱 大家一起种油棕」！`, `${pn}: tap "🌱 Plant together"!`, `${pn}: tekan "🌱 Tanam bersama"!`);
+    if (p.ripeFruit >= 0.4) return tr('红果熟透啦！按「⚖️ 割果卖钱」，自己选一家果站。', 'The red fruit is ripe! Tap "⚖️ Harvest & sell" and choose a station.', 'Buah merah sudah masak! Tekan "⚖️ Tuai & jual" dan pilih stesen.');
+    if (state.isRain && !p.didFert) return tr('正在下大雨🌧！化肥会被冲走，选「🟤 有机肥」最聪明！', 'Heavy rain 🌧! Chemical fertilizer washes away — organic 🟤 is smartest!', 'Hujan lebat 🌧! Baja kimia dihanyutkan — baja organik 🟤 paling bijak!');
+    if (p.weed >= 45 && !p.didWeed) return tr('杂草长高啦🌿，快派工人除草！', 'The weeds are tall 🌿 — send workers to cut them!', 'Rumpai sudah tinggi 🌿 — hantar pekerja untuk menebas!');
+    if (!p.didFert && p.food < 75) return tr('快派工人撒肥料，小树才长得快！', 'Send workers to spread fertilizer so the palms grow fast!', 'Hantar pekerja tabur baja supaya pokok cepat besar!');
+    if (state.cash >= 2200 && !state.married) return tr('存够钱啦！去「🏡 成长理财」看看成家和买新芭。', 'You saved enough! Look in "🏡 Life & Money" for marriage and new land.', 'Wang sudah cukup! Lihat "🏡 Hidup & Wang" untuk berkahwin dan tanah baharu.');
+    if (maxAge(p) < 5) { const n = 5 - maxAge(p); return tr(`干得好！再按 ${n} 次「进入下个月」就能割红果了。`, `Good job! ${n} more "Next month" and the fruit will be ready.`, `Bagus! ${n} kali lagi "Bulan depan" dan buah akan masak.`); }
+    return tr('照顾得很棒！按「进入下个月」继续等丰收。', 'Great care! Tap "Next month" and wait for the harvest.', 'Jagaan yang hebat! Tekan "Bulan depan" dan tunggu hasil.');
   }
 
   function renderUI() {
     const p = getPlot();
-    document.querySelector('.brand h1').textContent = state.playerName ? `${state.playerName}的油棕园` : '小小油棕园主';
-    document.getElementById('hudMonth').textContent = `第 ${state.month} 月`;
+    document.querySelector('.brand h1').textContent = state.playerName && state.playerName !== '新园主' ? tr(`${state.playerName}的油棕园`, `${state.playerName}'s Palm Farm`, `Ladang Sawit ${state.playerName}`) : S('tsTitle');
+    document.getElementById('hudMonth').textContent = tr(`第 ${state.month} 月`, `Month ${state.month}`, `Bulan ${state.month}`);
+    const chN = state.chapter || chapterNow();
+    document.getElementById('hudChapter').textContent = `📖 ${chN}/6 ${chName(chN)}`;
     const wp = document.getElementById('hudWeather');
-    wp.textContent = state.isRain ? '🌧 大雨' : '☀️ 晴天';
+    wp.textContent = state.isRain ? tr('🌧 大雨', '🌧 Rain', '🌧 Hujan') : tr('☀️ 晴天', '☀️ Sunny', '☀️ Cerah');
     wp.className = 'pill ' + (state.isRain ? 'rain' : 'sun');
-    document.getElementById('hudFamily').textContent = !state.married ? '👤 单身园主' : (state.kids === 0 ? '💑 幸福夫妻' : `👨‍👩‍👧‍👦 夫妻+${state.kids}娃`);
+    document.getElementById('hudFamily').textContent = !state.married ? tr('👤 单身园主', '👤 Single', '👤 Bujang') : (state.kids === 0 ? tr('💑 幸福夫妻', '💑 Married', '💑 Berkahwin') : tr(`👨‍👩‍👧‍👦 夫妻+${state.kids}娃`, `👨‍👩‍👧‍👦 Family +${state.kids}`, `👨‍👩‍👧‍👦 Keluarga +${state.kids}`));
     document.getElementById('hudCash').textContent = `RM ${state.cash.toLocaleString()}`;
     document.getElementById('hudRep').textContent = state.reputation ?? 20;
     document.getElementById('hudBadges').textContent = `${state.badges.length}/${BADGES.length}`;
@@ -3241,30 +3664,30 @@
     const st = overallStage(p);
     let html = '<div class="act-list">';
     if (st === 0) {
-      html += `<div class="act-card focus"><div><div class="act-title">🚜 1. 推土机开芭（先投资！）</div><div class="act-desc">推土机把 6 处青芭推平，准备种油棕赚钱</div></div><button class="act-btn" id="bClear" ${busy ? 'disabled' : ''}>RM ${discount(200)}</button></div>`;
+      html += `<div class="act-card focus"><div><div class="act-title">${tr('🚜 1. 推土机开芭（先投资！）', '🚜 1. Bulldoze the land (invest first!)', '🚜 1. Jentolak tanah (labur dahulu!)')}</div><div class="act-desc">${tr('推土机把 6 处青芭推平，准备种油棕', 'Clear 6 spots of bush, ready for planting', 'Tolak 6 tempat semak, sedia untuk ditanam')}</div></div><button class="act-btn" id="bClear" ${busy ? 'disabled' : ''}>RM ${discount(200)}</button></div>`;
       if (p.id === 'A') {
-        html += `<div class="act-card"><div><div class="act-title">🚗 先买跑车炫耀</div><div class="act-desc">把启动金拿去买帅气小红跑车开一圈！</div></div><button class="act-btn amber" id="bTrapCar" ${busy ? 'disabled' : ''}>RM 500</button></div>`;
-        html += `<div class="act-card pink"><div><div class="act-title">💍 先急着结婚摆酒</div><div class="act-desc">还没开芭赚钱，先把钱拿去结婚摆酒！</div></div><button class="act-btn pink" id="bTrapMarry" ${busy ? 'disabled' : ''}>RM 500</button></div>`;
+        html += `<div class="act-card"><div><div class="act-title">${tr('🚗 先买跑车炫耀', '🚗 Buy a sports car first', '🚗 Beli kereta sport dahulu')}</div><div class="act-desc">${tr('把本钱拿去买帅气小红跑车开一圈！', 'Spend the money on a shiny red sports car!', 'Belanja modal untuk kereta sport merah berkilat!')}</div></div><button class="act-btn amber" id="bTrapCar" ${busy ? 'disabled' : ''}>RM 500</button></div>`;
+        html += `<div class="act-card pink"><div><div class="act-title">${tr('💍 先急着结婚摆酒', '💍 Rush into a big wedding', '💍 Kahwin besar-besaran dahulu')}</div><div class="act-desc">${tr('还没开芭赚钱，先把钱拿去结婚摆酒！', 'Spend the money on a wedding party before earning any!', 'Belanja wang untuk majlis kahwin sebelum ada pendapatan!')}</div></div><button class="act-btn pink" id="bTrapMarry" ${busy ? 'disabled' : ''}>RM 500</button></div>`;
       }
     } else if (st === 1) {
-      html += `<div class="act-card focus"><div><div class="act-title">🏗️ 2. 挖洞 + 撒鸡粪底肥</div><div class="act-desc">挖泥机挖洞，工人扛麻袋放底肥</div></div><button class="act-btn" id="bDig" ${busy ? 'disabled' : ''}>RM ${discount(150)}</button></div>`;
+      html += `<div class="act-card focus"><div><div class="act-title">${tr('🏗️ 2. 挖洞 + 撒鸡粪底肥', '🏗️ 2. Dig holes + chicken-manure fertilizer', '🏗️ 2. Gali lubang + baja tahi ayam')}</div><div class="act-desc">${tr('挖泥机挖洞，工人扛麻袋放底肥', 'The excavator digs, workers carry sacks of fertilizer', 'Jengkaut menggali, pekerja angkat guni baja')}</div></div><button class="act-btn" id="bDig" ${busy ? 'disabled' : ''}>RM ${discount(150)}</button></div>`;
     } else if (st === 3) {
-      html += `<div class="act-card focus"><div><div class="act-title">🌱 3. 大家一起种油棕</div><div class="act-desc">3 位工人搬苗种树并浇水定根</div></div><button class="act-btn" id="bPlant" ${busy ? 'disabled' : ''}>RM ${discount(250)}</button></div>`;
+      html += `<div class="act-card focus"><div><div class="act-title">${tr('🌱 3. 大家一起种油棕', '🌱 3. Plant the palms together', '🌱 3. Tanam sawit bersama-sama')}</div><div class="act-desc">${tr('3 位工人搬苗种树并浇水', '3 workers plant the seedlings and water them', '3 pekerja tanam anak pokok dan siram')}</div></div><button class="act-btn" id="bPlant" ${busy ? 'disabled' : ''}>RM ${discount(250)}</button></div>`;
     } else {
       if (p.ripeFruit >= 0.4) {
-        html += `<div class="act-card amber"><div><div class="act-title">⚖️ 选果站割果卖钱（${p.ripeFruit.toFixed(1)}吨）</div><div class="act-desc">别只看报价高，小心吃秤头和偷果！</div></div><button class="act-btn amber" id="bHarvest" ${busy ? 'disabled' : ''}>选果站！</button></div>`;
+        html += `<div class="act-card amber"><div><div class="act-title">${tr('⚖️ 割果卖钱', '⚖️ Harvest & sell', '⚖️ Tuai & jual')}（${p.ripeFruit.toFixed(1)} ${tr('吨', 't', 'tan')}）</div><div class="act-desc">${tr('割果后选一家果站卖', 'Harvest, then pick a station', 'Tuai, kemudian pilih stesen')}</div></div><button class="act-btn amber" id="bHarvest" ${busy ? 'disabled' : ''}>${tr('去卖果！', 'Sell!', 'Jual!')}</button></div>`;
       }
       const wCost = discount(hasTool('mower') ? 40 : 80);
-      html += `<div class="act-card ${p.weed >= 45 && !p.didWeed ? 'focus' : ''}"><div><div class="act-title">🌿 派工人除草</div><div class="act-desc">${p.didWeed ? '本月已除草完毕' : '工人挥割草机割干净杂草'}</div></div><button class="act-btn ${p.didWeed ? 'done' : ''}" id="bWeed" ${busy || p.didWeed ? 'disabled' : ''}>${p.didWeed ? '已完成' : 'RM ' + wCost}</button></div>`;
-      html += `<div style="font-size:11px;font-weight:900;margin-top:2px;">🧪 派工人扬手撒肥料（每月 1 次）：</div>
+      html += `<div class="act-card ${p.weed >= 45 && !p.didWeed ? 'focus' : ''}"><div><div class="act-title">${tr('🌿 派工人除草', '🌿 Send workers to weed', '🌿 Hantar pekerja menebas')}</div><div class="act-desc">${p.didWeed ? tr('本月已除草完毕', 'Done for this month', 'Sudah siap bulan ini') : tr('工人用割草机割干净杂草', 'Workers cut the weeds with a brush cutter', 'Pekerja tebas rumpai dengan mesin')}</div></div><button class="act-btn ${p.didWeed ? 'done' : ''}" id="bWeed" ${busy || p.didWeed ? 'disabled' : ''}>${p.didWeed ? tr('已完成', 'Done', 'Siap') : 'RM ' + wCost}</button></div>`;
+      html += `<div style="font-size:11px;font-weight:900;margin-top:2px;">${tr('🧪 派工人撒肥料（每月 1 次）：', '🧪 Spread fertilizer (once a month):', '🧪 Tabur baja (sebulan sekali):')}</div>
         <div class="fert-grid">
-          <button class="fert-btn ${!state.isRain && maxAge(p) < 5 && !p.didFert ? 'best' : ''}" data-f="grow" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟢</span><span class="fert-n">长高肥</span><span class="fert-s">幼树最爱</span><span class="fert-c">RM ${discount(110)}</span></button>
-          <button class="fert-btn ${!state.isRain && maxAge(p) >= 5 && !p.didFert ? 'best' : ''}" data-f="fruit" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟠</span><span class="fert-n">结果肥</span><span class="fert-s">果子更大</span><span class="fert-c">RM ${discount(130)}</span></button>
-          <button class="fert-btn ${state.isRain && !p.didFert ? 'best' : ''}" data-f="organic" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟤</span><span class="fert-n">有机肥</span><span class="fert-s">雨天不冲走</span><span class="fert-c">RM ${discount(100)}</span></button>
+          <button class="fert-btn ${!state.isRain && maxAge(p) < 5 && !p.didFert ? 'best' : ''}" data-f="grow" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟢</span><span class="fert-n">${tr('长高肥', 'Growth', 'Tumbesar')}</span><span class="fert-s">${tr('幼树最爱', 'For young palms', 'Untuk pokok muda')}</span><span class="fert-c">RM ${discount(110)}</span></button>
+          <button class="fert-btn ${!state.isRain && maxAge(p) >= 5 && !p.didFert ? 'best' : ''}" data-f="fruit" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟠</span><span class="fert-n">${tr('结果肥', 'Fruiting', 'Berbuah')}</span><span class="fert-s">${tr('果子更大', 'Bigger fruit', 'Buah lebih besar')}</span><span class="fert-c">RM ${discount(130)}</span></button>
+          <button class="fert-btn ${state.isRain && !p.didFert ? 'best' : ''}" data-f="organic" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟤</span><span class="fert-n">${tr('有机肥', 'Organic', 'Organik')}</span><span class="fert-s">${tr('雨天不冲走', 'Stays in the rain', 'Tahan hujan')}</span><span class="fert-c">RM ${discount(100)}</span></button>
         </div>`;
     }
     const pct = Math.min(100, (state.cash / 1000000) * 100).toFixed(2);
-    html += `</div><div class="goal-mini">👑 百万富翁目标：<b>RM ${state.cash.toLocaleString()} / RM 1,000,000</b>（${pct}%） · 四眼仔油棕：报价虽低但秤准名声好！</div>`;
+    html += `</div><div class="goal-mini">${tr('👑 百万园主目标：', '👑 Million goal: ', '👑 Matlamat sejuta: ')}<b>RM ${state.cash.toLocaleString()} / RM 1,000,000</b>（${pct}%）</div>`;
     el.innerHTML = html;
     el.querySelector('#bClear')?.addEventListener('click', runBulldozerSequence);
     el.querySelector('#bTrapCar')?.addEventListener('click', runBuyCarTrap);
@@ -3851,7 +4274,7 @@
   }
 
   function playerMeta(d) {
-    return d ? `第 ${d.month} 月 · ⭐ ${(d.badges || []).length} · RM ${Number(d.cash || 0).toLocaleString()}` : '还没开始';
+    return d ? `${tr(`第 ${d.month} 月`, `Month ${d.month}`, `Bulan ${d.month}`)} · ⭐ ${(d.badges || []).length} · RM ${Number(d.cash || 0).toLocaleString()}` : tr('还没开始', 'Not started', 'Belum mula');
   }
   function lastPlayer() {
     let id = null;
@@ -3869,17 +4292,17 @@
     const last = lastPlayer();
     const box = document.getElementById('tsStart');
     box.innerHTML = last
-      ? `<button class="ts-play" id="tsPlay">▶ 继续玩<small>${last.ico} ${escapeHtml(last.n)} · ${playerMeta(getSlotData(last.id, last.n))}</small></button>
-         <button class="ts-switch" id="tsWho">👥 换人玩</button>`
-      : `<button class="ts-play" id="tsPlay">▶ 开始玩</button>
-         ${list.some(x => getSlotData(x.id, x.n)) ? '<button class="ts-switch" id="tsWho">👥 家里已经有人在玩？点这里</button>' : ''}`;
+      ? `<button class="ts-play" id="tsPlay">${tr('▶ 继续玩', '▶ Continue', '▶ Teruskan')}<small>${last.ico} ${escapeHtml(last.n)} · ${playerMeta(getSlotData(last.id, last.n))}</small></button>
+         <button class="ts-switch" id="tsWho">${tr('👥 换人玩', '👥 Someone else', '👥 Tukar pemain')}</button>`
+      : `<button class="ts-play" id="tsPlay">${tr('▶ 开始玩', '▶ Play', '▶ Main')}</button>
+         ${list.some(x => getSlotData(x.id, x.n)) ? `<button class="ts-switch" id="tsWho">${tr('👥 家里已经有人在玩？点这里', '👥 Already playing? Tap here', '👥 Sudah bermain? Tekan sini')}</button>` : ''}`;
     document.getElementById('tsPlay').addEventListener('click', () => last ? startPlayer(last.id) : startNewPlayer());
     document.getElementById('tsWho')?.addEventListener('click', openWhoModal);
 
     const board = list.map(x => ({ ...x, d: getSlotData(x.id, x.n) })).filter(x => x.d).sort((a, b) => b.d.cash - a.d.cash);
     const bEl = document.getElementById('tsBoard');
     bEl.style.display = board.length > 1 ? 'block' : 'none';
-    bEl.innerHTML = `<div class="ts-board-h">🏆 家族荣誉榜</div>` + board.slice(0, 15).map((x, i) =>
+    bEl.innerHTML = `<div class="ts-board-h">${tr('🏆 家族荣誉榜', '🏆 Family leaderboard', '🏆 Carta keluarga')}</div>` + board.slice(0, 15).map((x, i) =>
       `<div class="ts-board-row"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${x.ico} ${escapeHtml(x.n)}</span><b>RM ${Number(x.d.cash || 0).toLocaleString()}</b></div>`).join('');
 
     document.getElementById('tsMenu').classList.remove('open');
@@ -3895,14 +4318,14 @@
   function openWhoModal() {
     const players = getPlayerList().map(x => ({ ...x, d: getSlotData(x.id, x.n) })).filter(x => x.d);
     document.getElementById('mIcon').textContent = '👥';
-    document.getElementById('mTitle').textContent = '谁要玩？';
+    document.getElementById('mTitle').textContent = tr('谁要玩？', 'Who is playing?', 'Siapa yang main?');
     document.getElementById('mBody').innerHTML = '';
     document.getElementById('mTip').style.display = 'none';
     const cWrap = document.getElementById('mChoices');
     cWrap.innerHTML = `<div class="who-list">${players.map(x => `
       <button class="who-btn" data-pid="${x.id}"><span class="w-ico">${x.ico}</span><span><div class="w-n">${escapeHtml(x.n)}</div><div class="w-m">${playerMeta(x.d)}</div></span></button>`).join('')}
-      <button class="who-btn new" id="whoNew"><span class="w-ico">➕</span><span><div class="w-n">我是新玩家</div><div class="w-m">进去后再打自己的名字</div></span></button>
-    </div><button class="btn-3d blue" id="whoClose">返回</button>`;
+      <button class="who-btn new" id="whoNew"><span class="w-ico">➕</span><span><div class="w-n">${tr('我是新玩家', 'I am new', 'Saya pemain baharu')}</div><div class="w-m">${tr('进去后再打自己的名字', 'Type your name after you start', 'Taip nama selepas mula')}</div></span></button>
+    </div><button class="btn-3d blue" id="whoClose">${tr('返回', 'Back', 'Kembali')}</button>`;
     cWrap.querySelectorAll('[data-pid]').forEach(b => b.addEventListener('click', () => startPlayer(b.dataset.pid)));
     document.getElementById('whoNew').addEventListener('click', startNewPlayer);
     document.getElementById('whoClose').addEventListener('click', () => document.getElementById('modalBg').classList.remove('open'));
@@ -3923,12 +4346,12 @@
   }
   function askPlayerName(pid) {
     document.getElementById('mIcon').textContent = '🌱';
-    document.getElementById('mTitle').textContent = '欢迎来到油棕园！你叫什么名字？';
-    document.getElementById('mBody').innerHTML = '打你的名字，以后打开游戏就会记得你。';
+    document.getElementById('mTitle').textContent = tr('欢迎来到油棕园！你叫什么名字？', 'Welcome to the farm! What is your name?', 'Selamat datang ke ladang! Siapa nama kamu?');
+    document.getElementById('mBody').innerHTML = tr('打你的名字，以后打开游戏就会记得你。', 'Type your name so the game remembers you.', 'Taip nama kamu supaya permainan ingat kamu.');
     document.getElementById('mTip').style.display = 'none';
     const cWrap = document.getElementById('mChoices');
-    cWrap.innerHTML = `<input class="name-input" id="newName" maxlength="10" placeholder="例如：小明" autocomplete="off">
-      <button class="btn-3d" id="newNameOk">✅ 好了，开始种油棕！</button>`;
+    cWrap.innerHTML = `<input class="name-input" id="newName" maxlength="10" placeholder="${tr('例如：小明', 'e.g. Amy', 'cth: Aina')}" autocomplete="off">
+      <button class="btn-3d" id="newNameOk">${tr('✅ 好了，开始种油棕！', '✅ Done — let\'s plant!', '✅ Siap — jom tanam!')}</button>`;
     const inp = document.getElementById('newName');
     const done = () => {
       const n = inp.value.trim();
@@ -3939,7 +4362,7 @@
       saveState(); renderUI();
       document.getElementById('modalBg').classList.remove('open');
       sfxFanfare();
-      toast(`你好，${n}小园主！`, 'good');
+      toast(tr(`你好，${n}小园主！`, `Hello, ${n}!`, `Hai, ${n}!`), 'good');
     };
     document.getElementById('newNameOk').addEventListener('click', done);
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(); });
@@ -3954,12 +4377,12 @@
       state = saved;
       state.slotId = pid;
       state.playerName = player.n;
-      toast(`欢迎回来，${player.n}！已读取上次进度（第${state.month}月）`, 'good');
+      toast(tr(`欢迎回来，${player.n}！（第${state.month}月）`, `Welcome back, ${player.n}! (Month ${state.month})`, `Selamat kembali, ${player.n}! (Bulan ${state.month})`), 'good');
     } else {
       state = freshState();
       state.slotId = pid;
       state.playerName = isNew ? '新园主' : player.n;
-      if (!isNew) toast(`欢迎你，${player.n}小园主！新油棕园开张啦！`, 'good');
+      if (!isNew) toast(tr(`欢迎你，${player.n}小园主！`, `Welcome, ${player.n}!`, `Selamat datang, ${player.n}!`), 'good');
     }
     actors = []; particles = []; floatTexts = []; fallingFruits = [];
     sfxFanfare();
@@ -3979,9 +4402,23 @@
     document.getElementById('tsShare').addEventListener('click', () => { menu.classList.remove('open'); shareGameLink(); });
     document.getElementById('tsFam').addEventListener('click', () => { menu.classList.remove('open'); if (window.opgFamilyInfo) window.opgFamilyInfo(); });
     document.getElementById('btnCamReset').addEventListener('click', () => { if (has3D) resetCamera(true); });
+    document.querySelectorAll('#tsLang [data-lang]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setLang(b.dataset.lang); }));
+    document.getElementById('btnLang').addEventListener('click', () => {
+      if (busy) return;
+      showModal({ icon: '🌐', title: '语言 · Language · Bahasa', body: '', choices: [
+        { label: '华文', btnClass: 'btn-3d', onClick: () => setLang('zh') },
+        { label: 'English', btnClass: 'btn-3d blue', onClick: () => setLang('en') },
+        { label: 'Bahasa Melayu', btnClass: 'btn-3d blue', onClick: () => setLang('ms') }
+      ] });
+    });
+    document.getElementById('hudChapter').addEventListener('click', talkToUncle);
+    document.getElementById('mentorFace').innerHTML = UNCLE_SVG;
+    document.getElementById('sbFace').innerHTML = UNCLE_SVG;
+    document.querySelector('.mentor').addEventListener('click', talkToUncle);
   })();
 
   window.addEventListener('load', () => {
+    applyStatic();
     setupWorld();
     renderUI();
     promptNameSelect();
