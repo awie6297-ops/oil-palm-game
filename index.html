@@ -251,6 +251,10 @@
   .book-btn b { font-size: 15px; color: #4c1d95; } .book-btn span { font-size: 9.5px; color: #6d28d9; }
   .book-btn.got { border-color: #facc15; background: #fefce8; } .book-btn i { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: 11px; }
   .book-btn:disabled { opacity: 0.5; cursor: default; }
+  .kid-fx { font-size: 14px; font-weight: 900; padding: 6px 8px; border-radius: 10px; margin-bottom: 8px; }
+  .kid-fx.good { background: #dcfce7; color: #15803d; } .kid-fx.bad { background: #fee2e2; color: #b91c1c; }
+  .uncle-says { display: flex; gap: 8px; align-items: flex-start; text-align: left; background: #f0f9ff; border-radius: 12px; padding: 8px 10px; font-size: 14.5px; line-height: 1.6; color: #0c4a6e; }
+  .us-face { flex: 0 0 46px; height: 46px; }
   .modal-bg {
     position: fixed; inset: 0; background: rgba(18, 35, 22, 0.56); backdrop-filter: blur(3px);
     z-index: 100; display: none; align-items: center; justify-content: center; padding: 12px;
@@ -976,6 +980,8 @@
       cheatedCount: 0,    // 被果站坑过几次（之后会听到坊间传闻）
       idiomDone: [],      // 第 3 段：答对了哪几章的成语题（⭐）
       kindDone: [],       // 第 3 段：看过哪几章的好心有好报
+      kidSeen: [],        // 第 4 段：看过的孩子小故事
+      kidStars: 0,        // 第 4 段：小故事选对得到的星星
       tab: 'work',
       plots: [
         makePlot('A', 'A段老芭', true, 'flat', false),
@@ -2510,7 +2516,8 @@
   function storyBookHtml() {
     const done = Array.isArray(state.idiomDone) ? state.idiomDone : [];
     const reach = (state.chapter || 1) - 1;
-    let h = `<div style="font-size:11px;font-weight:900;color:#7c3aed;margin-bottom:5px;">${tr(`📖 成语故事书（⭐ ${done.length}/6）`, `📖 Idiom story book (⭐ ${done.length}/6)`, `📖 Buku cerita peribahasa (⭐ ${done.length}/6)`)}</div><div class="book-grid">`;
+    const ks = state.kidStars || 0;
+    let h = `<div style="font-size:11px;font-weight:900;color:#7c3aed;margin-bottom:5px;">${tr(`📖 成语故事书（⭐ ${done.length}/6）· 生活小故事 ⭐ ${ks}`, `📖 Idiom story book (⭐ ${done.length}/6) · Life stories ⭐ ${ks}`, `📖 Buku peribahasa (⭐ ${done.length}/6) · Cerita hidup ⭐ ${ks}`)}</div><div class="book-grid">`;
     for (let c = 1; c <= 6; c++) {
       const open = c <= reach || state.millionaireWon;
       h += `<button class="book-btn ${done.includes(c) ? 'got' : ''}" data-book="${c}" ${open ? '' : 'disabled'}><b>${open ? IDIOMS[c].word : '🔒'}</b><span>${open ? IDIOMS[c].py : tr(`第 ${c} 章`, `Ch. ${c}`, `Bab ${c}`)}</span>${done.includes(c) ? '<i>⭐</i>' : ''}</button>`;
@@ -2518,6 +2525,191 @@
     return h + '</div>';
   }
   // ================= 第 3 段 完 =================
+
+  // ================= 第 4 段：15 个孩子小故事（每月随机出现） =================
+  // good: 好选择；fx: 结果（cash 现金、rep 名声、health/weed/food 目前园子、star 星星）
+  const KID_STORIES = [
+    { id: 'homework', cat: 'A', ico: '📚',
+      t: ['功课和果园', 'Homework or the farm?', 'Kerja sekolah atau ladang?'],
+      s: ['明天要考试，可是今天果园里也有很多活要做。你会怎么安排？', 'There is a test tomorrow, but there is lots of work at the farm today. What will you do?', 'Esok ada ujian, tetapi hari ini banyak kerja di ladang. Apa kamu akan buat?'],
+      c: [
+        { good: true, l: ['先温习功课，再去果园帮忙一小时', 'Study first, then help at the farm for an hour', 'Ulang kaji dahulu, kemudian tolong di ladang sejam'], r: ['你考得很好，也帮了忙！', 'You did well in the test and still helped out!', 'Kamu berjaya dalam ujian dan masih sempat menolong!'], fx: { star: 1, rep: 5 } },
+        { good: false, l: ['整天在果园，晚上才随便看看书', 'Stay at the farm all day and only glance at your books at night', 'Duduk di ladang sepanjang hari dan baca buku sekejap pada waktu malam'], r: ['太累了，考试很多题都不会。', 'You were too tired, and many questions were hard.', 'Kamu terlalu penat, dan banyak soalan susah.'], fx: { rep: -3 } }
+      ],
+      lesson: ['这叫“轻重缓急”（qīng zhòng huǎn jí）：先做最重要、最急的事。', 'This is 轻重缓急 (qīng zhòng huǎn jí): do the most important and urgent thing first.', 'Ini 轻重缓急 (qīng zhòng huǎn jí): buat perkara paling penting dan segera dahulu.'] },
+    { id: 'chores', cat: 'A', ico: '🧹',
+      t: ['帮忙做家务', 'Helping at home', 'Membantu di rumah'],
+      s: ['妈妈煮完饭很累，碗盘堆满了水槽。你会怎么做？', 'Mum is tired after cooking, and the sink is full of dishes. What will you do?', 'Ibu penat selepas memasak, dan sinki penuh pinggan. Apa kamu akan buat?'],
+      c: [
+        { good: true, l: ['主动洗碗、扫地', 'Wash the dishes and sweep the floor without being asked', 'Basuh pinggan dan sapu lantai tanpa disuruh'], r: ['妈妈笑了，抱了抱你：“我的孩子长大了！”', 'Mum smiles and hugs you: "My child has grown up!"', 'Ibu senyum dan peluk kamu: "Anak ibu sudah besar!"'], fx: { rep: 8, star: 1 } },
+        { good: false, l: ['继续看电视，等妈妈自己洗', 'Keep watching TV and let Mum do it', 'Terus tonton TV dan biar ibu buat'], r: ['妈妈一个人做到很晚，累坏了。', 'Mum worked alone until late and was exhausted.', 'Ibu bekerja seorang hingga lewat dan sangat penat.'], fx: { rep: -3 } }
+      ],
+      lesson: ['家是大家一起顾的。会帮忙的孩子，家里人都会更开心。', 'A home is looked after by everyone. When children help, the whole family is happier.', 'Rumah dijaga oleh semua. Bila anak-anak membantu, seluruh keluarga lebih gembira.'] },
+    { id: 'teased', cat: 'A', ico: '🏫',
+      t: ['同学笑你', 'A classmate laughs at you', 'Kawan mengejek kamu'],
+      s: ['有个同学笑你：“你家是种油棕的，脏脏的！”你会怎么做？', 'A classmate laughs: "Your family grows oil palms — so dirty!" What will you do?', 'Seorang kawan ketawa: "Keluarga kamu tanam sawit — kotor!" Apa kamu akan buat?'],
+      c: [
+        { good: true, l: ['不生气，邀请他周末来果园参观', 'Stay calm and invite him to visit the farm at the weekend', 'Bertenang dan jemput dia melawat ladang hujung minggu'], r: ['他来了以后觉得好好玩，你们变成好朋友！', 'He came, had a great time, and you became good friends!', 'Dia datang, seronok sekali, dan kamu jadi kawan baik!'], fx: { rep: 6, star: 1 } },
+        { good: false, l: ['生气地骂回去', 'Shout back angrily', 'Marah dan menjerit balik'], r: ['你们吵了一架，两个人都被老师罚站。', 'You both argued and the teacher punished you both.', 'Kamu berdua bergaduh dan cikgu denda kamu berdua.'], fx: { rep: -3 } }
+      ],
+      lesson: ['“自食其力”（zì shí qí lì）：靠自己的双手赚钱，一点都不丢脸，是很光荣的事。', '自食其力 (zì shí qí lì): earning a living with your own hands is nothing to be ashamed of — it is something to be proud of.', '自食其力 (zì shí qí lì): mencari rezeki dengan tangan sendiri bukan memalukan — ia sesuatu yang membanggakan.'] },
+    { id: 'pocket', cat: 'A', ico: '🐷',
+      t: ['零用钱', 'Pocket money', 'Wang saku'],
+      s: ['爸爸每周给你 RM 10 零用钱。你会怎么用？', 'Dad gives you RM 10 pocket money every week. How will you use it?', 'Ayah beri RM 10 wang saku setiap minggu. Bagaimana kamu akan guna?'],
+      c: [
+        { good: true, l: ['存一半进小猪扑满，一半慢慢用', 'Put half in the piggy bank and spend half carefully', 'Simpan separuh dalam tabung, belanja separuh dengan berhati-hati'], r: ['月底一看，扑满里多了 RM 20！', 'At the end of the month there is RM 20 more in the piggy bank!', 'Hujung bulan, ada RM 20 lebih dalam tabung!'], fx: { cash: 50, star: 1 } },
+        { good: false, l: ['第一天就全部买零食', 'Spend it all on snacks on the first day', 'Belanja semua untuk makanan ringan pada hari pertama'], r: ['后面几天想买文具，口袋里一块钱都没有了。', 'Later in the week you needed stationery, but not a single ringgit was left.', 'Lewat minggu kamu perlukan alat tulis, tetapi tiada seringgit pun tinggal.'], fx: { cash: -20 } }
+      ],
+      lesson: ['“积少成多”：每次存一点点，日子久了就变成很多。', '积少成多: save a little each time, and it becomes a lot over time.', '积少成多: simpan sedikit setiap kali, lama-lama jadi banyak.'] },
+    { id: 'phone', cat: 'B', ico: '📱',
+      t: ['一直玩手机', 'Too much phone time', 'Terlalu lama main telefon'],
+      s: ['你玩手机游戏玩到忘记时间，小苗今天还没浇水……', 'You played phone games and forgot the time. The seedlings have not been watered today…', 'Kamu main permainan telefon sampai lupa masa. Anak pokok belum disiram hari ini…'],
+      c: [
+        { good: true, l: ['马上放下手机去浇水，以后定时间玩', 'Put the phone down, water them now, and set a time limit from now on', 'Letak telefon, siram sekarang, dan hadkan masa bermain selepas ini'], r: ['小苗喝饱了水，又精神起来了！', 'The seedlings drank their fill and perked up again!', 'Anak pokok minum puas dan segar semula!'], fx: { health: 5, star: 1 } },
+        { good: false, l: ['再玩一局就去', 'Just one more game…', 'Satu lagi permainan…'], r: ['一局又一局，天黑了，小苗都枯黄了。', 'One game became many. It got dark and the seedlings turned yellow.', 'Satu jadi banyak. Hari gelap dan anak pokok jadi kuning.'], fx: { health: -10 } }
+      ],
+      lesson: ['手机可以玩，但要定好时间。玩完了，要记得做正事。', 'Phones are fine, but set a time. When time is up, do your real work.', 'Telefon tidak salah, tetapi tetapkan masa. Bila masa tamat, buat kerja sebenar.'] },
+    { id: 'spend', cat: 'B', ico: '🧸',
+      t: ['乱花钱', 'Spending on a whim', 'Belanja sesuka hati'],
+      s: ['商店里有一个新玩具，好想买！可是下个月要买肥料。', 'There is a new toy in the shop and you really want it! But you need fertilizer next month.', 'Ada mainan baharu di kedai dan kamu sangat mahu! Tetapi bulan depan perlu beli baja.'],
+      c: [
+        { good: true, l: ['先问自己：这是“需要”还是“想要”？先存钱买肥料', 'Ask yourself: do I need it, or just want it? Save for fertilizer first', 'Tanya diri: perlu atau mahu sahaja? Simpan untuk baja dahulu'], r: ['肥料买到了，树长得好，过几个月再买玩具也不迟。', 'You bought the fertilizer, the palms grew well, and the toy can wait a few months.', 'Kamu beli baja, pokok tumbuh subur, dan mainan boleh tunggu beberapa bulan.'], fx: { food: 8, star: 1 } },
+        { good: false, l: ['马上买！', 'Buy it now!', 'Beli sekarang!'], r: ['玩了两天就不想玩了，下个月买肥料的钱不够。', 'You got bored after two days, and there was not enough money for fertilizer.', 'Kamu bosan selepas dua hari, dan wang untuk baja tidak cukup.'], fx: { cash: -60 } }
+      ],
+      lesson: ['“想要”和“需要”不一样。先买需要的，想要的可以等一等。', 'Wants and needs are different. Buy what you need first; wants can wait.', 'Kehendak dan keperluan berbeza. Beli keperluan dahulu; kehendak boleh tunggu.'] },
+    { id: 'lie', cat: 'B', ico: '🔧',
+      t: ['打破了工具', 'A broken tool', 'Alat yang rosak'],
+      s: ['你不小心弄坏了工人阿迪的割草机。大家在问是谁弄坏的……', 'You accidentally broke worker Adi\'s brush cutter. Everyone is asking who did it…', 'Kamu tidak sengaja rosakkan mesin rumput pekerja Adi. Semua bertanya siapa yang buat…'],
+      c: [
+        { good: true, l: ['站出来说：“是我，对不起”，再帮忙拿去修', 'Step forward: "It was me, I\'m sorry," and help get it fixed', 'Mengaku: "Saya yang buat, maaf," dan bantu membaikinya'], r: ['阿迪拍拍你说：“没关系，你很勇敢！”大家更信任你了。', 'Adi pats you: "It\'s OK, you were brave!" Everyone trusts you more.', 'Adi tepuk bahu kamu: "Tak apa, kamu berani!" Semua lebih percaya kamu.'], fx: { cash: -30, rep: 10, star: 1 } },
+        { good: false, l: ['说不是自己弄坏的', 'Say it wasn\'t you', 'Kata bukan kamu yang buat'], r: ['阿迪被冤枉了，很难过。后来大家知道真相，都不太相信你了。', 'Adi was blamed and felt sad. Later everyone found out the truth and trusted you less.', 'Adi dipersalahkan dan sedih. Kemudian semua tahu perkara sebenar dan kurang percaya kamu.'], fx: { rep: -10 } }
+      ],
+      lesson: ['诚实比面子重要。做错事不可怕，勇敢认错、改正就好。', 'Honesty matters more than saving face. Mistakes are not scary — admit them bravely and fix them.', 'Kejujuran lebih penting daripada menjaga muka. Silap tidak menakutkan — mengaku dengan berani dan betulkan.'] },
+    { id: 'delay', cat: 'B', ico: '🌿',
+      t: ['拖延', 'Putting it off', 'Bertangguh'],
+      s: ['园子里的草开始长高了。今天要除草，还是明天再说？', 'The weeds are getting taller. Weed today, or leave it for tomorrow?', 'Rumpai semakin tinggi. Tebas hari ini, atau esok sahaja?'],
+      c: [
+        { good: true, l: ['今天就做完', 'Do it today', 'Buat hari ini'], r: ['草还小，一下子就清干净了，省时又省钱。', 'The weeds were still small, so it was quick, cheap and easy.', 'Rumpai masih kecil, jadi cepat, murah dan mudah.'], fx: { weed: -15, star: 1 } },
+        { good: false, l: ['明天再做……后天再做……', 'Tomorrow… or the day after…', 'Esok… atau lusa…'], r: ['一拖再拖，杂草长满了，要花双倍的钱请人来割。', 'You kept putting it off, the weeds took over, and it cost double to clear.', 'Kamu terus bertangguh, rumpai memenuhi ladang, dan kos tebas jadi berganda.'], fx: { weed: 15, cash: -40 } }
+      ],
+      lesson: ['“今日事，今日毕”（jīn rì shì, jīn rì bì）：今天的事今天做完，不要拖。', '今日事，今日毕 (jīn rì shì, jīn rì bì): finish today\'s work today — don\'t put it off.', '今日事，今日毕 (jīn rì shì, jīn rì bì): siapkan kerja hari ini pada hari ini — jangan bertangguh.'] },
+    { id: 'babyfarm', cat: 'C', ico: '👶', need: s => s.kids > 0,
+      t: ['带孩子去果园', 'Taking your child to the farm', 'Bawa anak ke ladang'],
+      s: ['你的宝宝想跟你去果园看看。', 'Your little one wants to come to the farm with you.', 'Anak kecil kamu mahu ikut ke ladang.'],
+      c: [
+        { good: true, l: ['带他去，教他认识油棕，提醒他小心叶子上的刺', 'Take them, teach them about the palms and warn them about the thorns', 'Bawa mereka, ajar tentang sawit dan ingatkan tentang duri'], r: ['孩子学得好开心，还会帮忙捡散果了！', 'Your child learned happily and even helped pick up loose fruit!', 'Anak belajar dengan gembira dan malah tolong kutip buah gugur!'], fx: { rep: 5, star: 1 } },
+        { good: false, l: ['太忙了，叫他自己在家看电视', 'Too busy — tell them to watch TV at home', 'Terlalu sibuk — suruh tonton TV di rumah'], r: ['孩子有点失望，对家里的生意也不了解。', 'Your child was a little disappointed and doesn\'t know much about the family business.', 'Anak sedikit kecewa dan tidak tahu banyak tentang perniagaan keluarga.'], fx: {} }
+      ],
+      lesson: ['从小带孩子认识家里的生意，他们长大后才懂得珍惜。', 'When children learn about the family business from young, they value it when they grow up.', 'Bila anak belajar tentang perniagaan keluarga sejak kecil, mereka menghargainya bila dewasa.'] },
+    { id: 'babytoy', cat: 'C', ico: '🎮', need: s => s.kids > 0,
+      t: ['孩子要买贵玩具', 'Your child wants an expensive toy', 'Anak mahu mainan mahal'],
+      s: ['你的孩子哭着要买一个 RM 300 的游戏机。', 'Your child is crying for a RM 300 game console.', 'Anak kamu menangis mahu konsol permainan RM 300.'],
+      c: [
+        { good: true, l: ['教他每周存一点，存够了再买，你自己也先存钱再花', 'Teach them to save a little each week until they have enough — and do the same yourself', 'Ajar mereka simpan sedikit setiap minggu sehingga cukup — dan kamu pun buat begitu'], r: ['几个月后，孩子用自己存的钱买到了，特别珍惜！', 'Months later your child bought it with their own savings and treasures it!', 'Beberapa bulan kemudian anak beli dengan simpanan sendiri dan sangat menghargainya!'], fx: { rep: 5, star: 1 } },
+        { good: false, l: ['马上买给他，不要哭了', 'Buy it right away so they stop crying', 'Beli terus supaya dia berhenti menangis'], r: ['孩子以为哭就能得到，下次又哭着要别的。', 'Your child learned that crying works and cried for something else next time.', 'Anak belajar bahawa menangis berkesan dan menangis lagi untuk benda lain.'], fx: { cash: -300 } }
+      ],
+      lesson: ['“以身作则”（yǐ shēn zuò zé）：你自己的样子，就是孩子的榜样。', '以身作则 (yǐ shēn zuò zé): the way you act is the example your child follows.', '以身作则 (yǐ shēn zuò zé): cara kamu bertindak ialah contoh yang anak ikut.'] },
+    { id: 'together', cat: 'C', ico: '🏖️', need: s => s.kids > 0,
+      t: ['陪伴家人', 'Time with family', 'Masa bersama keluarga'],
+      s: ['你工作很忙。孩子说：“爸爸妈妈都没空陪我……”', 'You are very busy. Your child says: "Mum and Dad never have time for me…"', 'Kamu sangat sibuk. Anak berkata: "Ibu dan ayah tiada masa untuk saya…"'],
+      c: [
+        { good: true, l: ['每个星期留一天，全家一起去玩', 'Keep one day a week for the whole family to go out together', 'Simpan satu hari seminggu untuk seluruh keluarga keluar bersama'], r: ['全家去海边野餐，孩子笑得好开心！', 'The family had a picnic at the beach, and your child laughed all day!', 'Keluarga berkelah di pantai, dan anak ketawa sepanjang hari!'], fx: { cash: -50, rep: 6, star: 1 } },
+        { good: false, l: ['赚钱比较重要，等以后再说', 'Making money is more important — maybe later', 'Cari wang lebih penting — nanti sahaja'], r: ['孩子越来越安静，不太跟你说话了。', 'Your child grew quieter and talked to you less.', 'Anak semakin pendiam dan kurang bercakap dengan kamu.'], fx: { rep: -3 } }
+      ],
+      lesson: ['赚钱是为了家人，不要忘了陪伴他们。时间过去了就回不来。', 'We earn money for our family — don\'t forget to spend time with them. Time never comes back.', 'Kita cari wang untuk keluarga — jangan lupa luangkan masa. Masa tidak akan kembali.'] },
+    { id: 'mango', cat: 'D', ico: '🥭',
+      t: ['只剩一颗芒果', 'Only one mango left', 'Tinggal sebiji mangga'],
+      s: ['家里只剩一颗芒果，弟弟妹妹也很想吃。', 'There is only one mango left, and your little brother and sister want it too.', 'Tinggal sebiji mangga, dan adik-adik pun mahu.'],
+      c: [
+        { good: true, l: ['切开来，大家一起分着吃', 'Cut it up and share it', 'Potong dan kongsi bersama'], r: ['每人一小块，大家都笑得好甜。', 'Everyone got a piece and smiled sweetly.', 'Semua dapat sepotong dan tersenyum manis.'], fx: { rep: 6, star: 1 } },
+        { good: false, l: ['我是老大，我先拿', 'I\'m the oldest, so it\'s mine', 'Saya yang sulung, jadi saya punya'], r: ['弟弟妹妹哭了，你吃得也不开心。', 'The little ones cried, and you didn\'t enjoy it either.', 'Adik-adik menangis, dan kamu pun tidak seronok.'], fx: { rep: -3 } }
+      ],
+      lesson: ['孔融四岁时，把大梨让给哥哥和弟弟，自己拿最小的。这就是“孔融让梨”（kǒng róng ràng lí）。', 'When Kong Rong was four, he gave the big pears to his brothers and took the smallest himself — 孔融让梨 (kǒng róng ràng lí).', 'Semasa Kong Rong berumur empat tahun, dia beri pear besar kepada abang dan adik, dan ambil yang paling kecil — 孔融让梨 (kǒng róng ràng lí).'] },
+    { id: 'quarrel', cat: 'D', ico: '🎲',
+      t: ['为了谁先玩吵架', 'Fighting over a turn', 'Bergaduh tentang giliran'],
+      s: ['你和兄弟姐妹为了谁先玩游戏吵起来了。', 'You and your brothers and sisters are fighting over who plays first.', 'Kamu dan adik-beradik bergaduh tentang siapa main dahulu.'],
+      c: [
+        { good: true, l: ['先说对不起，然后轮流玩', 'Say sorry first, then take turns', 'Minta maaf dahulu, kemudian bergilir-gilir'], r: ['大家和好了，还一起想出了新玩法！', 'You made up and even invented a new game together!', 'Kamu berbaik semula dan malah cipta permainan baharu bersama!'], fx: { rep: 5, star: 1 } },
+        { good: false, l: ['抢过来，谁也不让谁', 'Grab it — nobody gives way', 'Rampas — tiada siapa mengalah'], r: ['玩具被扯坏了，谁都玩不到。', 'The toy got pulled apart, and nobody could play.', 'Mainan tercabut, dan tiada siapa boleh main.'], fx: { cash: -30 } }
+      ],
+      lesson: ['“退一步海阔天空”（tuì yí bù hǎi kuò tiān kōng）：让一步，事情反而变得更好。', '退一步海阔天空 (tuì yí bù hǎi kuò tiān kōng): take one step back, and the sea and sky open wide.', '退一步海阔天空 (tuì yí bù hǎi kuò tiān kōng): undur selangkah, laut dan langit terbentang luas.'] },
+    { id: 'carry', cat: 'D', ico: '💪',
+      t: ['搬不动的果串', 'A bunch too heavy to carry', 'Tandan terlalu berat'],
+      s: ['有一大串油棕果太重了，你一个人搬不动。', 'One huge bunch of palm fruit is too heavy for you alone.', 'Satu tandan sawit besar terlalu berat untuk kamu seorang.'],
+      c: [
+        { good: true, l: ['叫兄弟姐妹一起来抬', 'Call your brothers and sisters to lift it together', 'Panggil adik-beradik untuk angkat bersama'], r: ['一、二、三！大家一起抬，轻轻松松就上车了！', 'One, two, three! Lifted together, it went onto the lorry easily!', 'Satu, dua, tiga! Diangkat bersama, ia naik ke lori dengan mudah!'], fx: { cash: 60, star: 1 } },
+        { good: false, l: ['自己硬搬', 'Force it alone', 'Paksa angkat seorang'], r: ['哎哟！扭到腰了，要休息好几天。', 'Ouch! You hurt your back and had to rest for days.', 'Aduh! Pinggang terseliuh dan kena berehat beberapa hari.'], fx: { health: -5 } }
+      ],
+      lesson: ['“众人拾柴火焰高”（zhòng rén shí chái huǒ yàn gāo）：大家一起出力，力量就更大。', '众人拾柴火焰高 (zhòng rén shí chái huǒ yàn gāo): when everyone adds firewood, the fire burns higher.', '众人拾柴火焰高 (zhòng rén shí chái huǒ yàn gāo): bila semua tambah kayu api, api menyala lebih tinggi.'] },
+    { id: 'rolemodel', cat: 'D', ico: '🌟',
+      t: ['哥哥姐姐的榜样', 'Being a good example', 'Menjadi contoh yang baik'],
+      s: ['弟弟妹妹都在看你做什么。今天你会怎么做？', 'Your little brothers and sisters watch everything you do. What will you do today?', 'Adik-adik memerhati semua yang kamu buat. Apa kamu akan buat hari ini?'],
+      c: [
+        { good: true, l: ['早早起床，整理好书包，先做功课', 'Get up early, pack your school bag and do homework first', 'Bangun awal, kemas beg sekolah dan buat kerja rumah dahulu'], r: ['第二天，弟弟妹妹也学你早早起床做功课了！', 'The next day, the little ones also got up early to do their homework!', 'Keesokan hari, adik-adik pun bangun awal untuk buat kerja rumah!'], fx: { rep: 6, star: 1 } },
+        { good: false, l: ['睡懒觉，功课随便做', 'Sleep in and rush your homework', 'Bangun lewat dan buat kerja rumah sambil lewa'], r: ['弟弟妹妹也学你睡懒觉，妈妈好头痛。', 'The little ones copied you and slept in too. Mum had a headache.', 'Adik-adik ikut kamu bangun lewat. Ibu pening kepala.'], fx: { rep: -3 } }
+      ],
+      lesson: ['大的先做好，小的就会学。你的样子，就是他们的榜样。', 'When the older ones do well, the younger ones learn. You are their example.', 'Bila yang tua buat baik, yang muda akan belajar. Kamu contoh mereka.'] }
+  ];
+  function kidFxText(fx) {
+    const a = [];
+    if (fx.cash) a.push(`${fx.cash > 0 ? '+' : '-'}RM ${Math.abs(fx.cash)}`);
+    if (fx.rep) a.push(`${tr('名声', 'Reputation', 'Nama baik')} ${fx.rep > 0 ? '+' : ''}${fx.rep}`);
+    if (fx.health) a.push(`${tr('健康', 'Health', 'Kesihatan')} ${fx.health > 0 ? '+' : ''}${fx.health}`);
+    if (fx.food) a.push(`${tr('营养', 'Nutrients', 'Nutrien')} +${fx.food}`);
+    if (fx.weed) a.push(`${tr('杂草', 'Weeds', 'Rumpai')} ${fx.weed > 0 ? '+' : ''}${fx.weed}`);
+    if (fx.star) a.push('⭐ +1');
+    return a.join(' · ');
+  }
+  function applyKidFx(fx) {
+    const p = getPlot();
+    if (fx.cash) state.cash = Math.max(0, state.cash + fx.cash);
+    if (fx.rep) state.reputation = Math.max(0, (state.reputation || 20) + fx.rep);
+    if (fx.health) p.health = Math.max(20, Math.min(100, p.health + fx.health));
+    if (fx.food) p.food = Math.max(0, Math.min(100, p.food + fx.food));
+    if (fx.weed) p.weed = Math.max(0, Math.min(100, p.weed + fx.weed));
+    if (fx.star) state.kidStars = (state.kidStars || 0) + 1;
+  }
+  function openKidStory(k) {
+    const order = k.c.map((_, i) => i).sort(() => Math.random() - 0.5);
+    showModal({
+      icon: k.ico,
+      title: T3(k.t),
+      body: `<div class="idiom-story">${T3(k.s)}</div>`,
+      choices: order.map(i => ({
+        label: T3(k.c[i].l), btnClass: 'btn-3d blue',
+        onClick: () => {
+          const ch = k.c[i];
+          applyKidFx(ch.fx);
+          if (ch.good) sfxFanfare(); else sfxOops();
+          saveState(); renderUI();
+          if (ch.fx.rep > 0) checkInsiderTipUnlock();
+          showModal({
+            icon: ch.good ? '🌟' : '🤔',
+            title: T3(ch.r),
+            body: `<div class="kid-fx ${ch.good ? 'good' : 'bad'}">${kidFxText(ch.fx) || '—'}</div><div class="uncle-says"><span class="us-face">${UNCLE_SVG}</span><span><b>${UNCLE_NAME()}</b>${!ch.good ? tr('：没关系，下次记得哦。', ': It\'s OK — remember next time.', ': Tak apa — ingat lain kali.') : tr('：做得好！', ': Well done!', ': Syabas!')}<br>${T3(k.lesson)}</span></div>`,
+            choices: [{ label: ch.good ? tr('好开心！', 'Yay!', 'Yeay!') : tr('我知道了，下次会做得更好', 'I understand — I\'ll do better next time', 'Saya faham — lain kali saya buat lebih baik'), btnClass: 'btn-3d', onClick: null }]
+          });
+        }
+      }))
+    });
+  }
+  // 每个月有机会出现一个小故事（不会跟别的窗口撞在一起）
+  function maybeKidStory() {
+    if (state.month < 2) return;
+    if (!Array.isArray(state.kidSeen)) state.kidSeen = [];
+    let pool = KID_STORIES.filter(k => (!k.need || k.need(state)) && !state.kidSeen.includes(k.id));
+    const firstRound = pool.length > 0;
+    if (!firstRound) { state.kidSeen = []; pool = KID_STORIES.filter(k => !k.need || k.need(state)); }
+    if (Math.random() > (firstRound ? 0.55 : 0.25)) return;
+    const k = pool[Math.floor(Math.random() * pool.length)];
+    setTimeout(() => {
+      if (story || busy || document.getElementById('modalBg').classList.contains('open')) return;
+      state.kidSeen.push(k.id); saveState();
+      openKidStory(k);
+    }, 700);
+  }
+  // ================= 第 4 段 完 =================
+
 
   let story = null, arrive = null;
   const storyEl = document.getElementById('story');
@@ -3848,6 +4040,7 @@
     }
 
     saveState(); renderUI();
+    maybeKidStory();
   }
 
   function sfxHorn() {
