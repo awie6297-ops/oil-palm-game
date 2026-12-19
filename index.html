@@ -255,6 +255,26 @@
   .kid-fx.good { background: #dcfce7; color: #15803d; } .kid-fx.bad { background: #fee2e2; color: #b91c1c; }
   .uncle-says { display: flex; gap: 8px; align-items: flex-start; text-align: left; background: #f0f9ff; border-radius: 12px; padding: 8px 10px; font-size: 14.5px; line-height: 1.6; color: #0c4a6e; }
   .us-face { flex: 0 0 46px; height: 46px; }
+  .ai-sec { text-align: left; background: #f5f3ff; border: 1.5px solid #ddd6fe; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
+  .ai-h { font-weight: 900; color: #5b21b6; font-size: 14px; margin-bottom: 4px; }
+  .ai-row { display: flex; justify-content: space-between; font-size: 13.5px; padding: 2px 0; border-bottom: 1px dashed #e9d5ff; }
+  .ai-say { font-size: 14px; color: #3730a3; margin-top: 5px; line-height: 1.55; }
+  .ai-chart { width: 100%; height: auto; margin-top: 4px; }
+  .ai-q { text-align: left; font-size: 15px; font-weight: 900; color: #7c2d12; background: #fff7ed; border-radius: 12px; padding: 8px 10px; }
+  .modal-card { position: relative; }
+  .py-btn { position: absolute; top: 10px; left: 10px; z-index: 3; background: #fff7ed; border: 2px solid #fdba74; color: #9a3412; font-weight: 900; font-size: 13px; border-radius: 999px; padding: 3px 10px; }
+  .py-btn.on { background: #ea580c; border-color: #ea580c; color: #fff; }
+  .py-btn.story-py { top: max(12px, env(safe-area-inset-top)); left: auto; right: 112px; font-size: 15px; padding: 8px 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
+  span.py ruby { ruby-position: over; } span.py rt { font-size: 0.55em; color: #b45309; font-weight: 700; }
+  .cert { background: linear-gradient(135deg,#fde68a,#fef3c7,#fde68a); border-radius: 16px; padding: 7px; box-shadow: 0 6px 18px rgba(180,83,9,0.3); }
+  .cert-in { border: 3px double #b45309; border-radius: 12px; padding: 12px 10px; background: #fffbeb; }
+  .cert-top { font-size: 19px; font-weight: 900; color: #92400e; letter-spacing: 1px; }
+  .cert-sm { font-size: 13px; color: #78350f; margin: 4px 0; line-height: 1.5; }
+  .cert-name { font-size: 30px; font-weight: 900; color: #b91c1c; margin: 2px 0; }
+  .cert-stats { font-size: 12.5px; font-weight: 800; color: #374151; margin-top: 6px; }
+  .cert-sign { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: 12px; color: #374151; text-align: left; }
+  .cert-face { width: 40px; height: 40px; display: inline-block; }
+  .cert-seal { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #dc2626; color: #dc2626; font-weight: 900; display: flex; align-items: center; justify-content: center; transform: rotate(-12deg); font-size: 14px; }
   .modal-bg {
     position: fixed; inset: 0; background: rgba(18, 35, 22, 0.56); backdrop-filter: blur(3px);
     z-index: 100; display: none; align-items: center; justify-content: center; padding: 12px;
@@ -529,6 +549,7 @@
   <div class="story-shade"></div>
   <div class="story-card" id="storyCard"><div class="sc-n" id="scN"></div><div class="sc-t" id="scT"></div><div class="sc-s" id="scS"></div></div>
   <button class="story-skip" id="storySkip">跳过 ⏭</button>
+  <button class="py-btn story-py" title="拼音">拼音</button>
   <div class="story-box" id="storyBox">
     <div class="sb-face" id="sbFace"></div>
     <div class="sb-main"><div class="sb-name" id="sbName">四眼仔伯伯</div><div class="sb-text" id="sbText"></div></div>
@@ -540,6 +561,7 @@
 
 <div class="modal-bg" id="modalBg">
   <div class="modal-card">
+    <button class="py-btn" title="拼音">拼</button>
     <div class="m-big" id="mIcon">🎉</div>
     <div class="m-h" id="mTitle">太棒啦！</div>
     <div class="m-p" id="mBody"></div>
@@ -846,6 +868,7 @@
     LANG = l;
     try { localStorage.setItem(LANG_KEY, l); } catch {}
     applyStatic();
+    setPyButtons();
     renderUI();
     if (document.getElementById('titleScreen').classList.contains('open')) promptNameSelect();
   }
@@ -1103,6 +1126,7 @@
     });
 
     document.getElementById('modalBg').classList.add('open');
+    if (typeof pyAuto === 'function') pyAuto();
   }
 
   function earnBadge(id) {
@@ -1156,32 +1180,7 @@
     if (state.millionaireWon || state.cash < 1000000) return;
     state.millionaireWon = true;
     saveState();
-    sfxFanfare();
-    setTimeout(sfxFanfare, 350);
-    if (typeof confetti === 'function') {
-      confetti({ particleCount: 140, spread: 90, origin: { y: 0.55 } });
-      setTimeout(() => confetti({ particleCount: 100, spread: 100, origin: { y: 0.45 } }), 450);
-    }
-    const name = state.playerName || '小园主';
-    showModal({
-      icon: '👑',
-      title: `恭喜${name}！你已经成为百万富翁！`,
-      body: `<div style="background:#fffbeb;border:2px dashed #f59e0b;border-radius:14px;padding:14px 12px;margin:6px 0;text-align:center;">
-        <div style="font-size:16px;font-weight:900;color:#92400e;">恭喜你，${name}，成为百万富翁！</div>
-        <div style="font-size:15px;font-weight:900;color:#b91c1c;margin-top:6px;">请截图找爸爸或妈妈领取 RM 100！</div>
-        <div style="font-size:13px;color:#334155;margin-top:10px;line-height:1.6;">
-          爸爸常说：<b>每天进步一点点，就是人生的一大步。</b><br/>
-          今天的每一项选择，都是未来人生的缩影。<br/>
-          愿你们带着智慧和勇气，继续向前走！
-        </div>
-        <div style="margin-top:9px;font-size:11px;color:#5a7060;">耗时：${state.month} 个月 · 现金 RM ${state.cash.toLocaleString()} · 读书 Lv.${state.studyLevel || 0} · AI Lv.${state.aiLevel || 0} · 理财 ${state.financeCount || 0} 份 · 小孩 ${state.kids} 个</div>
-      </div>`,
-      tip: '故事圆满大结局！真正的成功来自于脚踏实地、持续学习和聪明理财。',
-      choices: [
-        { label: '🔄 重新开始新挑战', btnClass: 'btn-3d', onClick: () => { resetGameKeepPlayer(); saveState(); renderUI(); promptNameSelect(); } },
-        { label: '🌴 留下来欣赏我的百万油棕园', btnClass: 'btn-3d blue', onClick: null }
-      ]
-    });
+    setTimeout(playFinale, 300);
   }
 
   function spend(cost) {
@@ -2707,8 +2706,247 @@
       state.kidSeen.push(k.id); saveState();
       openKidStory(k);
     }, 700);
+    return true;
   }
   // ================= 第 4 段 完 =================
+
+  // ================= 第 5 段：AI 小组月报、拼音按钮、百万园主证书 =================
+  // ---- 记账：每次画面更新时，看现金是多了还是少了 ----
+  function trackCash() {
+    if (typeof state._lastCash !== 'number') { state._lastCash = state.cash; state.mInc = state.mInc || 0; state.mExp = state.mExp || 0; return; }
+    const d = state.cash - state._lastCash;
+    if (d > 0) state.mInc = (state.mInc || 0) + d;
+    else if (d < 0) state.mExp = (state.mExp || 0) - d;
+    state._lastCash = state.cash;
+  }
+  function closeMonthBook() {
+    trackCash();
+    if (!Array.isArray(state.ledger)) state.ledger = [];
+    state.ledger.push({ m: state.month, inc: Math.round(state.mInc || 0), exp: Math.round(state.mExp || 0), cash: state.cash });
+    if (state.ledger.length > 12) state.ledger = state.ledger.slice(-12);
+    state.mInc = 0; state.mExp = 0;
+  }
+  const AI_TEAM = [
+    { lv: 1, ico: '🧮', name: ['AI 会计小棕', 'AI Accountant Zong', 'Akauntan AI Zong'], job: ['每个月帮你算收入、支出、利润', 'Works out your income, spending and profit every month', 'Mengira pendapatan, perbelanjaan dan untung setiap bulan'] },
+    { lv: 2, ico: '🌴', name: ['AI 园务小助手', 'AI Farm Helper', 'Pembantu Ladang AI'], job: ['帮你看果子存货、肥料够不够、树健不健康', 'Checks your fruit stock, fertilizer and tree health', 'Memeriksa stok buah, baja dan kesihatan pokok'] },
+    { lv: 3, ico: '📈', name: ['AI 投资顾问', 'AI Investment Advisor', 'Penasihat Pelaburan AI'], job: ['帮你看投资、利息，算几个月能到百万', 'Tracks your investments and interest, and estimates when you reach a million', 'Memantau pelaburan dan faedah, dan menganggar bila capai sejuta'] }
+  ];
+  function profitChart(rows) {
+    if (!rows.length) return '';
+    const W = 300, H = 110, pad = 18, bw = Math.min(34, (W - pad * 2) / rows.length - 8);
+    const vals = rows.map(r => r.inc - r.exp), max = Math.max(1, ...vals.map(Math.abs));
+    const zero = H / 2 + 4;
+    const bars = vals.map((v, i) => {
+      const x = pad + i * ((W - pad * 2) / rows.length) + 4, h = Math.max(2, Math.abs(v) / max * (H / 2 - 16));
+      const y = v >= 0 ? zero - h : zero;
+      return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="${v >= 0 ? '#22c55e' : '#ef4444'}"/>
+        <text x="${x + bw / 2}" y="${v >= 0 ? y - 3 : y + h + 10}" font-size="9" text-anchor="middle" fill="#334155" font-weight="800">${v >= 0 ? '+' : '-'}${Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(1) + 'k' : Math.abs(v)}</text>
+        <text x="${x + bw / 2}" y="${H + 8}" font-size="9" text-anchor="middle" fill="#64748b">${tr('第', 'M', 'B')}${rows[i].m}${tr('月', '', '')}</text>`;
+    }).join('');
+    return `<svg viewBox="0 0 ${W} ${H + 12}" class="ai-chart"><line x1="${pad}" y1="${zero}" x2="${W - pad}" y2="${zero}" stroke="#94a3b8" stroke-width="1"/>${bars}</svg>`;
+  }
+  function aiReportHtml() {
+    const ai = state.aiLevel || 0, L = (state.ledger || []).filter(r => r.inc || r.exp), last = L[L.length - 1], prev = L[L.length - 2];
+    let h = '';
+    // 1 级：会计
+    if (last) {
+      const profit = last.inc - last.exp, diff = prev ? profit - (prev.inc - prev.exp) : null;
+      const cmp = diff === null ? '' : diff >= 0 ? tr(`，比上个月多 RM ${diff.toLocaleString()} 👍`, `, RM ${diff.toLocaleString()} more than last month 👍`, `, RM ${diff.toLocaleString()} lebih daripada bulan lepas 👍`) : tr(`，比上个月少 RM ${(-diff).toLocaleString()}，我们一起想办法`, `, RM ${(-diff).toLocaleString()} less than last month — let's think about why`, `, RM ${(-diff).toLocaleString()} kurang daripada bulan lepas — mari fikir sebabnya`);
+      h += `<div class="ai-sec"><div class="ai-h">🧮 ${T3(AI_TEAM[0].name)}</div>
+        <div class="ai-row"><span>${tr('收入', 'Income', 'Pendapatan')}</span><b style="color:#15803d">+RM ${last.inc.toLocaleString()}</b></div>
+        <div class="ai-row"><span>${tr('支出', 'Spending', 'Perbelanjaan')}</span><b style="color:#b91c1c">-RM ${last.exp.toLocaleString()}</b></div>
+        <div class="ai-row"><span>${tr('利润 = 收入 − 支出', 'Profit = income − spending', 'Untung = pendapatan − perbelanjaan')}</span><b>${profit >= 0 ? '+' : '-'}RM ${Math.abs(profit).toLocaleString()}</b></div>
+        <div class="ai-say">${tr(`第 ${last.m} 月${profit >= 0 ? '赚' : '亏'}了 RM ${Math.abs(profit).toLocaleString()}${cmp}。`, `Month ${last.m}: you ${profit >= 0 ? 'made' : 'lost'} RM ${Math.abs(profit).toLocaleString()}${cmp}.`, `Bulan ${last.m}: kamu ${profit >= 0 ? 'untung' : 'rugi'} RM ${Math.abs(profit).toLocaleString()}${cmp}.`)}</div>
+        ${profitChart(L.slice(-6))}</div>`;
+    } else {
+      h += `<div class="ai-sec"><div class="ai-h">🧮 ${T3(AI_TEAM[0].name)}</div><div class="ai-say">${tr('按「进入下个月」，下个月我就有第一份账给你看！', 'Tap "Next month" and I will have your first report ready!', 'Tekan "Bulan depan" dan laporan pertama akan siap!')}</div></div>`;
+    }
+    // 2 级：园务
+    if (ai >= 2) {
+      const ps = state.plots.filter(p => p.unlocked);
+      const tons = ps.reduce((a, p) => a + (p.ripeFruit || 0), 0);
+      const avg = k => Math.round(ps.reduce((a, p) => a + p[k], 0) / Math.max(1, ps.length));
+      const food = avg('food'), health = avg('health'), weed = avg('weed');
+      const advice = food < 40 ? tr('肥料快不够了，这个月记得施肥。', 'Nutrients are low — remember to fertilize this month.', 'Nutrien rendah — ingat membaja bulan ini.') : weed > 50 ? tr('杂草有点多，先除草比较好。', 'Quite a lot of weeds — weeding first is a good idea.', 'Banyak rumpai — tebas dahulu idea yang baik.') : tons >= 0.4 ? tr('有熟果可以卖了，记得对单据哦。', 'There is ripe fruit to sell — remember to check the receipt.', 'Ada buah masak untuk dijual — ingat semak resit.') : tr('园子情况很好，继续保持！', 'The farm is in good shape — keep it up!', 'Ladang dalam keadaan baik — teruskan!');
+      h += `<div class="ai-sec"><div class="ai-h">🌴 ${T3(AI_TEAM[1].name)}</div>
+        <div class="ai-row"><span>${tr('熟果存货', 'Ripe fruit in stock', 'Stok buah masak')}</span><b>${tons.toFixed(1)} ${tr('吨', 't', 'tan')}</b></div>
+        <div class="ai-row"><span>${tr('肥料/营养', 'Fertilizer / nutrients', 'Baja / nutrien')}</span><b>${food}%</b></div>
+        <div class="ai-row"><span>${tr('树的健康', 'Tree health', 'Kesihatan pokok')}</span><b>${health}%</b></div>
+        <div class="ai-row"><span>${tr('杂草', 'Weeds', 'Rumpai')}</span><b>${weed}%</b></div>
+        <div class="ai-say">${advice}</div></div>`;
+    }
+    // 3 级：投资
+    if (ai >= 3) {
+      const fin = state.financeCount || 0, div = Math.round(fin * 180 * (1 + ai * 0.5)), months = estimateMonthsToMillion(state);
+      h += `<div class="ai-sec"><div class="ai-h">📈 ${T3(AI_TEAM[2].name)}</div>
+        <div class="ai-row"><span>${tr('投资本金', 'Money invested', 'Wang dilaburkan')}</span><b>RM ${(fin * 1500).toLocaleString()}</b></div>
+        <div class="ai-row"><span>${tr('每月利息/分红', 'Interest / dividends per month', 'Faedah / dividen sebulan')}</span><b>+RM ${div.toLocaleString()}</b></div>
+        <div class="ai-row"><span>${tr('预计到百万', 'Estimated time to a million', 'Anggaran masa ke sejuta')}</span><b>${state.cash >= 1000000 ? '🎉' : Number.isFinite(months) ? tr(`约 ${months} 个月`, `about ${months} months`, `kira-kira ${months} bulan`) : '—'}</b></div>
+        <div class="ai-say">${tr('钱生钱：投资赚来的钱再拿去投资，就像雪球越滚越大，这叫“复利”。', 'Money makes money: reinvest what your investments earn and it grows like a rolling snowball — that is called compound interest.', 'Wang menjana wang: laburkan semula hasil pelaburan dan ia membesar seperti bola salji — itulah faedah kompaun.')}</div></div>`;
+    }
+    return h;
+  }
+  // 报告最后问孩子一个问题：让孩子自己算、自己决定
+  function aiQuestion() {
+    const L = (state.ledger || []).filter(r => r.inc || r.exp), last = L[L.length - 1];
+    if (last && (last.inc > 0 || last.exp > 0) && Math.random() < 0.6) {
+      const ans = last.inc - last.exp;
+      const wrong = [last.inc + last.exp, ans + (Math.random() < 0.5 ? 100 : -100)];
+      const fmt = v => `${v < 0 ? '-' : ''}RM ${Math.abs(v).toLocaleString()}`;
+      return {
+        q: tr(`小棕考考你：收入 RM ${last.inc.toLocaleString()}，支出 RM ${last.exp.toLocaleString()}，利润是多少？`, `Zong's quiz: income RM ${last.inc.toLocaleString()}, spending RM ${last.exp.toLocaleString()}. What is the profit?`, `Kuiz Zong: pendapatan RM ${last.inc.toLocaleString()}, perbelanjaan RM ${last.exp.toLocaleString()}. Berapa untungnya?`),
+        opts: [{ l: fmt(ans), ok: true }, { l: fmt(wrong[0]), ok: false }, { l: fmt(wrong[1]), ok: false }]
+      };
+    }
+    return {
+      q: tr('AI 给了建议，最后谁来做决定？', 'AI gave its advice. Who makes the final decision?', 'AI sudah beri cadangan. Siapa buat keputusan akhir?'),
+      opts: [
+        { l: tr('我自己想清楚再决定', 'I think it through and decide myself', 'Saya fikir sendiri dan buat keputusan'), ok: true },
+        { l: tr('AI 说什么就做什么', 'Do whatever the AI says', 'Ikut sahaja apa AI cakap'), ok: false },
+        { l: tr('随便按一个', 'Just tap anything', 'Tekan apa sahaja'), ok: false }
+      ]
+    };
+  }
+  function openAIReport(auto = false) {
+    if ((state.aiLevel || 0) < 1) return;
+    const Q = aiQuestion();
+    const opts = Q.opts.map((o, i) => ({ ...o, i })).sort(() => Math.random() - 0.5);
+    showModal({
+      icon: '🤖',
+      title: tr(`AI 小组第 ${state.month} 月报告`, `AI team report — month ${state.month}`, `Laporan pasukan AI — bulan ${state.month}`),
+      body: aiReportHtml() + `<div class="ai-q">❓ ${Q.q}</div>`,
+      choices: opts.map(o => ({
+        label: o.l, btnClass: 'btn-3d blue',
+        onClick: () => {
+          if (o.ok) {
+            sfxCoin(); state.cash += 20; saveState(); renderUI();
+            toast(tr('✅ 答对了！自己会思考，才是 AI 时代最厉害的人。+RM 20', '✅ Correct! People who think for themselves do best in the AI age. +RM 20', '✅ Betul! Orang yang berfikir sendiri paling berjaya dalam zaman AI. +RM 20'), 'good');
+          } else {
+            sfxOops();
+            toast(tr('再想想看：AI 是帮手，算数和决定要靠自己的脑袋。', 'Think again: AI is a helper — the maths and the decision are yours.', 'Fikir lagi: AI pembantu — kira-kira dan keputusan milik kamu.'), 'warn');
+          }
+        }
+      }))
+    });
+  }
+  // 每个月：小故事优先；没有小故事时，AI 小组交报告
+  function maybeAIReport() {
+    if ((state.aiLevel || 0) < 1) return;
+    setTimeout(() => {
+      if (story || busy || document.getElementById('modalBg').classList.contains('open')) {
+        const L = state.ledger || [], last = L[L.length - 1];
+        if (last) toast(tr(`🤖 小棕：上个月利润 RM ${(last.inc - last.exp).toLocaleString()}（成长理财页可看完整报告）`, `🤖 Zong: last month's profit RM ${(last.inc - last.exp).toLocaleString()} (full report in Life & Money)`, `🤖 Zong: untung bulan lepas RM ${(last.inc - last.exp).toLocaleString()} (laporan penuh di Hidup & Wang)`));
+        return;
+      }
+      openAIReport(true);
+    }, 1500);
+  }
+  // 学 AI：新成员加入
+  function openAIJoin(lv) {
+    const m = AI_TEAM[lv - 1];
+    showModal({
+      icon: m.ico,
+      title: tr(`新成员加入 AI 小组：${T3(m.name)}`, `New AI team member: ${T3(m.name)}`, `Ahli baharu pasukan AI: ${T3(m.name)}`),
+      body: `<div class="idiom-story">${T3(m.job)}${lv === 3 ? tr('<br><br>🎉 三位 AI 帮手都到齐了！', '<br><br>🎉 All three AI helpers are here!', '<br><br>🎉 Ketiga-tiga pembantu AI sudah lengkap!') : ''}</div>`,
+      tip: tr('AI 很聪明，但它只是帮手。重要的决定，要你自己想清楚。', 'AI is clever, but it is only a helper. You make the important decisions.', 'AI bijak, tetapi ia hanya pembantu. Kamu yang buat keputusan penting.'),
+      choices: [{ label: tr('看看报告', 'See the report', 'Lihat laporan'), btnClass: 'btn-3d', onClick: () => openAIReport() }]
+    });
+  }
+
+  // ---- 拼音按钮（华文时出现；第一次按才下载拼音字典）----
+  const PY_KEY = 'opg_pinyin';
+  let pyOn = (() => { try { return localStorage.getItem(PY_KEY) === '1'; } catch { return false; } })();
+  let pyLoading = null;
+  function loadPinyin() {
+    if (window.pinyinPro) return Promise.resolve();
+    if (pyLoading) return pyLoading;
+    pyLoading = new Promise((ok, bad) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/pinyin-pro@3.29.5/dist/index.js';
+      s.onload = () => ok(); s.onerror = () => { pyLoading = null; bad(); };
+      document.head.appendChild(s);
+    });
+    return pyLoading;
+  }
+  function addPinyin(root) {
+    if (!root || !window.pinyinPro || !pyOn) return;
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (/[\u4e00-\u9fff]/.test(n.nodeValue) && !n.parentNode.closest('ruby,.py,svg,script,style,button.py-btn')) ? 1 : 2 });
+    const list = []; while (walk.nextNode()) list.push(walk.currentNode);
+    list.forEach(n => {
+      const span = document.createElement('span'); span.className = 'py'; span.dataset.t = n.nodeValue;
+      span.innerHTML = window.pinyinPro.html(n.nodeValue.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])));
+      n.parentNode.replaceChild(span, n);
+    });
+  }
+  function pinyinNow() {
+    if (!pyOn) return;
+    loadPinyin().then(() => {
+      if (document.getElementById('modalBg').classList.contains('open')) ['mTitle', 'mBody', 'mTip'].forEach(id => addPinyin(document.getElementById(id)));
+      if (story && story.full) addPinyin(document.getElementById('sbText'));
+    }).catch(() => toast(tr('拼音字典下载不了，请检查网络。', 'Could not load pinyin — check the internet.', 'Tidak dapat muat pinyin — semak internet.'), 'warn'));
+  }
+  function setPyButtons() {
+    document.querySelectorAll('.py-btn').forEach(b => { b.classList.toggle('on', pyOn); b.style.display = LANG === 'zh' ? '' : 'none'; });
+  }
+  function togglePinyin(e) {
+    if (e) e.stopPropagation();
+    pyOn = !pyOn;
+    try { localStorage.setItem(PY_KEY, pyOn ? '1' : '0'); } catch {}
+    setPyButtons();
+    if (pyOn) pinyinNow();
+    else document.querySelectorAll('span.py').forEach(s => s.replaceWith(document.createTextNode(s.dataset.t || '')));
+  }
+  function pyAuto() { if (pyOn && LANG === 'zh') pinyinNow(); }
+  document.querySelectorAll('.py-btn').forEach(b => b.addEventListener('click', togglePinyin));
+
+  // ---- 百万园主：伯伯结尾 → 证书 → 第 6 章成语故事 ----
+  function certificateHtml() {
+    const name = escapeHtml(state.playerName || tr('小园主', 'Little Planter', 'Pekebun Cilik'));
+    const d = new Date(), ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const stars = (state.idiomDone || []).length + (state.kidStars || 0);
+    return `<div class="cert">
+      <div class="cert-in">
+        <div class="cert-top">🌴 ${tr('百万园主证书', 'Millionaire Planter Certificate', 'Sijil Pekebun Jutawan')} 🌴</div>
+        <div class="cert-sm">${tr('兹证明', 'This certifies that', 'Dengan ini disahkan bahawa')}</div>
+        <div class="cert-name">${name}</div>
+        <div class="cert-sm">${tr(`用 ${state.month} 个月，靠头脑和良心，从一片老芭做到 RM 1,000,000！`, `reached RM 1,000,000 in ${state.month} months, from one old plot, with a clever head and a kind heart!`, `mencapai RM 1,000,000 dalam ${state.month} bulan, dari satu lot lama, dengan otak yang bijak dan hati yang baik!`)}</div>
+        <div class="cert-stats">⭐ ${stars} · 🏅 ${state.badges.length}/${BADGES.length} · 🤝 ${state.reputation || 20} · 📚 Lv.${state.studyLevel || 0} · 🤖 Lv.${state.aiLevel || 0}</div>
+        <div class="cert-sign"><span class="cert-face">${UNCLE_SVG}</span><span><b>${UNCLE_NAME()}</b><br>${ds}</span><span class="cert-seal">${tr('百万', '1M', '1J')}</span></div>
+      </div></div>
+      <div style="font-size:15px;font-weight:900;color:#b91c1c;margin-top:8px;">${tr('请截图找爸爸或妈妈领取 RM 100！', 'Take a screenshot and show Dad or Mum to get RM 100!', 'Ambil tangkapan skrin dan tunjuk kepada ayah atau ibu untuk dapat RM 100!')}</div>
+      <div style="font-size:13px;color:#334155;margin-top:8px;line-height:1.6;">${tr('爸爸常说：<b>每天进步一点点，就是人生的一大步。</b>', 'Dad always says: <b>a little progress every day is a big step in life.</b>', 'Ayah selalu berkata: <b>sedikit kemajuan setiap hari ialah langkah besar dalam hidup.</b>')}</div>`;
+  }
+  function showCertificate(then) {
+    showModal({
+      icon: '👑',
+      title: tr(`恭喜${state.playerName || ''}！你是百万园主了！`, `Congratulations, ${state.playerName || ''}! You are a millionaire planter!`, `Tahniah, ${state.playerName || ''}! Kamu pekebun jutawan!`),
+      body: certificateHtml(),
+      choices: [
+        { label: tr('🎉 太开心啦！', '🎉 Hooray!', '🎉 Hore!'), btnClass: 'btn-3d', onClick: then || null },
+        ...(then ? [] : [{ label: tr('🔄 重新开始新挑战', '🔄 Start a new challenge', '🔄 Cabaran baharu'), btnClass: 'btn-3d blue', onClick: () => { resetGameKeepPlayer(); saveState(); renderUI(); promptNameSelect(); } }])
+      ]
+    });
+  }
+  function playFinale() {
+    if (story) { setTimeout(playFinale, 800); return; }
+    document.getElementById('modalBg').classList.remove('open');
+    sfxFanfare(); setTimeout(sfxFanfare, 350);
+    if (typeof confetti === 'function') { confetti({ particleCount: 160, spread: 100, origin: { y: 0.5 }, zIndex: 120 }); setTimeout(() => confetti({ particleCount: 120, spread: 120, origin: { y: 0.4 }, zIndex: 120 }), 500); }
+    playStory({
+      card: { n: tr('第 6 章', 'Chapter 6', 'Bab 6'), t: tr('百万园主！👑', 'Millionaire! 👑', 'Jutawan! 👑'), s: chName(6) },
+      cardMs: 3000,
+      shots: ['farWide', 'house', 'uncle'],
+      lines: [
+        CHAPTERS[6].done,
+        ['{n}，你还记得吗？一开始只有 A 段老芭和 RM 1,000。现在你有园子、有家人、有好名声，还有一百万！', '{n}, remember? You started with only Plot A and RM 1,000. Now you have farms, a family, a good name — and a million!', '{n}, ingat tak? Kamu mula dengan Lot A dan RM 1,000 sahaja. Sekarang kamu ada ladang, keluarga, nama baik — dan sejuta!'],
+        ['这个园以后交给你了。记得：先投资、讲信用、孝顺、照顾身边的人。', 'This farm is yours now. Remember: invest first, keep your word, care for your parents, and look after the people around you.', 'Ladang ini milik kamu sekarang. Ingat: labur dahulu, tepati janji, berbakti kepada ibu bapa, dan jaga orang di sekeliling.'],
+        ['伯伯有一张证书要送给你！', 'I have a certificate for you!', 'Pak Cik ada sijil untuk kamu!']
+      ],
+      onDone: () => { state.finaleSeen = true; saveState(); showCertificate(() => openIdiomStory(6, true)); }
+    });
+  }
+  // ================= 第 5 段 完 =================
+
 
 
   let story = null, arrive = null;
@@ -2755,6 +2993,7 @@
     if (!story.full) { // 字还在跑：一次显示完
       clearInterval(story.timer); story.full = true;
       document.getElementById('sbText').textContent = story.lines[story.i];
+      pyAuto();
       return;
     }
     story.i++;
@@ -2764,11 +3003,12 @@
     box.classList.add('show');
     const txt = story.lines[story.i]; let k = 0;
     story.full = false; el.textContent = '';
+    if (pyOn && LANG === 'zh') k = txt.length - 1;
     beep(520 + Math.random() * 120, 0.05, 'sine', 0.035);
     story.timer = setInterval(() => {
       k += LANG === 'zh' ? 1 : 2;
       el.textContent = txt.slice(0, k);
-      if (k >= txt.length) { clearInterval(story.timer); if (story) story.full = true; }
+      if (k >= txt.length) { clearInterval(story.timer); if (story) { story.full = true; pyAuto(); } }
     }, 34);
   }
   function endStory() {
@@ -3532,7 +3772,8 @@
     if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
     earnBadge('ai');
     saveState(); renderUI();
-    openAIAdvisorModal();
+    const lv = state.aiLevel;
+    (function waitBadge() { if (document.getElementById('modalBg').classList.contains('open')) setTimeout(waitBadge, 400); else openAIJoin(lv); })();
   }
 
   function openAIAdvisorModal() {
@@ -3871,6 +4112,7 @@
 
   function nextMonth() {
     if (busy) return;
+    closeMonthBook();
     state.month += 1;
     state.isRain = Math.random() < 0.30;
     state.basePrice = 740 + Math.round(Math.random() * 180);
@@ -4040,7 +4282,7 @@
     }
 
     saveState(); renderUI();
-    maybeKidStory();
+    if (!maybeKidStory()) maybeAIReport();
   }
 
   function sfxHorn() {
@@ -4086,6 +4328,7 @@
   }
 
   function renderUI() {
+    trackCash();
     const p = getPlot();
     document.querySelector('.brand h1').textContent = state.playerName && state.playerName !== '新园主' ? tr(`${state.playerName}的油棕园`, `${state.playerName}'s Palm Farm`, `Ladang Sawit ${state.playerName}`) : S('tsTitle');
     document.getElementById('hudMonth').textContent = tr(`第 ${state.month} 月`, `Month ${state.month}`, `Bulan ${state.month}`);
@@ -4278,7 +4521,7 @@
 
     el.querySelector('#bStudy')?.addEventListener('click', doStudy);
     el.querySelector('#bLearnAI')?.addEventListener('click', doLearnAI);
-    el.querySelector('#bAskAI')?.addEventListener('click', openAIAdvisorModal);
+    el.querySelector('#bAskAI')?.addEventListener('click', () => openAIReport());
     el.querySelector('#bLandC')?.addEventListener('click', openBuyPlotCModal);
     el.querySelector('#bLand')?.addEventListener('click', openBuyLandModal);
     el.querySelector('#bIns')?.addEventListener('click', doBuyInsurance);
@@ -4316,10 +4559,11 @@
       </div>
       <div style="font-size:11px;font-weight:900;color:var(--green-dark);margin-bottom:5px;">${tr('⭐ 成就徽章', '⭐ Badges', '⭐ Lencana')}（${state.badges.length}/${BADGES.length}）</div>
     `;
-    el.innerHTML = storyBookHtml() + chHtml + `<div class="badges-grid">${BADGES.map(b => {
+    el.innerHTML = (state.millionaireWon ? `<button class="btn-3d" id="bCert" style="width:100%;margin-bottom:8px;">${tr('👑 看我的百万园主证书', '👑 My millionaire certificate', '👑 Sijil jutawan saya')}</button>` : '') + storyBookHtml() + chHtml + `<div class="badges-grid">${BADGES.map(b => {
       const got = state.badges.includes(b.id);
       return `<div class="badge ${got ? 'got' : ''}"><span>${b.icon}</span><div>${T3(b.name)}</div><div class="badge-tip">${got ? T3(b.lesson) : tr('完成任务解锁', 'Finish tasks to unlock', 'Siapkan tugasan untuk buka')}</div></div>`;
     }).join('')}</div>`;
+    el.querySelector('#bCert')?.addEventListener('click', () => showCertificate());
     el.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => { if (!busy) openIdiomStory(+b.dataset.book, false); }));
   }
 
@@ -4838,6 +5082,7 @@
 
   window.addEventListener('load', () => {
     applyStatic();
+    setPyButtons();
     setupWorld();
     renderUI();
     promptNameSelect();
