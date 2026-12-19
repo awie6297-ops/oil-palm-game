@@ -468,7 +468,7 @@
     <button id="tsDad">📊 爸爸后台</button>
     <button id="tsNames">✏️ 改名字</button>
     <button id="tsShare">📤 分享游戏</button>
-    <button id="tsFam">☁️ 家庭码</button>
+    <button id="tsFam">☁️ 家人一起玩（家庭码）</button>
   </div>
 </div>
 
@@ -519,6 +519,8 @@
     lsDel(SINCE_KEY);
   }
   var fam = cleanCode(lsGet(FAM_KEY));
+  // 不用家庭码也能玩：第一次打开自动配一个（看不到），家人用「分享 → 家人」的链接就会接上同一个
+  if (!fam) { fam = newCode(); lsSet(FAM_KEY, fam); lsDel(SINCE_KEY); }
 
   function rpc(name, body, sync) {
     var x = new XMLHttpRequest();
@@ -697,8 +699,9 @@
   var badge;
   function setBadge() {
     if (!badge) return;
-    badge.textContent = (online ? '☁️ ' : '⚠️ ') + '家庭码 ' + fam;
-    badge.className = online ? '' : 'off';
+    badge.textContent = '⚠️ 没网，进度先存在手机';
+    badge.className = 'off';
+    badge.style.display = online ? 'none' : '';
   }
   function showRefresh() {
     noticeShown = true;
