@@ -241,6 +241,16 @@
   .toast.warn { background: #d97706; }
   .toast.bad { background: var(--danger); }
 
+  /* 第 3 段：成语故事 */
+  .idiom-word { font-size: 30px; font-weight: 900; color: #7c2d12; letter-spacing: 4px; }
+  .idiom-py { font-size: 15px; font-weight: 800; color: #b45309; margin-bottom: 6px; }
+  .idiom-pic svg { width: 100%; height: auto; display: block; border-radius: 14px; margin: 4px 0 8px; }
+  .idiom-story { font-size: 15px; line-height: 1.65; color: #1f2937; text-align: left; background: #fffbeb; border-radius: 12px; padding: 10px 12px; }
+  .book-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .book-btn { position: relative; border: 2px solid #ddd6fe; background: #f5f3ff; border-radius: 12px; padding: 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-family: inherit; cursor: pointer; }
+  .book-btn b { font-size: 15px; color: #4c1d95; } .book-btn span { font-size: 9.5px; color: #6d28d9; }
+  .book-btn.got { border-color: #facc15; background: #fefce8; } .book-btn i { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: 11px; }
+  .book-btn:disabled { opacity: 0.5; cursor: default; }
   .modal-bg {
     position: fixed; inset: 0; background: rgba(18, 35, 22, 0.56); backdrop-filter: blur(3px);
     z-index: 100; display: none; align-items: center; justify-content: center; padding: 12px;
@@ -552,6 +562,7 @@
   function lsGet(k) { try { return origGet.call(localStorage, k); } catch (e) { return null; } }
   function lsSet(k, v) { try { origSet.call(localStorage, k, v); } catch (e) {} }
   function lsDel(k) { try { origRemove.call(localStorage, k); } catch (e) {} }
+  function t3(z, e, m) { var l = lsGet('opg_lang'); return l === 'en' ? e : l === 'ms' ? m : z; }
 
   function cleanCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20); }
   function newCode() {
@@ -708,27 +719,27 @@
 
   function askFamily(canClose) {
     var m = modal(
-      '<h3>☁️ 云端存档</h3>' +
-      '<div>用<b>家庭码</b>保存进度。<br>同一个家庭码，换手机也能接着玩。</div>' +
-      '<button class="b1" id="opgNew">🏡 我是新家庭（开新家庭码）</button>' +
-      '<button class="b2" id="opgJoin">🔑 我有家庭码（输入）</button>' +
-      (canClose ? '<button class="b3" id="opgClose">关闭</button>' : ''));
+      '<h3>☁️ ' + t3('云端存档', 'Cloud save', 'Simpanan awan') + '</h3>' +
+      '<div>' + t3('用<b>家庭码</b>保存进度。<br>同一个家庭码，换手机也能接着玩。', 'Progress is saved with a <b>family code</b>.<br>Use the same code on another phone to keep playing.', 'Kemajuan disimpan dengan <b>kod keluarga</b>.<br>Guna kod yang sama di telefon lain untuk terus bermain.') + '</div>' +
+      '<button class="b1" id="opgNew">🏡 ' + t3('我是新家庭（开新家庭码）', 'New family (make a new code)', 'Keluarga baharu (buat kod baharu)') + '</button>' +
+      '<button class="b2" id="opgJoin">🔑 ' + t3('我有家庭码（输入）', 'I have a family code', 'Saya ada kod keluarga') + '</button>' +
+      (canClose ? '<button class="b3" id="opgClose">' + t3('关闭', 'Close', 'Tutup') + '</button>' : ''));
     m.querySelector('#opgNew').onclick = function () {
       var c = newCode();
       m.querySelector('.opg-box').innerHTML =
-        '<h3>你的家庭码</h3><div class="opg-code">' + c + '</div>' +
-        '<div>请记下来。家人用同一个码就能一起看进度。</div>' +
-        '<button class="b1" id="opgOk">好，开始玩</button>';
+        '<h3>' + t3('你的家庭码', 'Your family code', 'Kod keluarga kamu') + '</h3><div class="opg-code">' + c + '</div>' +
+        '<div>' + t3('请记下来。家人用同一个码就能一起看进度。', 'Write it down. Family members using the same code share progress.', 'Catat kod ini. Ahli keluarga yang guna kod sama boleh kongsi kemajuan.') + '</div>' +
+        '<button class="b1" id="opgOk">' + t3('好，开始玩', 'OK, let\'s play', 'OK, jom main') + '</button>';
       m.querySelector('#opgOk').onclick = function () { setFamily(c); };
     };
     m.querySelector('#opgJoin').onclick = function () {
       m.querySelector('.opg-box').innerHTML =
-        '<h3>输入家庭码</h3><input id="opgIn" maxlength="20" placeholder="例如 AB3K9XQ2">' +
+        '<h3>' + t3('输入家庭码', 'Enter family code', 'Masukkan kod keluarga') + '</h3><input id="opgIn" maxlength="20" placeholder="' + t3('例如', 'e.g.', 'cth') + ' AB3K9XQ2">' +
         '<div id="opgErr" style="color:#dc2626;min-height:22px"></div>' +
-        '<button class="b1" id="opgGo">加入</button><button class="b3" id="opgBack">返回</button>';
+        '<button class="b1" id="opgGo">' + t3('加入', 'Join', 'Sertai') + '</button><button class="b3" id="opgBack">' + t3('返回', 'Back', 'Kembali') + '</button>';
       m.querySelector('#opgGo').onclick = function () {
         var c = cleanCode(m.querySelector('#opgIn').value);
-        if (c.length < 6) { m.querySelector('#opgErr').textContent = '家庭码最少 6 个字'; return; }
+        if (c.length < 6) { m.querySelector('#opgErr').textContent = t3('家庭码最少 6 个字', 'The code needs at least 6 characters', 'Kod perlu sekurang-kurangnya 6 aksara'); return; }
         setFamily(c);
       };
       m.querySelector('#opgBack').onclick = function () { m.remove(); askFamily(canClose); };
@@ -739,9 +750,9 @@
 
   function showFamilyInfo() {
     var m = modal(
-      '<h3>☁️ 家庭码</h3><div class="opg-code">' + fam + '</div>' +
-      '<div>' + (online ? '✅ 已连接云端，进度会自动保存' : '⚠️ 现在没网，进度先存在手机，有网会自动上传') + '</div>' +
-      '<button class="b2" id="opgSwitch">换别的家庭码</button><button class="b3" id="opgClose">关闭</button>');
+      '<h3>☁️ ' + t3('家庭码', 'Family code', 'Kod keluarga') + '</h3><div class="opg-code">' + fam + '</div>' +
+      '<div>' + (online ? t3('✅ 已连接云端，进度会自动保存', '✅ Connected — progress saves automatically', '✅ Bersambung — kemajuan disimpan secara automatik') : t3('⚠️ 现在没网，进度先存在手机，有网会自动上传', '⚠️ No internet now. Progress is kept on this phone and uploads later.', '⚠️ Tiada internet. Kemajuan disimpan di telefon dan dimuat naik kemudian.')) + '</div>' +
+      '<button class="b2" id="opgSwitch">' + t3('换别的家庭码', 'Use another code', 'Guna kod lain') + '</button><button class="b3" id="opgClose">' + t3('关闭', 'Close', 'Tutup') + '</button>');
     m.querySelector('#opgSwitch').onclick = function () { m.remove(); askFamily(true); };
     m.querySelector('#opgClose').onclick = function () { m.remove(); };
   }
@@ -749,7 +760,7 @@
   var badge;
   function setBadge() {
     if (!badge) return;
-    badge.textContent = '⚠️ 没网，进度先存在手机';
+    badge.textContent = t3('⚠️ 没网，进度先存在手机', '⚠️ Offline — saved on this phone', '⚠️ Luar talian — disimpan di telefon');
     badge.className = 'off';
     badge.style.display = online ? 'none' : '';
   }
@@ -757,7 +768,7 @@
     noticeShown = true;
     var b = document.createElement('button');
     b.id = 'opgRefresh';
-    b.textContent = '🔄 家人有新进度，按这里更新';
+    b.textContent = t3('🔄 家人有新进度，按这里更新', '🔄 Family has new progress — tap to update', '🔄 Keluarga ada kemajuan baharu — tekan untuk kemas kini');
     b.onclick = function () { flush(); setTimeout(function () { location.reload(); }, 600); };
     document.body.appendChild(b);
   }
@@ -768,10 +779,10 @@
     var base = new URL(location.href); base.searchParams.delete('fam');
     if (!fam) { doShare(base.toString()); return; }
     var m = modal(
-      '<h3>📤 分享给谁？</h3>' +
-      '<button class="b1" id="opgFam">👨‍👩‍👧 家人（一起用同一个进度）</button>' +
-      '<button class="b2" id="opgFri">🧑‍🤝‍🧑 朋友（他们自己开新家庭）</button>' +
-      '<button class="b3" id="opgClose">取消</button>');
+      '<h3>📤 ' + t3('分享给谁？', 'Share with whom?', 'Kongsi dengan siapa?') + '</h3>' +
+      '<button class="b1" id="opgFam">👨‍👩‍👧 ' + t3('家人（一起用同一个进度）', 'Family (same progress)', 'Keluarga (kemajuan sama)') + '</button>' +
+      '<button class="b2" id="opgFri">🧑‍🤝‍🧑 ' + t3('朋友（他们自己开新家庭）', 'Friends (their own new family)', 'Kawan (keluarga baharu sendiri)') + '</button>' +
+      '<button class="b3" id="opgClose">' + t3('取消', 'Cancel', 'Batal') + '</button>');
     m.querySelector('#opgFam').onclick = function () {
       m.remove(); var u = new URL(base); u.searchParams.set('fam', fam); doShare(u.toString());
     };
@@ -868,31 +879,46 @@
   }
 
   const TOOLS = [
-    { id: 'mower', icon: '🪚', name: '小割草机', price: 350, desc: '除草变便宜，草长得慢' },
-    { id: 'sickle', icon: '🪓', name: '采果镰刀', price: 400, desc: '每次割果多收 25%' },
-    { id: 'bridge', icon: '🌉', name: '小涵管桥', price: 500, desc: '雨天罗里不卡泥！' },
-    { id: 'lorry', icon: '🚚', name: '自有小罗里', price: 900, desc: '自己运果免运费！' }
+    { id: 'mower', icon: '🪚', name: ['小割草机', 'Brush cutter', 'Mesin rumput'], price: 350, desc: ['除草变便宜，草长得慢', 'Cheaper weeding, weeds grow slower', 'Menebas lebih murah, rumpai lambat tumbuh'] },
+    { id: 'sickle', icon: '🪓', name: ['采果镰刀', 'Harvesting sickle', 'Sabit tuai'], price: 400, desc: ['每次割果多收 25%', '25% more fruit each harvest', '25% lebih buah setiap tuaian'] },
+    { id: 'bridge', icon: '🌉', name: ['小涵管桥', 'Culvert bridge', 'Jambatan pembetung'], price: 500, desc: ['雨天罗里不卡泥！', 'The lorry won\'t get stuck in the rain!', 'Lori tidak tersangkut ketika hujan!'] },
+    { id: 'lorry', icon: '🚚', name: ['自有小罗里', 'Own small lorry', 'Lori kecil sendiri'], price: 900, desc: ['自己运果免运费！', 'Carry your own fruit — no transport fee!', 'Angkut buah sendiri — tiada caj pengangkutan!'] }
   ];
 
   const BADGES = [
-    { id: 'clear', icon: '🚜', name: '先推芭做对了', lesson: '太聪明啦！先把本钱拿去推芭种树赚钱，以后才能风光买车、娶老婆！' },
-    { id: 'basal', icon: '🏗️', name: '挖洞底肥王', lesson: '挖泥机挖洞，工人放鸡粪底肥，根系才强壮！' },
-    { id: 'plant', icon: '🌱', name: '小小种植家', lesson: '大家合力种下小苗并浇水，油棕宝宝安家啦！' },
-    { id: 'rain', icon: '🌧️', name: '懂天气达人', lesson: '大雨会把化肥冲走，雨天施有机肥最聪明！' },
-    { id: 'station', icon: '👓', name: '精明卖果王', lesson: '报价高不一定拿得多！卖完对一对单据，选实在的果站，长远拿得最多。' },
-    { id: 'marry', icon: '💍', name: '幸福成家', lesson: '辛勤管理油棕芭存到钱，迎娶贤惠老婆一起打拼！' },
-    { id: 'kids', icon: '👶', name: '儿女双全', lesson: '生了可爱宝宝，从小带孩子认识油棕园！' },
-    { id: 'expand', icon: '🗺️', name: '大地主扩建', lesson: '买下新一段青芭重新布局，打造家族大油棕园！' },
-    { id: 'study', icon: '📚', name: '好学小博士', lesson: '赚到钱去读书学习，懂得科学种树，果子产量越种越高！' },
-    { id: 'insurance', icon: '🛡️', name: '未雨绸缪', lesson: '提前买好保险，遇到大风暴或生病时保险公司帮你扛损失！' },
-    { id: 'finance', icon: '💹', name: '理财小富翁', lesson: '投资金融服务让钱生钱，扩大产业版图，少操心多收获！' },
-    { id: 'ai', icon: '🤖', name: 'AI 未来小天才', lesson: '学会运用 AI 工具分析投资和农务，赚到钱的速度大大加快！' },
-    { id: 'plotc', icon: '💧', name: '三大园地大亨', lesson: '拥有 A/B/C 三个油棕园地，根据地形与水源灵活布局！' },
-    { id: 'filial', icon: '🙏', name: '饮水思源好孩子', lesson: '孝顺父母、感恩公公婆婆，好名声会为你带来贵人和好机会！' },
-    { id: 'kind', icon: '❤️', name: '爱心小园主', lesson: '照顾身边工人、热心帮村里修路，大家一起好才走得更远！' },
-    { id: 'harmony', icon: '🤲', name: '家和万事兴', lesson: '兄弟姐妹互相体谅、齐心合力，家里才会越来越兴旺，什么困难都能克服！' }
+    { id: 'clear', icon: '🚜', name: ['先推芭做对了', 'Invest First', 'Labur Dahulu'], lesson: ['太聪明啦！先把本钱拿去推芭种树赚钱，以后才能风光买车、娶老婆！', 'So smart! Use your money to clear land and plant first. Cars and weddings can come later!', 'Bijak! Guna modal untuk buka tanah dan tanam dahulu. Kereta dan kahwin boleh kemudian!'] },
+    { id: 'basal', icon: '🏗️', name: ['挖洞底肥王', 'Digging Champion', 'Juara Menggali'], lesson: ['挖泥机挖洞，工人放鸡粪底肥，根系才强壮！', 'The excavator digs, workers add chicken-manure fertilizer — strong roots!', 'Jengkaut menggali, pekerja letak baja tahi ayam — akar jadi kuat!'] },
+    { id: 'plant', icon: '🌱', name: ['小小种植家', 'Little Planter', 'Penanam Cilik'], lesson: ['大家合力种下小苗并浇水，油棕宝宝安家啦！', 'Everyone planted and watered the seedlings together. The baby palms have a home!', 'Semua tanam dan siram anak pokok bersama. Anak sawit sudah ada rumah!'] },
+    { id: 'rain', icon: '🌧️', name: ['懂天气达人', 'Weather Expert', 'Pakar Cuaca'], lesson: ['大雨会把化肥冲走，雨天施有机肥最聪明！', 'Heavy rain washes chemical fertilizer away. Organic fertilizer is smartest in the rain!', 'Hujan lebat menghanyutkan baja kimia. Baja organik paling bijak ketika hujan!'] },
+    { id: 'station', icon: '👓', name: ['精明卖果王', 'Smart Seller', 'Penjual Bijak'], lesson: ['报价高不一定拿得多！卖完对一对单据，选实在的果站，长远拿得最多。', 'A high price board does not always pay more! Check the receipt and choose an honest station.', 'Harga tinggi tidak semestinya dapat lebih! Semak resit dan pilih stesen yang jujur.'] },
+    { id: 'marry', icon: '💍', name: ['幸福成家', 'Happy Family', 'Keluarga Bahagia'], lesson: ['辛勤管理油棕芭存到钱，迎娶贤惠老婆一起打拼！', 'You worked hard, saved money, and started a family to build the farm together!', 'Kamu bekerja keras, menyimpan wang dan berkeluarga untuk membina ladang bersama!'] },
+    { id: 'kids', icon: '👶', name: ['儿女双全', 'Proud Parent', 'Ibu Bapa Bangga'], lesson: ['生了可爱宝宝，从小带孩子认识油棕园！', 'A sweet baby arrived. Teach your child about the farm from young!', 'Bayi comel sudah lahir. Ajar anak tentang ladang sejak kecil!'] },
+    { id: 'expand', icon: '🗺️', name: ['大地主扩建', 'Land Builder', 'Pembina Ladang'], lesson: ['买下新一段青芭重新布局，打造家族大油棕园！', 'You bought new land and planned it well — a big family farm!', 'Kamu beli tanah baharu dan susun dengan baik — ladang keluarga yang besar!'] },
+    { id: 'study', icon: '📚', name: ['好学小博士', 'Keen Learner', 'Pelajar Rajin'], lesson: ['赚到钱去读书学习，懂得科学种树，果子产量越种越高！', 'You spent money on learning. Knowing more means more fruit!', 'Kamu belanja untuk belajar. Lebih tahu, lebih banyak buah!'] },
+    { id: 'insurance', icon: '🛡️', name: ['未雨绸缪', 'Ready for Rain', 'Sedia Payung'], lesson: ['提前买好保险，遇到大风暴或生病时保险公司帮你扛损失！', 'You bought insurance early. When storms or sickness come, it covers the loss!', 'Kamu beli insurans awal. Bila ribut atau sakit datang, ia tanggung kerugian!'] },
+    { id: 'finance', icon: '💹', name: ['理财小富翁', 'Money Grower', 'Penanam Wang'], lesson: ['投资金融服务让钱生钱，扩大产业版图，少操心多收获！', 'Your investments make money grow by themselves!', 'Pelaburan kamu membuat wang bertambah sendiri!'] },
+    { id: 'ai', icon: '🤖', name: ['AI 未来小天才', 'AI Whiz', 'Bijak AI'], lesson: ['学会运用 AI 工具分析投资和农务，赚到钱的速度大大加快！', 'You learned to use AI for the farm and investments — and you still think for yourself!', 'Kamu belajar guna AI untuk ladang dan pelaburan — dan masih berfikir sendiri!'] },
+    { id: 'plotc', icon: '💧', name: ['三大园地大亨', 'Three-Plot Tycoon', 'Tauke Tiga Lot'], lesson: ['拥有 A/B/C 三个油棕园地，根据地形与水源灵活布局！', 'You own Plots A, B and C, planned by land shape and water!', 'Kamu ada Lot A, B dan C, disusun ikut bentuk tanah dan air!'] },
+    { id: 'filial', icon: '🙏', name: ['饮水思源好孩子', 'Grateful Child', 'Anak Bersyukur'], lesson: ['孝顺父母、感恩公公婆婆，好名声会为你带来贵人和好机会！', 'You care for your parents and grandparents. A good name brings kind helpers!', 'Kamu menjaga ibu bapa dan datuk nenek. Nama baik membawa orang yang membantu!'] },
+    { id: 'kind', icon: '❤️', name: ['爱心小园主', 'Kind Planter', 'Pekebun Penyayang'], lesson: ['照顾身边工人、热心帮村里修路，大家一起好才走得更远！', 'You look after workers and help the village. Together we go further!', 'Kamu jaga pekerja dan bantu kampung. Bersama kita pergi lebih jauh!'] },
+    { id: 'harmony', icon: '🤲', name: ['家和万事兴', 'Family Together', 'Keluarga Bersatu'], lesson: ['兄弟姐妹互相体谅、齐心合力，家里才会越来越兴旺，什么困难都能克服！', 'Brothers and sisters who help each other can overcome anything!', 'Adik-beradik yang saling membantu boleh atasi apa sahaja!'] }
   ];
 
+  const PLOT_NAMES = {
+    'A段老芭': ['A段老芭', 'Plot A', 'Lot A'],
+    'B段新芭': ['B段新芭', 'Plot B', 'Lot B'],
+    'C段大芭': ['C段大芭', 'Plot C', 'Lot C'],
+    'C段·水源芭': ['C段·水源芭', 'Plot C · water', 'Lot C · air'],
+    'C段·平地芭': ['C段·平地芭', 'Plot C · flat', 'Lot C · rata'],
+    'C段·斜坡芭': ['C段·斜坡芭', 'Plot C · slope', 'Lot C · cerun']
+  };
+  function plotName(p) { const a = PLOT_NAMES[p && p.name]; return a ? tr(a[0], a[1], a[2]) : (p && p.name) || ''; }
+  const STATION_NAMES = {
+    '四眼仔油棕': ['四眼仔油棕', 'Four-Eyes Palm', 'Sawit Empat Mata'],
+    '阿明果站': ['阿明果站', 'Ah Ming\'s', 'Kedai Ah Ming'],
+    '阿强果站': ['阿强果站', 'Ah Keong\'s', 'Kedai Ah Keong']
+  };
+  function stationName(n) { const a = STATION_NAMES[n]; return a ? tr(a[0], a[1], a[2]) : n; }
   function makePlot(id, name, unlocked, layout, water = false) {
     return {
       id, name, unlocked, layout, water, // 'flat' | 'terrace' | waterSource
@@ -948,6 +974,8 @@
       chapter: 1,         // 第几章（1-6）
       chSeen: [],         // 看过哪几章的开头
       cheatedCount: 0,    // 被果站坑过几次（之后会听到坊间传闻）
+      idiomDone: [],      // 第 3 段：答对了哪几章的成语题（⭐）
+      kindDone: [],       // 第 3 段：看过哪几章的好心有好报
       tab: 'work',
       plots: [
         makePlot('A', 'A段老芭', true, 'flat', false),
@@ -982,9 +1010,9 @@
     try {
       localStorage.setItem(SLOT_PREFIX + key, JSON.stringify(state));
       localStorage.setItem(LAST_USER_KEY, key);
-      if (showNotice) toast(`💾 已保存「${state.playerName}」的进度！随时可以离开再回来继续。`, 'good');
+      if (showNotice) toast(tr(`💾 已保存「${state.playerName}」的进度！随时可以离开再回来继续。`, `💾 ${state.playerName}'s progress is saved! Come back any time.`, `💾 Kemajuan ${state.playerName} disimpan! Datang semula bila-bila masa.`), 'good');
     } catch {
-      if (showNotice) toast('保存失败，请检查浏览器存储权限。', 'warn');
+      if (showNotice) toast(tr('保存失败，请检查浏览器存储权限。', 'Could not save. Please check browser storage.', 'Gagal simpan. Sila semak storan pelayar.'), 'warn');
     }
   }
 
@@ -1077,27 +1105,27 @@
     const b = BADGES.find(x => x.id === id);
     if (b) {
       sfxFanfare();
-      showModal({ icon: b.icon, title: `获得徽章：${b.name}！`, body: '你完成了新的油棕园里程碑！', tip: b.lesson });
+      showModal({ icon: b.icon, title: tr(`获得徽章：${T3(b.name)}！`, `New badge: ${T3(b.name)}!`, `Lencana baharu: ${T3(b.name)}!`), body: tr('你完成了新的油棕园里程碑！', 'You reached a new milestone on your farm!', 'Kamu capai satu lagi kejayaan di ladang!'), tip: T3(b.lesson) });
     }
     saveState();
     renderUI();
   }
 
   function showRealRewardTicket(taskName) {
-    const name = state.playerName || '小园主';
+    const name = state.playerName || tr('小园主', 'little planter', 'pekebun cilik');
     sfxFanfare();
     if (typeof confetti === 'function') confetti({ particleCount: 110, spread: 80, origin: { y: 0.55 } });
     showModal({
       icon: '🎁',
-      title: `🎉 现实奖励兑换券：RM 100！`,
+      title: tr(`🎉 现实奖励兑换券：RM 100！`, `🎉 Real reward voucher: RM 100!`, `🎉 Baucar ganjaran sebenar: RM 100!`),
       body: `<div style="background:#fffbeb;border:2px dashed #f59e0b;border-radius:14px;padding:12px;margin:6px 0;text-align:center;">
-        <div style="font-size:15px;font-weight:900;color:#92400e;">恭喜 ${name}！</div>
-        <div style="font-size:12.5px;color:#3c5242;margin-top:4px;">完成任务：<b>${taskName}</b></div>
-        <div style="font-size:12px;color:#5a7060;margin-top:2px;">达成时间：第 ${state.month} 个月 · 现金 RM ${state.cash.toLocaleString()}</div>
-        <div style="font-size:15px;font-weight:900;color:#b91c1c;margin-top:8px;">请截图找爸爸或妈妈领取 RM 100！</div>
+        <div style="font-size:15px;font-weight:900;color:#92400e;">${tr(`恭喜 ${name}！`, `Well done, ${name}!`, `Tahniah, ${name}!`)}</div>
+        <div style="font-size:12.5px;color:#3c5242;margin-top:4px;">${tr('完成任务：', 'Task done: ', 'Tugasan siap: ')}<b>${taskName}</b></div>
+        <div style="font-size:12px;color:#5a7060;margin-top:2px;">${tr(`达成时间：第 ${state.month} 个月 · 现金 RM ${state.cash.toLocaleString()}`, `Month ${state.month} · Cash RM ${state.cash.toLocaleString()}`, `Bulan ${state.month} · Tunai RM ${state.cash.toLocaleString()}`)}</div>
+        <div style="font-size:15px;font-weight:900;color:#b91c1c;margin-top:8px;">${tr('请截图找爸爸或妈妈领取 RM 100！', 'Take a screenshot and show Dad or Mum to get RM 100!', 'Ambil tangkapan skrin dan tunjuk kepada ayah atau ibu untuk dapat RM 100!')}</div>
       </div>`,
-      tip: '这不是游戏里的虚拟钱哦，是爸爸妈妈为了鼓励你学会设定目标、懂得理财准备的真实奖励！',
-      choices: [{ label: '太开心啦！马上去找爸爸妈妈！', btnClass: 'btn-3d', onClick: null }]
+      tip: tr('这不是游戏里的虚拟钱哦，是爸爸妈妈为了鼓励你学会设定目标、懂得理财准备的真实奖励！', 'This is not game money — it is a real reward from your parents for learning to set goals and manage money!', 'Ini bukan wang permainan — ini ganjaran sebenar daripada ibu bapa kerana belajar menetapkan matlamat dan mengurus wang!'),
+      choices: [{ label: tr('太开心啦！马上去找爸爸妈妈！', 'Yay! Going to find Mum and Dad!', 'Yeay! Pergi cari ibu dan ayah!'), btnClass: 'btn-3d', onClick: null }]
     });
   }
 
@@ -1106,14 +1134,14 @@
       state.doneCh1 = true;
       state.cash += 100;
       sfxCoin();
-      toast('🎯 完成小目标「12个月前存够 RM 2,000」！游戏奖励 +RM 100！', 'good');
+      toast(tr('🎯 完成小目标「12个月前存够 RM 2,000」！游戏奖励 +RM 100！', '🎯 Goal done: "Save RM 2,000 by month 12"! Bonus +RM 100!', '🎯 Matlamat siap: "Simpan RM 2,000 sebelum bulan 12"! Bonus +RM 100!'), 'good');
       saveState();
     }
     if (!state.doneCh2 && (state.siyanSales || 0) >= 2) {
       state.doneCh2 = true;
       state.cash += 100;
       sfxCoin();
-      toast('🎯 完成小目标「四眼仔油棕站卖果 2 次」！游戏奖励 +RM 100！', 'good');
+      toast(tr('🎯 完成小目标「四眼仔油棕站卖果 2 次」！游戏奖励 +RM 100！', '🎯 Goal done: "Sell at Four-Eyes Palm twice"! Bonus +RM 100!', '🎯 Matlamat siap: "Jual di Sawit Empat Mata dua kali"! Bonus +RM 100!'), 'good');
       saveState();
     }
   }
@@ -1153,7 +1181,7 @@
   function spend(cost) {
     if (state.cash < cost) {
       sfxOops();
-      toast(`现金不够哦，需要 RM ${cost.toLocaleString()}`, 'warn');
+      toast(tr(`现金不够哦，需要 RM ${cost.toLocaleString()}`, `Not enough cash — you need RM ${cost.toLocaleString()}`, `Wang tidak cukup — perlu RM ${cost.toLocaleString()}`), 'warn');
       return false;
     }
     state.cash -= cost;
@@ -1793,10 +1821,11 @@
   function syncStation() {
     const st = world.station.userData;
     const good = state.stationSign === '四眼仔油棕';
-    if (st.sig !== state.stationSign) {
-      st.sig = state.stationSign;
+    if (st.sig !== state.stationSign + LANG) {
+      st.sig = state.stationSign + LANG;
       if (st.sign.map) st.sign.map.dispose();
-      st.sign.map = good ? textTex([state.stationSign, '油棕收购站'], '#fef08a', '#14532d', '#15803d') : textTex([state.stationSign, '卖果站'], '#fee2e2', '#991b1b', '#b91c1c');
+      const nm = stationName(state.stationSign);
+      st.sign.map = good ? textTex([nm, tr('油棕收购站', 'FFB buying station', 'Pusat belian BTS')], '#fef08a', '#14532d', '#15803d') : textTex([nm, tr('卖果站', 'Fruit station', 'Stesen buah')], '#fee2e2', '#991b1b', '#b91c1c');
       st.sign.needsUpdate = true;
       st.roof.color.setHex(good ? 0x16a34a : 0xdc2626);
     }
@@ -1967,7 +1996,7 @@
     const fs = Math.max(13, Math.min(18, OW / 32));
     octx.font = `900 ${fs}px "PingFang SC","Microsoft YaHei",sans-serif`;
     const texts = floatTexts.slice();
-    if ((state.neglectGrowth || 0) > 0.6) texts.push({ x: 76, y: 60, gy: 60, text: '荒废了!', color: '#fef08a', life: 1, fixed: world.house.position });
+    if ((state.neglectGrowth || 0) > 0.6) texts.push({ x: 76, y: 60, gy: 60, text: tr('荒废了!', 'Abandoned!', 'Terbiar!'), color: '#fef08a', life: 1, fixed: world.house.position });
     for (const ft of texts) {
       const s = ft.fixed ? project(ft.fixed.x, 4.4, ft.fixed.z) : project(wx(ft.x), (ft.gy - ft.y) * K + 1.2, wz(ft.gy));
       if (!s.ok) continue;
@@ -2054,10 +2083,10 @@
 
   // ---------- 点画面 ----------
   const HOUSE_LINES = [
-    '家和万事兴！❤️',
-    '兄弟姐妹齐心协力！',
-    '饮水思源，感恩爸妈！',
-    '屋子暖暖的，心也暖暖的！'
+    ['家和万事兴！❤️', 'A happy family! ❤️', 'Keluarga bahagia! ❤️'],
+    ['兄弟姐妹齐心协力！', 'Brothers and sisters together!', 'Adik-beradik bersatu!'],
+    ['饮水思源，感恩爸妈！', 'Thank you, Mum and Dad!', 'Terima kasih, ibu dan ayah!'],
+    ['屋子暖暖的，心也暖暖的！', 'A warm home, a warm heart!', 'Rumah hangat, hati pun hangat!']
   ];
   function tapAt(clientX, clientY) {
     if (busy || camMode === 'title' || camMode === 'story') return;
@@ -2088,7 +2117,7 @@
       houseBounce = 18;
       sfxFanfare();
       spawnParticles(76, H * 0.22, ['#f472b6', '#fbbf24', '#4ade80'], 14, { speed: 2.6, size: 4 });
-      addFloatText(90, H * 0.14, HOUSE_LINES[Math.floor(Math.random() * HOUSE_LINES.length)], '#fef08a');
+      addFloatText(90, H * 0.14, T3(HOUSE_LINES[Math.floor(Math.random() * HOUSE_LINES.length)]), '#fef08a');
       return;
     }
     if (tag === 'lorry') {
@@ -2096,7 +2125,7 @@
       lorryBounce = 18;
       sfxHorn();
       spawnParticles(44, roadY + 2, ['#e2e8f0', '#cbd5e1', '#fbbf24'], 9, { speed: 2.2, size: 4 });
-      addFloatText(92, roadY - 40, p.ripeFruit >= 0.4 ? '嘀嘀！果熟啦，快点卖果出发！' : '嘀嘀！油棕罗里随时待命！', '#fef08a');
+      addFloatText(92, roadY - 40, p.ripeFruit >= 0.4 ? tr('嘀嘀！果熟啦，快点卖果出发！', 'Beep! The fruit is ripe — let\'s go sell!', 'Pon! Buah sudah masak — jom jual!') : tr('嘀嘀！油棕罗里随时待命！', 'Beep! The lorry is ready!', 'Pon! Lori sedia!'), '#fef08a');
       return;
     }
     if (tag === 'spot') {
@@ -2112,12 +2141,12 @@
         if (st >= 4) {
           fallingFruits.push({ x: pos.x + (Math.random() - 0.5) * 18, y: pos.y - 26, vy: -3.2, groundY: pos.y + 10, life: 55 });
           if (p.ripeFruit >= 0.4 && Math.random() < 0.35) {
-            addFloatText(pos.x, pos.y - 34, '咚！好大一串红果！', '#fed7aa');
+            addFloatText(pos.x, pos.y - 34, tr('咚！好大一串红果！', 'Thud! A big red bunch!', 'Buk! Tandan merah besar!'), '#fed7aa');
           } else if (tick - lastBonusTick > 240 && Math.random() < 0.45) {
             lastBonusTick = tick;
             state.cash += 10;
             sfxCoin();
-            addFloatText(pos.x, pos.y - 34, '幸运散果 +RM 10!', '#fef08a');
+            addFloatText(pos.x, pos.y - 34, tr('幸运散果 +RM 10!', 'Lucky loose fruit +RM 10!', 'Buah gugur bertuah +RM 10!'), '#fef08a');
             saveState(); renderUI();
             return;
           }
@@ -2239,6 +2268,256 @@
     farWide:   { p: [22, 17, 22], t: [-2, 0, -4] },
     sky:       { p: [0.5, 36, 7], t: [0, 0, -3] }
   };
+
+  // ================= 第 3 段：成语故事 + 选择题 + 好心有好报 =================
+  // 小插图（简单的 SVG，手机上也很快）
+  const PIC = {
+    1: `<svg viewBox="0 0 320 150"><rect width="320" height="150" rx="14" fill="#e0f2fe"/><circle cx="60" cy="34" r="18" fill="#fbbf24"/><rect y="104" width="320" height="46" fill="#a3e635"/>
+      <g transform="translate(70,58)"><circle cx="0" cy="0" r="11" fill="#fcd34d"/><rect x="-9" y="10" width="18" height="30" rx="5" fill="#2563eb"/><rect x="-8" y="38" width="6" height="12" fill="#374151"/><rect x="2" y="38" width="6" height="12" fill="#374151"/><line x1="10" y1="16" x2="34" y2="44" stroke="#92400e" stroke-width="4"/><path d="M28 44 l14 4 -6 -10z" fill="#6b7280"/><text x="-2" y="-14" font-size="14">💦</text></g>
+      <text x="138" y="88" font-size="30">➡️</text>
+      <g transform="translate(240,58)"><circle cx="0" cy="0" r="11" fill="#fcd34d"/><path d="M-5 2 q5 5 10 0" stroke="#7c2d12" stroke-width="2" fill="none"/><rect x="-9" y="10" width="18" height="30" rx="5" fill="#16a34a"/><rect x="-8" y="38" width="6" height="12" fill="#374151"/><rect x="2" y="38" width="6" height="12" fill="#374151"/><circle cx="26" cy="30" r="13" fill="#ea580c"/><circle cx="21" cy="25" r="5" fill="#dc2626"/><circle cx="31" cy="28" r="5" fill="#b91c1c"/><text x="-26" y="-12" font-size="16">😊</text></g></svg>`,
+    2: `<svg viewBox="0 0 320 150"><rect width="320" height="150" rx="14" fill="#fef9c3"/><rect y="100" width="320" height="50" fill="#a16207"/>
+      ${[40, 90, 140].map(x => `<g transform="translate(${x},100)"><line x1="0" y1="0" x2="0" y2="-34" stroke="#65a30d" stroke-width="3"/><path d="M0 -30 q-14 2 -16 12 M0 -26 q14 2 16 12" stroke="#a3a3a3" stroke-width="3" fill="none"/><path d="M0 0 l-6 10 M0 0 l6 10" stroke="#78350f" stroke-width="2"/></g>`).join('')}
+      <g transform="translate(220,48)"><circle cx="0" cy="0" r="11" fill="#fcd34d"/><rect x="-9" y="10" width="18" height="30" rx="5" fill="#9333ea"/><rect x="-8" y="38" width="6" height="14" fill="#374151"/><rect x="2" y="38" width="6" height="14" fill="#374151"/><line x1="-8" y1="18" x2="-30" y2="30" stroke="#fcd34d" stroke-width="5"/><text x="-14" y="-14" font-size="15">😓</text></g>
+      <text x="250" y="40" font-size="22">☀️</text></svg>`,
+    3: `<svg viewBox="0 0 320 150"><rect width="320" height="150" rx="14" fill="#fce7f3"/><rect y="112" width="320" height="38" fill="#d6d3d1"/>
+      <g transform="translate(80,56)"><circle cx="0" cy="0" r="13" fill="#fcd34d"/><rect x="-11" y="12" width="22" height="36" rx="6" fill="#0f766e"/><rect x="-9" y="46" width="7" height="14" fill="#374151"/><rect x="2" y="46" width="7" height="14" fill="#374151"/></g>
+      <g transform="translate(120,76)"><circle cx="0" cy="0" r="9" fill="#fcd34d"/><rect x="-7" y="8" width="14" height="22" rx="5" fill="#f97316"/><rect x="-6" y="28" width="5" height="8" fill="#374151"/><rect x="1" y="28" width="5" height="8" fill="#374151"/><text x="-8" y="-12" font-size="14">😃</text></g>
+      <g transform="translate(220,92)"><ellipse cx="0" cy="0" rx="34" ry="20" fill="#f9a8d4"/><circle cx="32" cy="-6" r="13" fill="#f9a8d4"/><ellipse cx="42" cy="-4" rx="6" ry="5" fill="#f472b6"/><circle cx="34" cy="-11" r="2" fill="#111"/><rect x="-24" y="14" width="7" height="12" fill="#f472b6"/><rect x="14" y="14" width="7" height="12" fill="#f472b6"/></g>
+      <text x="150" y="40" font-size="24">🤝</text></svg>`,
+    4: `<svg viewBox="0 0 320 150"><rect width="320" height="150" rx="14" fill="#dcfce7"/><rect y="110" width="320" height="40" fill="#86efac"/>
+      <g transform="translate(90,78)"><rect x="-28" y="0" width="56" height="34" rx="4" fill="#9ca3af"/><rect x="-24" y="4" width="48" height="10" fill="#38bdf8"/><line x1="-30" y1="-40" x2="-30" y2="0" stroke="#78350f" stroke-width="5"/><line x1="30" y1="-40" x2="30" y2="0" stroke="#78350f" stroke-width="5"/><rect x="-36" y="-46" width="72" height="8" fill="#b45309"/><line x1="0" y1="-38" x2="0" y2="-10" stroke="#57534e" stroke-width="2"/><rect x="-7" y="-12" width="14" height="12" fill="#92400e"/></g>
+      <g transform="translate(200,54)"><circle cx="0" cy="0" r="11" fill="#fcd34d"/><rect x="-9" y="10" width="18" height="30" rx="5" fill="#2563eb"/><rect x="-8" y="38" width="6" height="16" fill="#374151"/><rect x="2" y="38" width="6" height="16" fill="#374151"/><rect x="10" y="4" width="10" height="12" rx="2" fill="#7dd3fc"/></g>
+      <g transform="translate(262,58)"><circle cx="0" cy="0" r="11" fill="#e5e7eb"/><rect x="-9" y="10" width="18" height="30" rx="5" fill="#a16207"/><rect x="-8" y="38" width="6" height="12" fill="#374151"/><rect x="2" y="38" width="6" height="12" fill="#374151"/><text x="-10" y="-14" font-size="14">🙏</text></g></svg>`,
+    5: `<svg viewBox="0 0 320 150"><rect width="320" height="150" rx="14" fill="#e0e7ff"/><g fill="#94a3b8"><ellipse cx="230" cy="30" rx="44" ry="16"/><ellipse cx="200" cy="38" rx="30" ry="13"/><ellipse cx="262" cy="40" rx="30" ry="12"/></g>
+      <g stroke="#64748b" stroke-width="2">${[205, 225, 245, 265].map(x => `<line x1="${x}" y1="54" x2="${x - 6}" y2="70"/>`).join('')}</g>
+      <line x1="20" y1="120" x2="170" y2="96" stroke="#78350f" stroke-width="8"/><path d="M70 106 q30 26 60 0z" fill="#a16207"/><path d="M76 106 q24 18 48 0" stroke="#713f12" stroke-width="3" fill="none"/>
+      <g transform="translate(150,74)"><ellipse cx="0" cy="0" rx="14" ry="10" fill="#f59e0b"/><circle cx="11" cy="-7" r="7" fill="#f59e0b"/><path d="M17 -7 l8 2 -8 2z" fill="#ea580c"/><circle cx="12" cy="-9" r="1.6" fill="#111"/><path d="M-6 -4 q-10 -14 -20 -4" fill="#d97706"/><line x1="24" y1="-5" x2="34" y2="2" stroke="#65a30d" stroke-width="3"/></g></svg>`,
+    6: `<svg viewBox="0 0 320 150"><rect width="320" height="150" rx="14" fill="#fef3c7"/>
+      ${[0, 1, 2, 3, 4].map(i => `<g transform="translate(${50 + i * 50},${120})">${Array.from({ length: i + 1 }, (_, k) => `<ellipse cx="0" cy="${-k * 9}" rx="16" ry="5" fill="#eab308" stroke="#a16207" stroke-width="1.5"/>`).join('')}</g>`).join('')}
+      <text x="22" y="34" font-size="13" font-weight="900" fill="#92400e">1 → 2 → 3 → 4 → 5 …</text><text x="252" y="40" font-size="30">🐷</text></svg>`
+  };
+  // 每章的成语故事、选择题、好心有好报
+  const IDIOMS = {
+    1: {
+      word: '先苦后甜', py: 'xiān kǔ hòu tián',
+      story: [
+        '从前有两兄弟，各分到一块荒地。哥哥一拿到钱，就去买新衣服、吃大餐，地上的草越长越高。弟弟每天顶着大太阳开荒、种树，累得满身大汗。几年后，弟弟的树结满了果子，天天有收入；哥哥的钱早就花光了，只好向弟弟借钱。弟弟笑着说：“先吃苦，后来才会甜呀！”',
+        'Long ago, two brothers each got a piece of empty land. The older brother spent his money on new clothes and big dinners, and the weeds on his land grew taller and taller. The younger brother worked under the hot sun every day, clearing the land and planting trees. A few years later, his trees were full of fruit and he earned money every day. The older brother\'s money was all gone, and he had to borrow from his brother. The younger brother smiled: "Work hard first, and the sweet days come later!"',
+        'Dahulu, dua beradik masing-masing dapat sebidang tanah kosong. Si abang belanja wangnya untuk baju baharu dan makan besar, dan rumpai di tanahnya semakin tinggi. Si adik bekerja di bawah panas matahari setiap hari, membersihkan tanah dan menanam pokok. Beberapa tahun kemudian, pokoknya penuh buah dan dia dapat wang setiap hari. Wang si abang sudah habis, dan dia terpaksa meminjam daripada adiknya. Si adik tersenyum: "Bersusah dahulu, baru senang kemudian!"'
+      ],
+      q: ['“先苦后甜”的意思是什么？', 'What does 先苦后甜 mean?', 'Apakah maksud 先苦后甜?'],
+      opts: [
+        ['先努力吃苦，以后才有好日子', 'Work hard first, and good days come later', 'Bekerja keras dahulu, hari baik datang kemudian'],
+        ['先吃苦瓜，再吃糖果', 'Eat bitter gourd first, then sweets', 'Makan peria dahulu, kemudian gula-gula'],
+        ['先玩个够，以后再努力', 'Play as much as you like first, work later', 'Main puas-puas dahulu, kerja kemudian']
+      ],
+      ans: 0,
+      why: ['对！就像开芭：先花钱花力气推芭种树，几年后才有果子收。', 'Yes! Just like clearing land: spend money and effort first, and the fruit comes years later.', 'Betul! Sama seperti membuka tanah: guna wang dan tenaga dahulu, buah datang beberapa tahun kemudian.'],
+      kind: {
+        lines: [
+          ['好心有好报：推土机师傅中午没带饭，{n}把自己的饭盒分了一半给他。', 'Kindness pays: the bulldozer driver forgot his lunch, so {n} shared half of their lunch box with him.', 'Kebaikan dibalas: pemandu jentolak terlupa bekal, jadi {n} kongsi separuh bekal dengannya.'],
+          ['师傅吃得饱饱的，笑着说：“谢谢你！路边那一段，我顺便帮你推平，不收钱！”', 'Full and happy, he smiled: "Thank you! I will clear the roadside bit for free!"', 'Kenyang dan gembira, dia tersenyum: "Terima kasih! Bahagian tepi jalan itu saya tolak percuma!"'],
+          ['你看，帮助别人，别人也会帮助你。奖励 RM 50！', 'You see — when you help others, they help you too. Reward: RM 50!', 'Lihat — bila kita bantu orang, orang pun bantu kita. Ganjaran: RM 50!']
+        ], cash: 50, rep: 5
+      }
+    },
+    2: {
+      word: '拔苗助长', py: 'bá miáo zhù zhǎng',
+      story: [
+        '古时候宋国有一个农夫，种了一片禾苗。他天天去看，总觉得禾苗长得太慢。有一天，他想到一个“好办法”：把每一棵禾苗都往上拔高一点。他累了一整天，回家高兴地说：“今天我帮禾苗长高啦！”他的儿子跑去田里一看，禾苗全都枯死了。',
+        'Long ago in the State of Song, a farmer planted rice seedlings. He checked them every day and felt they grew too slowly. One day he had an "idea": he pulled each seedling up a little to make it taller. After a tiring day he went home and said happily, "Today I helped the seedlings grow!" His son ran to the field — all the seedlings had died.',
+        'Pada zaman dahulu di negeri Song, seorang petani menanam anak padi. Dia melihatnya setiap hari dan rasa ia tumbuh terlalu lambat. Suatu hari dia dapat "idea": dia tarik setiap anak padi ke atas sedikit supaya nampak tinggi. Selepas penat seharian, dia pulang dan berkata gembira, "Hari ini saya tolong anak padi membesar!" Anaknya berlari ke sawah — semua anak padi sudah mati.'
+      ],
+      q: ['小油棕苗长得慢，最好的做法是？', 'Your palm seedlings grow slowly. What is best?', 'Anak sawit kamu lambat membesar. Apa yang terbaik?'],
+      opts: [
+        ['按时施肥、除草、浇水，耐心等它长大', 'Fertilize, weed and water on time, and wait patiently', 'Baja, tebas dan siram ikut masa, dan tunggu dengan sabar'],
+        ['每天把小苗往上拉高一点', 'Pull the seedlings up a little every day', 'Tarik anak pokok ke atas sedikit setiap hari'],
+        ['一次倒很多很多肥料', 'Pour lots and lots of fertilizer at once', 'Tuang banyak-banyak baja sekali gus']
+      ],
+      ans: 0,
+      why: ['对！做事要按步骤、有耐心，太心急反而会把事情弄坏。', 'Right! Do things step by step with patience. Being too impatient spoils things.', 'Betul! Buat kerja langkah demi langkah dengan sabar. Terlalu gopoh merosakkan kerja.'],
+      kind: {
+        lines: [
+          ['好心有好报：一场大雨把隔壁陈阿姨的小苗冲倒了，{n}跑去帮她一棵一棵扶起来。', 'Kindness pays: heavy rain knocked over Auntie Tan\'s seedlings next door, and {n} helped her stand them up one by one.', 'Kebaikan dibalas: hujan lebat menumbangkan anak pokok Mak Cik Tan di sebelah, dan {n} bantu dia tegakkan satu demi satu.'],
+          ['陈阿姨很感动，送你一大袋她自己做的鸡粪有机肥。', 'Auntie Tan was touched and gave you a big bag of her own chicken-manure fertilizer.', 'Mak Cik Tan terharu dan beri kamu seguni besar baja tahi ayam buatannya sendiri.'],
+          ['园子的营养 +10！好邻居就是这样互相帮忙的。', 'Farm nutrients +10! Good neighbours help each other like this.', 'Nutrien ladang +10! Jiran yang baik saling membantu begini.']
+        ], food: 10, rep: 5
+      }
+    },
+    3: {
+      word: '诚实守信', py: 'chéng shí shǒu xìn',
+      story: [
+        '曾子的妻子要去市场，小儿子哭着要跟去。妻子哄他说：“你乖乖在家，我回来就杀猪煮肉给你吃。”妻子回来后，看见曾子真的拿着刀要杀猪，急忙说：“我只是哄孩子的！”曾子说：“对孩子不能说谎。你骗他，他就学会骗人，以后也不会再相信你了。”于是曾子真的把猪杀了，煮肉给孩子吃。',
+        'Zengzi\'s wife was going to the market, and their little son cried to go along. She said, "Be good at home, and when I come back we will cook the pig for you." When she returned, she saw Zengzi really about to prepare the pig. "I only said that to calm him!" she cried. Zengzi said, "We must not lie to a child. If you trick him, he learns to trick others and will never trust you again." So Zengzi kept the promise and cooked the meat for the boy.',
+        'Isteri Zengzi mahu ke pasar, dan anak kecil mereka menangis mahu ikut. Dia berkata, "Duduk diam di rumah, bila ibu balik kita masak babi untuk kamu." Bila dia pulang, dia lihat Zengzi betul-betul mahu menyembelih babi. "Saya cakap begitu untuk pujuk dia sahaja!" katanya. Zengzi berkata, "Kita tidak boleh menipu anak. Kalau kita tipu dia, dia belajar menipu orang dan tidak akan percaya kita lagi." Maka Zengzi tunaikan janji dan masak daging untuk anaknya.'
+      ],
+      q: ['曾子为什么真的把猪杀了？', 'Why did Zengzi really cook the pig?', 'Mengapa Zengzi betul-betul masak babi itu?'],
+      opts: [
+        ['因为答应了孩子的事就要做到', 'Because a promise to a child must be kept', 'Kerana janji kepada anak mesti ditunaikan'],
+        ['因为他很饿，想吃肉', 'Because he was hungry and wanted meat', 'Kerana dia lapar dan mahu makan daging'],
+        ['因为猪太吵了', 'Because the pig was too noisy', 'Kerana babi itu terlalu bising']
+      ],
+      ans: 0,
+      why: ['对！说到就要做到。做生意也一样：秤准、单据老实，大家才信你。', 'Right! Keep your word. Business is the same: an honest scale and receipt make people trust you.', 'Betul! Tepati janji. Berniaga pun sama: timbangan dan resit yang jujur buat orang percaya.'],
+      kind: {
+        lines: [
+          ['好心有好报：工人阿迪发烧了，{n}让他回家休息，还买药给他。', 'Kindness pays: worker Adi had a fever, so {n} let him rest at home and bought him medicine.', 'Kebaikan dibalas: pekerja Adi demam, jadi {n} benarkan dia berehat di rumah dan belikan ubat.'],
+          ['过了几天下大雨，阿迪带着朋友连夜赶来，帮你把果子搬上罗里，一颗都没烂掉。', 'A few days later heavy rain came. Adi brought his friends that night and loaded all your fruit onto the lorry — not one went bad.', 'Beberapa hari kemudian hujan lebat. Adi bawa kawan-kawannya malam itu dan muat semua buah ke lori — tiada sebiji pun rosak.'],
+          ['你照顾别人，别人也会在你需要的时候帮你。奖励 RM 100！', 'When you care for others, they help you when you need it. Reward: RM 100!', 'Bila kita jaga orang, mereka bantu kita bila perlu. Ganjaran: RM 100!']
+        ], cash: 100, rep: 5
+      }
+    },
+    4: {
+      word: '饮水思源', py: 'yǐn shuǐ sī yuán',
+      story: [
+        '有一个村子以前没有水，大家要走很远的路去河边挑水。后来，一位老伯伯带着几个年轻人，花了好几个月，挖出了一口深深的井。从此村里人天天都有干净的水喝。每年过节，村里的孩子都会去看望老伯伯，对他说：“谢谢您！喝水的时候，我们不会忘记挖井的人。”',
+        'A village once had no water, and people walked far to carry water from the river. Then an old man and a few young people spent months digging a deep well. From then on, everyone had clean water every day. Every festival, the village children visit the old man and say, "Thank you! When we drink the water, we never forget who dug the well."',
+        'Dahulu sebuah kampung tiada air, dan orang berjalan jauh untuk mengangkut air dari sungai. Kemudian seorang pak cik tua dan beberapa orang muda menggali perigi yang dalam selama berbulan-bulan. Sejak itu, semua orang ada air bersih setiap hari. Setiap kali perayaan, kanak-kanak kampung melawat pak cik itu dan berkata, "Terima kasih! Bila kami minum air, kami tidak lupa siapa yang menggali perigi."'
+      ],
+      q: ['“饮水思源”教我们什么？', 'What does 饮水思源 teach us?', 'Apakah yang diajar oleh 饮水思源?'],
+      opts: [
+        ['不要忘记帮助过我们的人，要感恩', 'Never forget the people who helped us — be grateful', 'Jangan lupa orang yang membantu kita — bersyukurlah'],
+        ['喝水前要先洗手', 'Wash your hands before drinking', 'Basuh tangan sebelum minum'],
+        ['自己挖一口井就好', 'Just dig your own well', 'Gali perigi sendiri sahaja']
+      ],
+      ans: 0,
+      why: ['对！爸爸妈妈、公公婆婆、老师和工人都帮过我们，要记得感谢他们。', 'Right! Parents, grandparents, teachers and workers all help us — remember to thank them.', 'Betul! Ibu bapa, datuk nenek, guru dan pekerja semua membantu kita — ingat berterima kasih.'],
+      kind: {
+        lines: [
+          ['好心有好报：{n}常常去看一个人住的林婆婆，帮她扫地、陪她聊天。', 'Kindness pays: {n} often visits Grandma Lim, who lives alone, to sweep her floor and chat with her.', 'Kebaikan dibalas: {n} selalu melawat Nenek Lim yang tinggal seorang, menyapu lantai dan berbual dengannya.'],
+          ['原来林婆婆的孙子是农业老师。他特地来教你认识好肥料和果树病，村里人都说你会做人。', 'Her grandson turns out to be a farming teacher. He came to teach you about good fertilizer and palm diseases, and the village says you are a good person.', 'Rupanya cucunya seorang guru pertanian. Dia datang mengajar tentang baja yang baik dan penyakit pokok, dan orang kampung kata kamu baik hati.'],
+          ['名声 +10！真心对人好，好运会慢慢来。', 'Reputation +10! Be truly kind, and good luck slowly comes.', 'Nama baik +10! Berbuat baik dengan ikhlas, tuah akan datang perlahan-lahan.']
+        ], rep: 10
+      }
+    },
+    5: {
+      word: '未雨绸缪', py: 'wèi yǔ chóu móu',
+      story: [
+        '《诗经》里有一只小鸟。天还没下雨，它就飞来飞去，叼来桑树的根皮，把鸟巢的缝一条一条补好。别的鸟笑它：“天气这么好，忙什么？”过了几天，大雨下个不停，别的鸟巢都漏水了，只有它的巢又干又暖，小鸟宝宝睡得好好的。',
+        'In the ancient Book of Songs there is a little bird. Before any rain came, it flew back and forth carrying bark from mulberry roots, mending every gap in its nest. Other birds laughed: "The weather is lovely — why so busy?" A few days later the rain poured and poured. Every other nest leaked, but this bird\'s nest stayed dry and warm, and its babies slept soundly.',
+        'Dalam Kitab Syair zaman dahulu ada seekor burung kecil. Sebelum hujan turun, ia terbang ke sana sini membawa kulit akar pokok mulberi, menampal setiap celah sarangnya. Burung lain ketawa: "Cuaca cantik — kenapa sibuk?" Beberapa hari kemudian hujan turun tanpa henti. Sarang burung lain bocor, tetapi sarang burung ini kering dan hangat, dan anak-anaknya tidur nyenyak.'
+      ],
+      q: ['在游戏里，哪一个是“未雨绸缪”？', 'In the game, which one is 未雨绸缪?', 'Dalam permainan, yang mana 未雨绸缪?'],
+      opts: [
+        ['平时先买保险、存一点钱', 'Buy insurance and save some money before trouble comes', 'Beli insurans dan simpan wang sebelum masalah datang'],
+        ['等风暴来了才想办法', 'Wait until the storm comes, then think', 'Tunggu ribut datang, baru fikir'],
+        ['把钱全部拿去买豪华名车', 'Spend all the money on a luxury car', 'Belanja semua wang untuk kereta mewah']
+      ],
+      ans: 0,
+      why: ['对！事情还没发生就先准备好，风暴、生病来的时候就不怕。', 'Right! Prepare before things happen, and storms or sickness won\'t scare you.', 'Betul! Bersedia sebelum sesuatu berlaku, maka ribut atau sakit tidak menakutkan.'],
+      kind: {
+        lines: [
+          ['好心有好报：下雨天，一个路过的叔叔没带伞，{n}把自己的伞借给他。', 'Kindness pays: on a rainy day, a passing man had no umbrella, so {n} lent him theirs.', 'Kebaikan dibalas: pada hari hujan, seorang lelaki yang lalu tiada payung, jadi {n} pinjamkan payung.'],
+          ['第二天，叔叔拿着伞和一盒饼来道谢。他是镇上开农资店的，说以后有好货先通知你。', 'The next day he came back with the umbrella and a box of biscuits. He runs the farm shop in town and promised to tell you first about good deals.', 'Keesokan harinya dia datang dengan payung dan sekotak biskut. Dia tauke kedai ladang di pekan dan berjanji beritahu kamu dahulu tentang tawaran baik.'],
+          ['奖励 RM 100！小小的善心，会交到好朋友。', 'Reward: RM 100! A small kindness makes good friends.', 'Ganjaran: RM 100! Kebaikan kecil membawa kawan baik.']
+        ], cash: 100, rep: 5
+      }
+    },
+    6: {
+      word: '积少成多', py: 'jī shǎo chéng duō',
+      story: [
+        '小美每天把零用钱存一块钱进小猪扑满。同学说：“一块钱能做什么？”一个月后，扑满里有三十块；一年后，竟然存了三百多块！小美用这笔钱帮妈妈买了一个新锅，还买了自己最想要的书。她说：“每天一点点，加起来就很多啦！”',
+        'Every day, Mei put RM 1 of her pocket money into her piggy bank. A classmate said, "What can one ringgit do?" After a month there was RM 30; after a year, more than RM 300! Mei bought her mum a new pot and the book she wanted most. She said, "A little every day adds up to a lot!"',
+        'Setiap hari, Mei masukkan RM 1 wang sakunya ke dalam tabung. Seorang kawan berkata, "Apa boleh buat dengan seringgit?" Selepas sebulan ada RM 30; selepas setahun, lebih RM 300! Mei belikan ibunya periuk baharu dan buku yang paling dia mahu. Dia berkata, "Sedikit setiap hari, lama-lama jadi banyak!"'
+      ],
+      q: ['小美每天存 RM 1，一个月（30 天）后有多少？', 'Mei saves RM 1 a day. How much after one month (30 days)?', 'Mei simpan RM 1 sehari. Berapa selepas sebulan (30 hari)?'],
+      opts: [['RM 30', 'RM 30', 'RM 30'], ['RM 1', 'RM 1', 'RM 1'], ['RM 3', 'RM 3', 'RM 3']],
+      ans: 0,
+      why: ['对！30 天 × RM 1 = RM 30。存钱、读书、种树，都是一点一点变多的。', 'Right! 30 days × RM 1 = RM 30. Savings, learning and trees all grow little by little.', 'Betul! 30 hari × RM 1 = RM 30. Simpanan, ilmu dan pokok semua bertambah sedikit demi sedikit.'],
+      kind: {
+        lines: [
+          ['好心有好报：{n}教村里的小朋友用本子记零用钱，大家都学会了存钱。', 'Kindness pays: {n} taught the village children to write down their pocket money, and everyone learned to save.', 'Kebaikan dibalas: {n} ajar kanak-kanak kampung mencatat wang saku, dan semua belajar menyimpan.'],
+          ['小朋友的爸爸妈妈很感谢你，都说：“这个园主不只会赚钱，还会帮大家一起进步！”', 'Their parents thanked you: "This planter doesn\'t just earn money, but helps everyone get better!"', 'Ibu bapa mereka berterima kasih: "Pekebun ini bukan sahaja pandai cari wang, malah bantu semua orang jadi lebih baik!"'],
+          ['名声 +10！把自己会的教给别人，是最好的分享。', 'Reputation +10! Teaching others what you know is the best kind of sharing.', 'Nama baik +10! Mengajar orang apa yang kita tahu ialah perkongsian terbaik.']
+        ], rep: 10
+      }
+    }
+  };
+  const QUIZ_CASH = 100;
+  function idiomHead(c) {
+    const d = IDIOMS[c];
+    return `<div class="idiom-word">${d.word}</div><div class="idiom-py">${d.py}</div>`;
+  }
+  // 读成语故事（fromChapter：章节完成时自动出现；否则是从故事书打开）
+  function openIdiomStory(c, fromChapter = false) {
+    const d = IDIOMS[c]; if (!d) return;
+    if (!Array.isArray(state.idiomDone)) state.idiomDone = [];
+    showModal({
+      icon: '📖',
+      title: tr(`第 ${c} 章成语故事`, `Chapter ${c} idiom story`, `Cerita peribahasa Bab ${c}`),
+      body: `${idiomHead(c)}<div class="idiom-pic">${PIC[c]}</div><div class="idiom-story">${T3(d.story)}</div>`,
+      choices: [
+        { label: state.idiomDone.includes(c) ? tr('✅ 再答一次题', '✅ Try the question again', '✅ Cuba soalan lagi') : tr(`✏️ 答题（答对 +RM ${QUIZ_CASH} ⭐）`, `✏️ Answer the question (+RM ${QUIZ_CASH} ⭐)`, `✏️ Jawab soalan (+RM ${QUIZ_CASH} ⭐)`), btnClass: 'btn-3d', onClick: () => openIdiomQuiz(c, fromChapter) },
+        ...(fromChapter ? [] : [{ label: tr('关上', 'Close', 'Tutup'), btnClass: 'btn-3d blue', onClick: null }])
+      ]
+    });
+  }
+  function openIdiomQuiz(c, fromChapter, tries = 0) {
+    const d = IDIOMS[c];
+    // 选项每次打乱，孩子不能只记位置
+    const order = d.opts.map((_, i) => i).sort(() => Math.random() - 0.5);
+    showModal({
+      icon: '✏️',
+      title: T3(d.q),
+      body: idiomHead(c),
+      choices: order.map(i => ({
+        label: T3(d.opts[i]),
+        btnClass: 'btn-3d blue',
+        onClick: () => {
+          if (i !== d.ans) {
+            sfxOops();
+            toast(tr('再想一想，看看故事里是怎么说的！', 'Think again — what did the story say?', 'Fikir lagi — apa kata cerita tadi?'), 'warn');
+            return tries >= 1 ? openIdiomStory(c, fromChapter) : openIdiomQuiz(c, fromChapter, tries + 1);
+          }
+          const first = !state.idiomDone.includes(c);
+          if (first) { state.idiomDone.push(c); state.cash += QUIZ_CASH; }
+          sfxFanfare();
+          if (typeof confetti === 'function') confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 }, zIndex: 120 });
+          saveState(); renderUI();
+          showModal({
+            icon: '🌟',
+            title: first ? tr(`答对了！+RM ${QUIZ_CASH} ⭐`, `Correct! +RM ${QUIZ_CASH} ⭐`, `Betul! +RM ${QUIZ_CASH} ⭐`) : tr('答对了！', 'Correct!', 'Betul!'),
+            body: `${idiomHead(c)}<div class="idiom-story">${T3(d.why)}</div>`,
+            choices: [{ label: tr('好！', 'OK!', 'OK!'), btnClass: 'btn-3d', onClick: () => { if (fromChapter) playKindStory(c); } }]
+          });
+        }
+      }))
+    });
+  }
+  // 好心有好报：每章一次，伯伯讲完会有小奖励
+  function playKindStory(c) {
+    const k = IDIOMS[c] && IDIOMS[c].kind; if (!k) return;
+    if (!Array.isArray(state.kindDone)) state.kindDone = [];
+    if (state.kindDone.includes(c)) return;
+    playStory({
+      card: { n: tr('好心有好报', 'Kindness pays', 'Kebaikan dibalas'), t: '❤️' },
+      cardMs: 2200,
+      shots: ['house', 'uncle'],
+      lines: k.lines,
+      onDone: () => {
+        if (state.kindDone.includes(c)) return;
+        state.kindDone.push(c);
+        if (k.cash) state.cash += k.cash;
+        if (k.rep) state.reputation = (state.reputation || 20) + k.rep;
+        if (k.food) state.plots.forEach(p => { if (p.unlocked) p.food = Math.min(100, p.food + k.food); });
+        sfxCoin(); saveState(); renderUI();
+        checkInsiderTipUnlock();
+      }
+    });
+  }
+  // 故事书：在 ⭐ 徽章页，已经到过的章节都可以重看、补答题
+  function storyBookHtml() {
+    const done = Array.isArray(state.idiomDone) ? state.idiomDone : [];
+    const reach = (state.chapter || 1) - 1;
+    let h = `<div style="font-size:11px;font-weight:900;color:#7c3aed;margin-bottom:5px;">${tr(`📖 成语故事书（⭐ ${done.length}/6）`, `📖 Idiom story book (⭐ ${done.length}/6)`, `📖 Buku cerita peribahasa (⭐ ${done.length}/6)`)}</div><div class="book-grid">`;
+    for (let c = 1; c <= 6; c++) {
+      const open = c <= reach || state.millionaireWon;
+      h += `<button class="book-btn ${done.includes(c) ? 'got' : ''}" data-book="${c}" ${open ? '' : 'disabled'}><b>${open ? IDIOMS[c].word : '🔒'}</b><span>${open ? IDIOMS[c].py : tr(`第 ${c} 章`, `Ch. ${c}`, `Bab ${c}`)}</span>${done.includes(c) ? '<i>⭐</i>' : ''}</button>`;
+    }
+    return h + '</div>';
+  }
+  // ================= 第 3 段 完 =================
 
   let story = null, arrive = null;
   const storyEl = document.getElementById('story');
@@ -2429,7 +2708,8 @@
       card: { n: tr(`第 ${c} 章`, `Chapter ${c}`, `Bab ${c}`), t: tr('完成啦！🎉', 'Complete! 🎉', 'Selesai! 🎉'), s: chName(c) },
       cardMs: 2600,
       shots: ['uncle'],
-      lines: [CHAPTERS[c].done]
+      lines: [CHAPTERS[c].done, [`现在伯伯讲一个成语故事给你听：「${IDIOMS[c].word}」。`, `Now let me tell you an idiom story: "${IDIOMS[c].word}".`, `Sekarang Pak Cik ceritakan satu peribahasa: "${IDIOMS[c].word}".`]],
+      onDone: () => openIdiomStory(c, true)
     });
   }
   function talkToUncle() {
@@ -2514,7 +2794,7 @@
     } else {
       const msg = document.createElement('div');
       msg.className = 'no3d';
-      msg.textContent = '🌴 这部手机画不了 3D 画面，但按右边的按钮一样可以玩！';
+      msg.textContent = tr('🌴 这部手机画不了 3D 画面，但按右边的按钮一样可以玩！', '🌴 This phone cannot show 3D, but you can still play with the buttons!', '🌴 Telefon ini tidak boleh papar 3D, tetapi kamu masih boleh main dengan butang!');
       sceneBox.appendChild(msg);
       resizeCanvas();
     }
@@ -2546,7 +2826,7 @@
         moveActor(dozer, W + 90, dozer.y, 4.5, () => {
           actors = actors.filter(a => a !== dozer);
           busy = false; p.weed = 0; if (p.id === 'A') { state.neglected = false; state.neglectGrowth = 0; } saveState(); renderUI();
-          toast(p.id === 'A' ? '👏 先推芭就做对了！青芭全推平啦！' : `${p.name} 青芭全推平啦！`, 'good'); earnBadge('clear');
+          toast(p.id === 'A' ? tr('👏 先推芭就做对了！青芭全推平啦！', '👏 Investing first was right! The bush is cleared!', '👏 Labur dahulu memang betul! Semak sudah ditolak!') : tr(`${plotName(p)} 青芭全推平啦！`, `${plotName(p)} is cleared!`, `${plotName(p)} sudah dibersihkan!`), 'good'); earnBadge('clear');
         });
         return;
       }
@@ -2557,7 +2837,7 @@
         setTimeout(() => {
           sp.stage = 1; sfxThud();
           spawnParticles(pos.x, pos.y, ['#a46e44', '#7c502d', '#d2a375'], 12, { speed: 2.6 });
-          addFloatText(pos.x, pos.y - 20, '推平啦!', '#fef08a');
+          addFloatText(pos.x, pos.y - 20, tr('推平啦!', 'Cleared!', 'Rata!'), '#fef08a');
           idx++; nextSpot();
         }, 350);
       });
@@ -2570,25 +2850,26 @@
     if (state.cash < discount(200)) {
       showModal({
         icon: '💸',
-        title: '挑战失败！钱花光，没钱推芭了！',
-        body: '你一开局把钱拿去买跑车又急着摆酒，现在只剩 <b>RM ' + state.cash + '</b>，连请推土机开芭（RM 200）的钱都不够啦！',
-        tip: '理财第一课：先拿钱去「推芭种油棕」建立收入，赚到大钱再买车娶老婆！',
+        title: tr('挑战失败！钱花光，没钱推芭了！', 'Oh no! The money is gone — nothing left to clear the land!', 'Alamak! Wang habis — tiada wang untuk buka tanah!'),
+        body: tr('你一开局把钱拿去买跑车又急着摆酒，现在只剩 <b>RM ' + state.cash + '</b>，连请推土机开芭（RM 200）的钱都不够啦！', 'You spent your starting money on a sports car and a wedding. Only <b>RM ' + state.cash + '</b> is left — not even enough for the bulldozer (RM 200)!', 'Kamu belanja modal untuk kereta sport dan kahwin. Tinggal <b>RM ' + state.cash + '</b> sahaja — tidak cukup untuk jentolak (RM 200)!'),
+        tip: tr('理财第一课：先拿钱去「推芭种油棕」建立收入，赚到大钱再买车娶老婆！', 'Money lesson 1: first use money to clear land and plant palms for income. Cars and weddings come later!', 'Pelajaran wang 1: guna wang untuk buka tanah dan tanam sawit dahulu. Kereta dan kahwin kemudian!'),
         choices: [{
-          label: '🔄 重新选择：这次我先推芭！',
+          label: tr('🔄 重新选择：这次我先推芭！', '🔄 Try again — this time I clear the land first!', '🔄 Cuba lagi — kali ini buka tanah dahulu!'),
           btnClass: 'btn-3d',
           onClick: () => { resetGameKeepPlayer(); saveState(); renderUI(); }
         }]
       });
     } else {
-      const msg = kind === 'car'
-        ? `你花掉了 <b>RM 500</b> 买跑车兜风，启动金只剩 <b>RM ${state.cash}</b>！你看左边：没人打理，<b>野草已经疯长盖过屋子，屋梁都塌下来啦</b>！`
-        : `你花掉了 <b>RM 500</b> 急着摆酒结婚，启动金只剩 <b>RM ${state.cash}</b>！你看左边：没人打理，<b>野草已经疯长盖过屋子，屋梁都塌下来啦</b>！`;
+      const what = kind === 'car' ? tr('买跑车兜风', 'on a sports car ride', 'untuk kereta sport') : tr('急着摆酒结婚', 'on a rushed wedding', 'untuk kahwin tergesa-gesa');
+      const msg = tr(`你花掉了 <b>RM 500</b> ${what}，启动金只剩 <b>RM ${state.cash}</b>！你看左边：没人打理，<b>野草已经疯长盖过屋子，屋梁都塌下来啦</b>！`,
+        `You spent <b>RM 500</b> ${what}. Only <b>RM ${state.cash}</b> is left! Look left: nobody looked after the house, so <b>the weeds grew over it and the roof fell in</b>!`,
+        `Kamu belanja <b>RM 500</b> ${what}. Tinggal <b>RM ${state.cash}</b> sahaja! Lihat kiri: tiada siapa jaga rumah, jadi <b>rumpai tumbuh menutupnya dan bumbung runtuh</b>!`);
       showModal({
         icon: '⚠️',
-        title: '本钱少了一半！赶紧先推芭！',
+        title: tr('本钱少了一半！赶紧先推芭！', 'Half your money is gone! Clear the land now!', 'Separuh wang sudah hilang! Buka tanah sekarang!'),
         body: msg,
-        tip: '还好还剩钱能请推土机！记住：先「推芭种油棕」赚钱，别再乱花本钱哦！',
-        choices: [{ label: '明白了，马上去推芭！', btnClass: 'btn-3d', onClick: null }]
+        tip: tr('还好还剩钱能请推土机！记住：先「推芭种油棕」赚钱，别再乱花本钱哦！', 'Luckily there is enough for the bulldozer. Remember: plant first to earn money, and don\'t waste your capital!', 'Nasib baik masih cukup untuk jentolak. Ingat: tanam dahulu untuk dapat wang, jangan bazir modal!'),
+        choices: [{ label: tr('明白了，马上去推芭！', 'Got it — clearing the land now!', 'Faham — buka tanah sekarang!'), btnClass: 'btn-3d', onClick: null }]
       });
     }
   }
@@ -2601,7 +2882,7 @@
     const car = { type: 'sportscar', x: -90, y: roadY };
     actors.push(car);
     sfxHorn();
-    addFloatText(W * 0.5, H * 0.48, '买了跑车 -RM 500!', '#fca5a5');
+    addFloatText(W * 0.5, H * 0.48, tr('买了跑车 -RM 500!', 'Sports car -RM 500!', 'Kereta sport -RM 500!'), '#fca5a5');
     state.neglected = true;
     spawnParticles(W * 0.11, H * 0.25, ['#78350f', '#92400e', '#cbd5e1', '#65a30d'], 24, { speed: 3.0, size: 4.5 });
     moveActor(car, W + 100, roadY, 6.2, () => {
@@ -2617,7 +2898,7 @@
     state.cash = Math.max(0, state.cash - 500);
     sfxOops();
     spawnParticles(W * 0.2, H * 0.3, ['#f472b6', '#fb7185', '#fda4af'], 20, { speed: 2.6, size: 4.5 });
-    addFloatText(W * 0.5, H * 0.45, '急着摆酒结婚 -RM 500!', '#f9a8d4');
+    addFloatText(W * 0.5, H * 0.45, tr('急着摆酒结婚 -RM 500!', 'Rushed wedding -RM 500!', 'Kahwin tergesa-gesa -RM 500!'), '#f9a8d4');
     state.neglected = true;
     spawnParticles(W * 0.11, H * 0.25, ['#78350f', '#92400e', '#cbd5e1', '#65a30d'], 24, { speed: 3.0, size: 4.5 });
     setTimeout(() => {
@@ -2649,7 +2930,7 @@
         setTimeout(() => {
           sfxThud(); sp.stage = 2;
           spawnParticles(pos.x, pos.y + 4, ['#6d4425', '#8e5a34', '#4e2e16'], 14, { speed: 3.0, size: 4 });
-          addFloatText(pos.x, pos.y - 18, '挖好洞!', '#fde68a');
+          addFloatText(pos.x, pos.y - 18, tr('挖好洞!', 'Dug!', 'Siap gali!'), '#fde68a');
           exc.digging = false; idx++; digNext();
         }, 380);
       });
@@ -2667,7 +2948,7 @@
               actors = actors.filter(a => a !== worker);
               if (++done === 2) {
                 busy = false; p.food = Math.min(100, p.food + 25); saveState(); renderUI();
-                toast('挖好洞并撒满鸡粪有机底肥啦！', 'good'); earnBadge('basal');
+                toast(tr('挖好洞并撒满鸡粪有机底肥啦！', 'Holes dug and filled with chicken-manure fertilizer!', 'Lubang siap digali dan diisi baja tahi ayam!'), 'good'); earnBadge('basal');
               }
             });
             return;
@@ -2677,7 +2958,7 @@
             worker.action = 'fert'; worker.actionTimer = 26;
             sfxPlant(); p.spots[i].stage = 3;
             spawnParticles(pos.x, pos.y, ['#c68b44', '#8b5a2b', '#f2c97d'], 18, { speed: 2.3, size: 3.8 });
-            addFloatText(pos.x, pos.y - 20, '撒底肥!', '#fed7aa');
+            addFloatText(pos.x, pos.y - 20, tr('撒底肥!', 'Fertilizer!', 'Baja!'), '#fed7aa');
             setTimeout(() => { worker.action = 'walk'; k++; step(); }, 420);
           });
         }
@@ -2709,7 +2990,7 @@
             actors = actors.filter(a => a !== w);
             if (++finished === team.length) {
               busy = false; p.health = 100; saveState(); renderUI();
-              toast(`${p.name} 6 棵油棕小苗种下啦！`, 'good'); earnBadge('plant');
+              toast(tr(`${plotName(p)} 6 棵油棕小苗种下啦！`, `6 palm seedlings planted on ${plotName(p)}!`, `6 anak sawit ditanam di ${plotName(p)}!`), 'good'); earnBadge('plant');
             }
           });
           return;
@@ -2718,7 +2999,7 @@
         moveActor(w, pos.x - 18, pos.y + 8, 3.6, () => {
           p.spots[i].stage = 4; p.spots[i].age = 0; sfxPlant();
           spawnParticles(pos.x, pos.y - 4, ['#38bdf8', '#7dd3fc', '#4ade80'], 16, { speed: 2.4, size: 3.8 });
-          addFloatText(pos.x, pos.y - 22, '种下小苗! 🌱', '#bbf7d0');
+          addFloatText(pos.x, pos.y - 22, tr('种下小苗! 🌱', 'Planted! 🌱', 'Ditanam! 🌱'), '#bbf7d0');
           setTimeout(() => { k++; step(); }, 380);
         });
       }
@@ -2741,7 +3022,7 @@
         moveActor(w, -60, w.y, 4.6, () => {
           actors = actors.filter(a => a !== w);
           busy = false; p.weed = 0; p.didWeed = true; p.health = Math.min(100, p.health + 6);
-          saveState(); renderUI(); toast('工人把树底杂草全割干净啦！', 'good');
+          saveState(); renderUI(); toast(tr('工人把树底杂草全割干净啦！', 'The workers cut all the weeds!', 'Pekerja sudah tebas semua rumpai!'), 'good');
         });
         return;
       }
@@ -2756,7 +3037,7 @@
         setTimeout(() => {
           clearInterval(burst);
           p.spots[idx].weedAmt = 0;
-          addFloatText(pos.x, pos.y - 14, '除草干净! 🌿', '#d9f99d');
+          addFloatText(pos.x, pos.y - 14, tr('除草干净! 🌿', 'Weeded! 🌿', 'Bersih! 🌿'), '#d9f99d');
           w.action = 'walk';
           idx++; step();
         }, 420);
@@ -2770,9 +3051,9 @@
     const p = getPlot();
     if (busy || overallStage(p) < 4 || p.didFert) return;
     const cfg = {
-      grow: { name: '长高肥', cost: 110, food: 30, rainSafe: false, colors: ['#22c55e', '#86efac', '#4ade80'] },
-      fruit: { name: '结果肥', cost: 130, food: 34, rainSafe: false, colors: ['#f97316', '#fdba74', '#fb923c'] },
-      organic: { name: '有机肥', cost: 100, food: 26, rainSafe: true, colors: ['#92400e', '#d97706', '#b45309'] }
+      grow: { name: tr('长高肥', 'growth fertilizer', 'baja tumbesar'), cost: 110, food: 30, rainSafe: false, colors: ['#22c55e', '#86efac', '#4ade80'] },
+      fruit: { name: tr('结果肥', 'fruiting fertilizer', 'baja berbuah'), cost: 130, food: 34, rainSafe: false, colors: ['#f97316', '#fdba74', '#fb923c'] },
+      organic: { name: tr('有机肥', 'organic fertilizer', 'baja organik'), cost: 100, food: 26, rainSafe: true, colors: ['#92400e', '#d97706', '#b45309'] }
     }[kind];
     if (!spend(discount(cfg.cost))) return;
     busy = true; renderUI();
@@ -2790,12 +3071,12 @@
               busy = false; p.didFert = true;
               if (state.isRain && !cfg.rainSafe) {
                 p.food = Math.min(100, p.food + 10); sfxOops();
-                toast('大雨把化肥冲走一半啦，雨天选有机肥最棒！', 'warn');
+                toast(tr('大雨把化肥冲走一半啦，雨天选有机肥最棒！', 'The rain washed half the fertilizer away. Organic is best in the rain!', 'Hujan menghanyutkan separuh baja. Baja organik terbaik ketika hujan!'), 'warn');
               } else {
                 const bonus = (kind === 'grow' && maxAge(p) < 5) ? 8 : (kind === 'fruit' && maxAge(p) >= 5 ? 10 : 0);
                 p.food = Math.min(100, p.food + cfg.food + bonus);
                 p.health = Math.min(100, p.health + 5);
-                toast(`工人们施完${cfg.name}，小树吃得饱饱的！`, 'good');
+                toast(tr(`工人们施完${cfg.name}，小树吃得饱饱的！`, `The workers spread the ${cfg.name}. The palms are well fed!`, `Pekerja sudah tabur ${cfg.name}. Pokok kenyang!`), 'good');
                 if (state.isRain && cfg.rainSafe) earnBadge('rain');
               }
               saveState(); renderUI();
@@ -2817,7 +3098,7 @@
           };
           throwWave();
           setTimeout(throwWave, 180);
-          addFloatText(pos.x, pos.y - 20, state.isRain && !cfg.rainSafe ? '被雨冲走!' : `撒${cfg.name}!`, state.isRain && !cfg.rainSafe ? '#fca5a5' : '#fef08a');
+          addFloatText(pos.x, pos.y - 20, state.isRain && !cfg.rainSafe ? tr('被雨冲走!', 'Washed away!', 'Dihanyutkan!') : tr(`撒${cfg.name}!`, 'Fertilizer!', 'Baja!'), state.isRain && !cfg.rainSafe ? '#fca5a5' : '#fef08a');
           setTimeout(() => { worker.action = 'walk'; k++; step(); }, 460);
         });
       }
@@ -2874,7 +3155,7 @@
       moveActor(lorry, W * 0.46, roadY, 3.6, () => {
         lorry.stuck = true; sfxOops();
         spawnParticles(lorry.x, roadY + 10, ['#78350f', '#92400e', '#451a03'], 18, { speed: 3.2, size: 4.5 });
-        addFloatText(lorry.x, roadY - 32, '卡泥啦！需要小涵管桥!', '#fde047');
+        addFloatText(lorry.x, roadY - 32, tr('卡泥啦！需要小涵管桥!', 'Stuck in mud! Need a culvert bridge!', 'Tersangkut lumpur! Perlu jambatan pembetung!'), '#fde047');
         setTimeout(() => {
           lorry.stuck = false;
           moveActor(lorry, -110, roadY, 3.2, () => {
@@ -2914,7 +3195,7 @@
               if (station.id === 'siyanzai') {
                 sfxCoin();
                 spawnParticles(W * 0.78, roadY - 22, ['#fbbf24', '#f59e0b', '#fef08a'], 24, { speed: 3.4, size: 4.5 });
-                addFloatText(W * 0.72, roadY - 44, `四眼仔油棕 +RM ${net.toLocaleString()}!`, '#fef08a');
+                addFloatText(W * 0.72, roadY - 44, `${stationName('四眼仔油棕')} +RM ${net.toLocaleString()}!`, '#fef08a');
                 const vipTxt = vipBonus > 1 ? tr('（含贵人 VIP +10%）', ' (incl. VIP +10%)', ' (termasuk VIP +10%)') : '';
                 state.reputation = (state.reputation || 20) + 5;
                 toast(tr(`🧾 单据 ${paidTons} 吨，和你估的一样${vipTxt}！实拿 RM ${net.toLocaleString()} · 名声 +5`, `🧾 Receipt: ${paidTons} t, same as your guess${vipTxt}! You got RM ${net.toLocaleString()} · Reputation +5`, `🧾 Resit: ${paidTons} tan, sama dengan anggaran${vipTxt}! Dapat RM ${net.toLocaleString()} · Nama baik +5`), 'good');
@@ -2954,7 +3235,7 @@
             p.spots[idx].ripe = false;
             lorry.load = Math.min(6, lorry.load + 1);
             spawnParticles(pos.x, pos.y - 8, ['#ea580c', '#dc2626', '#fb923c'], 10, { speed: 2.6, size: 4 });
-            addFloatText(pos.x, pos.y - 24, '割果! 🪓🟠', '#fed7aa');
+            addFloatText(pos.x, pos.y - 24, tr('割果! 🪓🟠', 'Harvest! 🪓🟠', 'Tuai! 🪓🟠'), '#fed7aa');
             w.action = 'walk';
             idx++; chopNext();
           }, 300);
@@ -2966,23 +3247,23 @@
 
   function openFirstHarvestVideoModal() {
     document.getElementById('mIcon').textContent = '🎬';
-    document.getElementById('mTitle').textContent = '第一次砍果大丰收！真实油棕园实拍';
+    document.getElementById('mTitle').textContent = tr('第一次砍果大丰收！真实油棕园实拍', 'First big harvest! A real oil palm farm', 'Tuaian besar pertama! Ladang sawit sebenar');
     document.getElementById('mBody').innerHTML = `
       <div style="font-size:12px;color:#334155;margin-bottom:6px;">
-        这是真实的油棕园现场！辛勤照顾油棕树后，路边堆满了红彤彤的新鲜油棕果串！
+        ${tr('这是真实的油棕园现场！辛勤照顾油棕树后，路边堆满了红彤彤的新鲜油棕果串！', 'This is a real oil palm farm! After caring for the palms, the roadside is piled with fresh red bunches!', 'Ini ladang sawit sebenar! Selepas menjaga pokok, tepi jalan penuh dengan tandan merah yang segar!')}
       </div>
       <video id="fhVideo" src="first_harvest.mp4" controls autoplay muted playsinline loop
         style="width:100%;max-height:50vh;border-radius:12px;background:#0f172a;display:block;margin:0 auto;box-shadow:0 6px 18px rgba(0,0,0,0.22);"></video>
       <div id="fhErr" style="display:none;margin-top:8px;font-size:11px;color:#b45309;background:#fef3c7;padding:6px 9px;border-radius:8px;">
-        找不到视频文件：请确认 <b>first_harvest.mp4</b> 和 <b>index.html</b> 放在同一个文件夹里哦！
+        ${tr('找不到视频文件：请确认', 'Video not found: please put', 'Video tidak dijumpai: letak')} <b>first_harvest.mp4</b> ${tr('和', 'and', 'dan')} <b>index.html</b> ${tr('放在同一个文件夹里哦！', 'in the same folder.', 'dalam folder yang sama.')}
       </div>
     `;
     document.getElementById('mTip').style.display = 'block';
-    document.getElementById('mTip').textContent = '💡 点击下方「开启声音」可以听真实油棕园的大自然虫鸣声！';
+    document.getElementById('mTip').textContent = tr('💡 点击下方「开启声音」可以听真实油棕园的大自然虫鸣声！', '💡 Tap "Sound on" to hear the insects of a real oil palm farm!', '💡 Tekan "Buka bunyi" untuk dengar bunyi serangga di ladang sawit sebenar!');
     const cWrap = document.getElementById('mChoices');
     cWrap.innerHTML = `<div style="display:flex;gap:8px;">
-      <button class="btn-3d blue" id="btnFhSound" style="flex:1;">🔊 开启声音</button>
-      <button class="btn-3d" id="btnFhClose" style="flex:1.3;">🎉 继续经营油棕园</button>
+      <button class="btn-3d blue" id="btnFhSound" style="flex:1;">${tr('🔊 开启声音', '🔊 Sound on', '🔊 Buka bunyi')}</button>
+      <button class="btn-3d" id="btnFhClose" style="flex:1.3;">${tr('🎉 继续经营油棕园', '🎉 Back to my farm', '🎉 Kembali ke ladang')}</button>
     </div>`;
     const vid = document.getElementById('fhVideo');
     vid.addEventListener('error', () => {
@@ -2991,7 +3272,7 @@
     document.getElementById('btnFhSound').addEventListener('click', (ev) => {
       vid.muted = !vid.muted;
       if (!vid.muted) vid.play().catch(() => {});
-      ev.currentTarget.textContent = vid.muted ? '🔊 开启声音' : '🔇 静音';
+      ev.currentTarget.textContent = vid.muted ? tr('🔊 开启声音', '🔊 Sound on', '🔊 Buka bunyi') : tr('🔇 静音', '🔇 Mute', '🔇 Senyap');
     });
     document.getElementById('btnFhClose').addEventListener('click', () => {
       vid.pause();
@@ -3002,23 +3283,23 @@
 
   function openStuckMudVideoModal() {
     document.getElementById('mIcon').textContent = '🚚';
-    document.getElementById('mTitle').textContent = '没建涵管桥，罗里沉车卡泥啦！';
+    document.getElementById('mTitle').textContent = tr('没建涵管桥，罗里沉车卡泥啦！', 'No culvert bridge — the lorry is stuck in the mud!', 'Tiada jambatan pembetung — lori tersangkut dalam lumpur!');
     document.getElementById('mBody').innerHTML = `
       <div style="font-size:12px;color:#334155;margin-bottom:6px;">
-        下雨天没有放<b>小涵管桥</b>，真实的油棕园就是这样——整辆罗里深深陷进泥坑里开不动！
+        ${tr('下雨天没有放<b>小涵管桥</b>，真实的油棕园就是这样——整辆罗里深深陷进泥坑里开不动！', 'Without a <b>culvert bridge</b> on a rainy day, this is what happens on a real farm — the whole lorry sinks into the mud!', 'Tanpa <b>jambatan pembetung</b> ketika hujan, inilah yang berlaku di ladang sebenar — seluruh lori tenggelam dalam lumpur!')}
       </div>
       <video id="mudVideo" src="stuck_mud.mp4" controls autoplay muted playsinline loop
         style="width:100%;max-height:48vh;border-radius:12px;background:#0f172a;display:block;margin:0 auto;box-shadow:0 6px 18px rgba(0,0,0,0.22);"></video>
       <div id="mudErr" style="display:none;margin-top:8px;font-size:11px;color:#b45309;background:#fef3c7;padding:6px 9px;border-radius:8px;">
-        找不到视频文件：请确认 <b>stuck_mud.mp4</b> 和 <b>index.html</b> 放在同一个文件夹里哦！
+        ${tr('找不到视频文件：请确认', 'Video not found: please put', 'Video tidak dijumpai: letak')} <b>stuck_mud.mp4</b> ${tr('和', 'and', 'dan')} <b>index.html</b> ${tr('放在同一个文件夹里哦！', 'in the same folder.', 'dalam folder yang sama.')}
       </div>
     `;
     document.getElementById('mTip').style.display = 'block';
-    document.getElementById('mTip').textContent = '💡 解决办法：去「🛠 工具」建一座「小涵管桥（RM 500）」，雨天就不怕沉车啦！';
+    document.getElementById('mTip').textContent = tr('💡 解决办法：去「🛠 工具」建一座「小涵管桥（RM 500）」，雨天就不怕沉车啦！', '💡 Fix: go to "🛠 Tools" and build a culvert bridge (RM 500). Then rain is no problem!', '💡 Penyelesaian: pergi ke "🛠 Alatan" dan bina jambatan pembetung (RM 500). Hujan tiada masalah lagi!');
     const cWrap = document.getElementById('mChoices');
     cWrap.innerHTML = `<div style="display:flex;gap:8px;">
-      <button class="btn-3d blue" id="btnMudSound" style="flex:1;">🔊 开启声音</button>
-      <button class="btn-3d" id="btnMudClose" style="flex:1.3;">🛠 去建小涵管桥</button>
+      <button class="btn-3d blue" id="btnMudSound" style="flex:1;">${tr('🔊 开启声音', '🔊 Sound on', '🔊 Buka bunyi')}</button>
+      <button class="btn-3d" id="btnMudClose" style="flex:1.3;">${tr('🛠 去建小涵管桥', '🛠 Build the bridge', '🛠 Bina jambatan')}</button>
     </div>`;
     const vid = document.getElementById('mudVideo');
     vid.addEventListener('error', () => {
@@ -3027,7 +3308,7 @@
     document.getElementById('btnMudSound').addEventListener('click', (ev) => {
       vid.muted = !vid.muted;
       if (!vid.muted) vid.play().catch(() => {});
-      ev.currentTarget.textContent = vid.muted ? '🔊 开启声音' : '🔇 静音';
+      ev.currentTarget.textContent = vid.muted ? tr('🔊 开启声音', '🔊 Sound on', '🔊 Buka bunyi') : tr('🔇 静音', '🔇 Mute', '🔇 Senyap');
     });
     document.getElementById('btnMudClose').addEventListener('click', () => {
       vid.pause();
@@ -3045,7 +3326,7 @@
     if (!spend(cost)) return;
     state.studyLevel = (state.studyLevel || 0) + 1;
     sfxFanfare();
-    toast(`📚 读书升级 Lv.${state.studyLevel}！油棕果产量永久 +${state.studyLevel * 20}%！`, 'good');
+    toast(tr(`📚 读书升级 Lv.${state.studyLevel}！油棕果产量永久 +${state.studyLevel * 20}%！`, `📚 Study Lv.${state.studyLevel}! Fruit yield +${state.studyLevel * 20}% for good!`, `📚 Belajar Lv.${state.studyLevel}! Hasil buah +${state.studyLevel * 20}% selamanya!`), 'good');
     earnBadge('study');
     saveState(); renderUI();
   }
@@ -3067,33 +3348,33 @@
     const plotC = state.plots[2];
     const aiLv = state.aiLevel || 0;
     let tipText = '';
-    let actionLabel = '收下 AI 建议';
+    let actionLabel = tr('收下 AI 建议', 'Thanks, AI!', 'Terima kasih, AI!');
     let actionFn = null;
 
     if (!plotB.unlocked && state.cash >= 2800) {
-      tipText = 'AI 数据分析：你的现金很充足，立刻扩建 <b>B段新芭</b>，果产量直接翻倍！';
-      actionLabel = '跟进建议：去买 B段新芭';
+      tipText = tr('AI 数据分析：你的现金很充足，立刻扩建 <b>B段新芭</b>，果产量直接翻倍！', 'AI analysis: you have plenty of cash. Buying <b>Plot B</b> could double your fruit!', 'Analisis AI: wang kamu cukup banyak. Membeli <b>Lot B</b> boleh gandakan buah!');
+      actionLabel = tr('跟进建议：去买 B段新芭', 'Look at Plot B', 'Lihat Lot B');
       actionFn = () => openBuyLandModal();
     } else if (!plotC.unlocked && state.cash >= 4800) {
-      tipText = 'AI 数据分析：建议扩建 <b>C段大芭（优先选有水源黄金芭）</b>，配合 AI 加速，最快冲上 100 万！';
-      actionLabel = '跟进建议：选择 C段园地';
+      tipText = tr('AI 数据分析：建议扩建 <b>C段大芭（优先选有水源黄金芭）</b>，配合 AI 加速，最快冲上 100 万！', 'AI analysis: consider <b>Plot C (the land with water is best)</b> to reach a million faster!', 'Analisis AI: fikirkan <b>Lot C (tanah berair paling baik)</b> untuk capai sejuta lebih cepat!');
+      actionLabel = tr('跟进建议：选择 C段园地', 'Look at Plot C', 'Lihat Lot C');
       actionFn = () => openBuyPlotCModal();
     } else if ((state.financeCount || 0) < 5 && state.cash >= 1500) {
       const nextDiv = Math.round(180 * (1 + aiLv * 0.5));
-      tipText = `AI 投资顾问：现在追投 <b>金融理财</b> 最划算！搭配 AI Lv.${aiLv}，每份每月稳拿 <b>+RM ${nextDiv}</b> 分红，雪球越滚越大！`;
-      actionLabel = '一键跟进投资（RM 1,500）';
+      tipText = tr(`AI 投资顾问：现在追投 <b>金融理财</b> 最划算！搭配 AI Lv.${aiLv}，每份每月稳拿 <b>+RM ${nextDiv}</b> 分红，雪球越滚越大！`, `AI advisor: <b>investing</b> is a good deal now! With AI Lv.${aiLv}, each share pays <b>+RM ${nextDiv}</b> a month — like a rolling snowball!`, `Penasihat AI: <b>pelaburan</b> berbaloi sekarang! Dengan AI Lv.${aiLv}, setiap unit beri <b>+RM ${nextDiv}</b> sebulan — macam bola salji!`);
+      actionLabel = tr('一键跟进投资（RM 1,500）', 'Invest (RM 1,500)', 'Labur (RM 1,500)');
       actionFn = () => doBuyFinance();
     } else {
-      tipText = `AI 顾问总结：目前 AI Lv.${aiLv} 已让油棕果产量 <b>+${aiLv * 35}%</b>、理财分红 <b>+${aiLv * 50}%</b>！继续卖果选「四眼仔油棕」，很快突破 100 万！`;
+      tipText = tr(`AI 顾问总结：目前 AI Lv.${aiLv} 已让油棕果产量 <b>+${aiLv * 35}%</b>、理财分红 <b>+${aiLv * 50}%</b>！继续卖果选「四眼仔油棕」，很快突破 100 万！`, `AI summary: AI Lv.${aiLv} gives <b>+${aiLv * 35}%</b> fruit and <b>+${aiLv * 50}%</b> dividends! Keep selling at Four-Eyes Palm and you will pass a million soon!`, `Ringkasan AI: AI Lv.${aiLv} beri <b>+${aiLv * 35}%</b> buah dan <b>+${aiLv * 50}%</b> dividen! Terus jual di Sawit Empat Mata, sejuta tidak lama lagi!`);
     }
 
     showModal({
       icon: '🤖',
-      title: `AI 智慧投资顾问（Lv.${aiLv}）`,
+      title: tr(`AI 智慧投资顾问（Lv.${aiLv}）`, `AI investment advisor (Lv.${aiLv})`, `Penasihat pelaburan AI (Lv.${aiLv})`),
       body: tipText,
-      tip: '越早学习 AI 并跟进复利投资，离 RM 1,000,000 百万富翁目标就越近！',
+      tip: tr('AI 给建议，但最后由你自己想清楚再决定！', 'AI gives advice, but you think it through and decide!', 'AI beri cadangan, tetapi kamu yang fikir dan buat keputusan!'),
       choices: actionFn
-        ? [{ label: actionLabel, btnClass: 'btn-3d', onClick: actionFn }, { label: '我先自己看看', btnClass: 'btn-3d blue', onClick: null }]
+        ? [{ label: actionLabel, btnClass: 'btn-3d', onClick: actionFn }, { label: tr('我先自己想一想', 'Let me think first', 'Biar saya fikir dulu'), btnClass: 'btn-3d blue', onClick: null }]
         : [{ label: actionLabel, btnClass: 'btn-3d', onClick: null }]
     });
   }
@@ -3103,26 +3384,26 @@
     if (busy || plotC.unlocked) return;
     showModal({
       icon: '💧',
-      title: '扩建第 3 个园子：C段大芭选址！',
-      body: '你有 3 种不同条件和价格的园地可选，想好再下手：',
-      tip: '有水源的园地虽贵，但旱季不怕干、长期产果最稳最多！',
+      title: tr('扩建第 3 个园子：C段大芭选址！', 'Your 3rd farm: choose Plot C!', 'Ladang ke-3: pilih Lot C!'),
+      body: tr('你有 3 种不同条件和价格的园地可选，想好再下手：', 'There are 3 kinds of land at different prices. Think before you buy:', 'Ada 3 jenis tanah dengan harga berbeza. Fikir dahulu sebelum beli:'),
+      tip: tr('有水源的园地虽贵，但旱季不怕干、长期产果最稳最多！', 'Land with water costs more, but it never dries out and gives the most fruit in the long run!', 'Tanah berair lebih mahal, tetapi tidak kering dan beri paling banyak buah dalam jangka panjang!'),
       choices: [
         {
           cls: 'station-btn best',
-          html: `<div class="st-top"><span>💧 有水源黄金芭${state.hasInsiderTip ? '（贵人内部价！）' : '（推荐！）'}</span><span class="st-price">${state.hasInsiderTip ? '<s style="color:#94a3b8;font-size:10px;">RM 6,500</s> RM 4,200' : 'RM 6,500'}</span></div><div class="st-desc">${state.hasInsiderTip ? '<b>好名声信息差立省 RM 2,300！</b>' : ''}自带小河灌溉，养分保持超好，产量 <b>+25%</b>！</div>`,
+          html: `<div class="st-top"><span>💧 ${tr('有水源黄金芭', 'Golden land with water', 'Tanah emas berair')}${state.hasInsiderTip ? tr('（贵人内部价！）', ' (friend\'s price!)', ' (harga kawan!)') : tr('（推荐！）', ' (recommended!)', ' (disyorkan!)')}</span><span class="st-price">${state.hasInsiderTip ? '<s style="color:#94a3b8;font-size:10px;">RM 6,500</s> RM 4,200' : 'RM 6,500'}</span></div><div class="st-desc">${state.hasInsiderTip ? tr('<b>好名声信息差立省 RM 2,300！</b>', '<b>Your good name saves RM 2,300!</b> ', '<b>Nama baik jimat RM 2,300!</b> ') : ''}${tr('自带小河灌溉，养分保持超好，产量 <b>+25%</b>！', 'A stream waters it and keeps nutrients — yield <b>+25%</b>!', 'Ada anak sungai yang mengairi dan kekalkan nutrien — hasil <b>+25%</b>!')}</div>`,
           onClick: () => buyPlotC('flat', true, state.hasInsiderTip ? 4200 : 6500, 'C段·水源芭')
         },
         {
           cls: 'station-btn',
-          html: `<div class="st-top"><span>📐 平坦常规芭</span><span class="st-price">RM 4,800</span></div><div class="st-desc">价格适中、地形平整工整，机器与罗里都好走。</div>`,
+          html: `<div class="st-top"><span>📐 ${tr('平坦常规芭', 'Flat land', 'Tanah rata')}</span><span class="st-price">RM 4,800</span></div><div class="st-desc">${tr('价格适中、地形平整工整，机器与罗里都好走。', 'Fair price and flat — easy for machines and lorries.', 'Harga sederhana dan rata — mudah untuk mesin dan lori.')}</div>`,
           onClick: () => buyPlotC('flat', false, 4800, 'C段·平地芭')
         },
         {
           cls: 'station-btn',
-          html: `<div class="st-top"><span>⛰️ 陡峭斜坡芭（最便宜）</span><span class="st-price">RM 3,200</span></div><div class="st-desc">便宜好入手，采用梯田排法，适合预算紧时先开荒！</div>`,
+          html: `<div class="st-top"><span>⛰️ ${tr('陡峭斜坡芭（最便宜）', 'Steep slope (cheapest)', 'Cerun curam (paling murah)')}</span><span class="st-price">RM 3,200</span></div><div class="st-desc">${tr('便宜好入手，采用梯田排法，适合预算紧时先开荒！', 'Cheap to start, planted in terraces — good when money is tight!', 'Murah untuk mula, ditanam bertingkat — sesuai bila wang terhad!')}</div>`,
           onClick: () => buyPlotC('terrace', false, 3200, 'C段·斜坡芭')
         },
-        { label: '先考虑一下', btnClass: 'btn-3d blue', onClick: null }
+        { label: tr('先考虑一下', 'Let me think', 'Biar saya fikir'), btnClass: 'btn-3d blue', onClick: null }
       ]
     });
   }
@@ -3138,7 +3419,7 @@
     state.tab = 'work';
     sfxFanfare();
     if (typeof confetti === 'function') confetti({ particleCount: 95, spread: 80, origin: { y: 0.58 } });
-    toast(`🎉 成功买下 ${label}！准备开荒种下第三片油棕林！`, 'good');
+    toast(tr(`🎉 成功买下 ${label}！准备开荒种下第三片油棕林！`, `🎉 You bought ${plotName(plotC)}! Time to clear and plant your third farm!`, `🎉 Kamu beli ${plotName(plotC)}! Masa untuk buka dan tanam ladang ketiga!`), 'good');
     earnBadge('plotc');
     saveState(); renderUI();
   }
@@ -3153,10 +3434,10 @@
       sfxFanfare();
       showModal({
         icon: '🤝',
-        title: '解锁贵人特权①：熟客农资 85 折！',
-        body: '农资店老板看到你<b>懂礼貌、讲信用、又懂得感恩</b>，把你当成自己人：<br/><br/><b>“以后来我这里买肥料、除草、工具，全部给你熟客内部价 85 折！”</b>',
-        tip: '好口碑就像存折：每次买东西都能省下真金白银！',
-        choices: [{ label: '太棒了！继续做好人！', btnClass: 'btn-3d', onClick: null }]
+        title: tr('解锁贵人特权①：熟客农资 85 折！', 'Friend reward ①: 15% off farm supplies!', 'Ganjaran kawan ①: diskaun 15% bekalan ladang!'),
+        body: tr('农资店老板看到你<b>懂礼貌、讲信用、又懂得感恩</b>，把你当成自己人：<br/><br/><b>“以后来我这里买肥料、除草、工具，全部给你熟客内部价 85 折！”</b>', 'The farm shop owner sees that you are <b>polite, honest and grateful</b>:<br/><br/><b>"From now on, fertilizer, weeding and tools are 15% off for you!"</b>', 'Tauke kedai ladang nampak kamu <b>bersopan, jujur dan bersyukur</b>:<br/><br/><b>"Mulai sekarang, baja, tebas rumpai dan alatan diskaun 15% untuk kamu!"</b>'),
+        tip: tr('好口碑就像存折：每次买东西都能省下真金白银！', 'A good name is like a savings book — you save money every time you buy!', 'Nama baik macam buku simpanan — jimat wang setiap kali membeli!'),
+        choices: [{ label: tr('太棒了！继续做好人！', 'Great! I will keep being good!', 'Hebat! Saya akan terus berbuat baik!'), btnClass: 'btn-3d', onClick: null }]
       });
     } else if (tier >= 2 && state.insiderTierSeen < 2) {
       state.insiderTierSeen = 2;
@@ -3164,29 +3445,29 @@
       sfxFanfare();
       showModal({
         icon: '🌟',
-        title: '解锁贵人特权②：「贵人信息差」好地特价！',
-        body: '村里的老前辈和邻居叔叔听说你<b>既孝顺父母、又感恩公公婆婆、做事还讲信用</b>，悄悄给你透了两个内部好消息：<br/><br/><b>• B段新芭：RM 2,800 → RM 2,300（立省 RM 500！）<br/>• C段【有水源黄金芭】：RM 6,500 → RM 4,200（立省 RM 2,300！）</b>',
-        tip: '这就是人生真正的宝藏：饮水思源 + 好名声 → 好人脉 → 别人拿不到的信息差和更便宜的好机会！',
-        choices: [{ label: '谢谢叔叔！我要继续做好人！', btnClass: 'btn-3d', onClick: null }]
+        title: tr('解锁贵人特权②：「贵人信息差」好地特价！', 'Friend reward ②: good land at a special price!', 'Ganjaran kawan ②: tanah baik harga istimewa!'),
+        body: tr('村里的老前辈和邻居叔叔听说你<b>既孝顺父母、又感恩公公婆婆、做事还讲信用</b>，悄悄给你透了两个内部好消息：<br/><br/><b>• B段新芭：RM 2,800 → RM 2,300（立省 RM 500！）<br/>• C段【有水源黄金芭】：RM 6,500 → RM 4,200（立省 RM 2,300！）</b>', 'The village elders heard that you <b>care for your parents and grandparents and keep your word</b>. They quietly share two tips:<br/><br/><b>• Plot B: RM 2,800 → RM 2,300 (save RM 500!)<br/>• Plot C with water: RM 6,500 → RM 4,200 (save RM 2,300!)</b>', 'Orang tua kampung dengar kamu <b>menjaga ibu bapa dan datuk nenek serta menepati janji</b>. Mereka berkongsi dua maklumat:<br/><br/><b>• Lot B: RM 2,800 → RM 2,300 (jimat RM 500!)<br/>• Lot C berair: RM 6,500 → RM 4,200 (jimat RM 2,300!)</b>'),
+        tip: tr('这就是人生真正的宝藏：饮水思源 + 好名声 → 好人脉 → 别人拿不到的信息差和更便宜的好机会！', 'This is life\'s real treasure: gratitude + a good name → good friends → chances others never get!', 'Inilah harta sebenar: bersyukur + nama baik → kawan baik → peluang yang orang lain tidak dapat!'),
+        choices: [{ label: tr('谢谢叔叔！我要继续做好人！', 'Thank you! I will keep being good!', 'Terima kasih! Saya akan terus berbuat baik!'), btnClass: 'btn-3d', onClick: null }]
       });
     } else if (tier >= 3 && state.insiderTierSeen < 3) {
       state.insiderTierSeen = 3;
       sfxFanfare();
       showModal({
         icon: '👑',
-        title: '解锁贵人特权③：德高望重 VIP + 行情内幕！',
-        body: '你在村里已经是有口皆碑的诚信好园主啦！四眼仔果站和老前辈主动给你最高礼遇：<br/><br/><b>• 四眼仔卖果额外奖励 +10% 贵人忠实价！<br/>• 每月自动提醒天气和果价内幕行情！</b>',
-        tip: '做人越厚道，路就越宽，贵人会主动把最好的机会送到你面前！',
-        choices: [{ label: '饮水思源，不忘初心！', btnClass: 'btn-3d', onClick: null }]
+        title: tr('解锁贵人特权③：德高望重 VIP + 行情内幕！', 'Friend reward ③: VIP + monthly market tips!', 'Ganjaran kawan ③: VIP + maklumat pasaran bulanan!'),
+        body: tr('你在村里已经是有口皆碑的诚信好园主啦！四眼仔果站和老前辈主动给你最高礼遇：<br/><br/><b>• 四眼仔卖果额外奖励 +10% 贵人忠实价！<br/>• 每月自动提醒天气和果价内幕行情！</b>', 'Everyone in the village knows you are an honest planter! Four-Eyes Palm and the elders give you their best:<br/><br/><b>• +10% loyal-customer bonus at Four-Eyes Palm!<br/>• Monthly weather and price tips!</b>', 'Semua orang kampung tahu kamu pekebun yang jujur! Sawit Empat Mata dan orang tua memberi layanan terbaik:<br/><br/><b>• Bonus pelanggan setia +10% di Sawit Empat Mata!<br/>• Maklumat cuaca dan harga setiap bulan!</b>'),
+        tip: tr('做人越厚道，路就越宽，贵人会主动把最好的机会送到你面前！', 'The kinder you are, the wider your road — good people will bring you the best chances!', 'Semakin baik hati kamu, semakin luas jalan kamu — orang baik akan bawa peluang terbaik!'),
+        choices: [{ label: tr('饮水思源，不忘初心！', 'Never forget where I came from!', 'Tidak lupa asal-usul!'), btnClass: 'btn-3d', onClick: null }]
       });
     }
   }
 
   const FILIAL_STORIES = [
-    '公公婆婆拉着你的手，笑着讲起当年白手起家开荒的故事，全家人心里暖暖的！',
-    '爸爸妈妈夸你懂事又孝顺，说：“会感恩的孩子，走到哪里都会遇到贵人。”',
-    '你买来长辈最爱吃的补品，大家围坐一起喝茶聊天，笑声传出好远！',
-    '爷爷拍拍你的肩膀说：“饮水思源，记住谁帮过你，福气才会越来越厚。”'
+    ['公公婆婆拉着你的手，笑着讲起当年白手起家开荒的故事，全家人心里暖暖的！', 'Grandpa and Grandma hold your hand and tell how they cleared their first farm. Everyone feels warm inside!', 'Datuk dan nenek pegang tangan kamu dan bercerita tentang ladang pertama mereka. Semua rasa gembira!'],
+    ['爸爸妈妈夸你懂事又孝顺，说：“会感恩的孩子，走到哪里都会遇到贵人。”', 'Mum and Dad praise you: "A grateful child meets kind people everywhere."', 'Ibu dan ayah memuji: "Anak yang bersyukur akan jumpa orang baik di mana-mana."'],
+    ['你买来长辈最爱吃的补品，大家围坐一起喝茶聊天，笑声传出好远！', 'You bring the elders their favourite food. Everyone drinks tea and laughs together!', 'Kamu bawa makanan kegemaran orang tua. Semua minum teh dan ketawa bersama!'],
+    ['爷爷拍拍你的肩膀说：“饮水思源，记住谁帮过你，福气才会越来越厚。”', 'Grandpa pats your shoulder: "Remember who helped you, and your blessings will grow."', 'Datuk tepuk bahu kamu: "Ingat siapa yang membantu kamu, dan rezeki akan bertambah."']
   ];
 
   function doFilialPiety() {
@@ -3197,7 +3478,7 @@
     sfxFanfare();
     earnBadge('filial');
     const story = FILIAL_STORIES[(state.filialCount - 1) % FILIAL_STORIES.length];
-    toast(`🙏 ${story} 名声 +25！`, 'good');
+    toast(`🙏 ${T3(story)} ${tr('名声', 'Reputation', 'Nama baik')} +25!`, 'good');
     checkInsiderTipUnlock();
     saveState(); renderUI();
   }
@@ -3209,7 +3490,7 @@
     state.reputation = (state.reputation || 20) + 12;
     sfxCoin();
     earnBadge('kind');
-    toast(`☕ 请工人喝茶发奖金！干劲十足，果量永久 +${state.workerTreat * 8}%，名声 +12！`, 'good');
+    toast(tr(`☕ 请工人喝茶发奖金！干劲十足，果量永久 +${state.workerTreat * 8}%，名声 +12！`, `☕ Tea and a bonus for the workers! Yield +${state.workerTreat * 8}% for good, reputation +12!`, `☕ Teh dan bonus untuk pekerja! Hasil +${state.workerTreat * 8}% selamanya, nama baik +12!`), 'good');
     checkInsiderTipUnlock();
     saveState(); renderUI();
   }
@@ -3220,16 +3501,16 @@
     state.reputation = (state.reputation || 20) + 25;
     sfxFanfare();
     earnBadge('kind');
-    toast('🛣️ 帮村里修好路！乡亲们竖大拇指，名声 +25！', 'good');
+    toast(tr('🛣️ 帮村里修好路！乡亲们竖大拇指，名声 +25！', '🛣️ You fixed the village road! Everyone gives a thumbs up. Reputation +25!', '🛣️ Kamu baiki jalan kampung! Semua beri tanda bagus. Nama baik +25!'), 'good');
     checkInsiderTipUnlock();
     saveState(); renderUI();
   }
 
   const HARMONY_STORIES = [
-    '姐姐带着弟弟妹妹一起捡散果、数果串，大家分工合作，半天就做完了一整天的活！',
-    '大家一起分享刚摘下的新鲜水果，有福同享、有难同当，油棕园里笑声不断！',
-    '哥哥姐姐耐心教年幼的弟妹怎么分清熟果和青果，越小的孩子也学会帮忙啦！',
-    '爸妈看着你们手牵手互相照顾，笑着说：“兄弟姐妹同心，黄土也能变成金！”'
+    ['姐姐带着弟弟妹妹一起捡散果、数果串，大家分工合作，半天就做完了一整天的活！', 'Big sister leads the little ones to pick up loose fruit. Working together, they finish a day\'s work in half a day!', 'Kakak bawa adik-adik kutip buah gugur. Bekerjasama, kerja sehari siap dalam setengah hari!'],
+    ['大家一起分享刚摘下的新鲜水果，有福同享、有难同当，油棕园里笑声不断！', 'Everyone shares the fresh fruit. Good times and hard times, we share them all!', 'Semua berkongsi buah segar. Senang dan susah, kita kongsi bersama!'],
+    ['哥哥姐姐耐心教年幼的弟妹怎么分清熟果和青果，越小的孩子也学会帮忙啦！', 'The older ones teach the younger ones to tell ripe fruit from green. Even the smallest can help now!', 'Abang dan kakak ajar adik bezakan buah masak dan mentah. Yang paling kecil pun boleh tolong!'],
+    ['爸妈看着你们手牵手互相照顾，笑着说：“兄弟姐妹同心，黄土也能变成金！”', 'Mum and Dad smile: "When brothers and sisters are one, even mud turns to gold!"', 'Ibu dan ayah senyum: "Bila adik-beradik bersatu, lumpur pun jadi emas!"']
   ];
 
   function doSiblingHarmony() {
@@ -3240,7 +3521,7 @@
     sfxFanfare();
     earnBadge('harmony');
     const story = HARMONY_STORIES[(state.harmonyCount - 1) % HARMONY_STORIES.length];
-    toast(`🤲 ${story} 果量永久 +${state.harmonyCount * 6}%，名声 +15！`, 'good');
+    toast(`🤲 ${T3(story)} ${tr(`果量永久 +${state.harmonyCount * 6}%，名声 +15！`, `Yield +${state.harmonyCount * 6}%, reputation +15!`, `Hasil +${state.harmonyCount * 6}%, nama baik +15!`)}`, 'good');
     checkInsiderTipUnlock();
     saveState(); renderUI();
   }
@@ -3252,9 +3533,9 @@
     sfxFanfare();
     showModal({
       icon: '🛡️',
-      title: '成功投保「果园与健康安心保」！',
-      body: '以后不管遇到<b>大风暴损毁果园</b>，还是<b>生病住院看医生</b>，保险公司都会帮你全额赔付，守住辛苦赚来的钱！',
-      tip: '聪明的小园主既会赚钱，也会提前给未来买一把安全伞。'
+      title: tr('成功投保「果园与健康安心保」！', 'You are insured: farm and health cover!', 'Kamu sudah berinsurans: ladang dan kesihatan!'),
+      body: tr('以后不管遇到<b>大风暴损毁果园</b>，还是<b>生病住院看医生</b>，保险公司都会帮你全额赔付，守住辛苦赚来的钱！', 'From now on, if a <b>storm damages the farm</b> or you <b>get sick</b>, the insurance company pays for it and protects your hard-earned money!', 'Mulai sekarang, jika <b>ribut merosakkan ladang</b> atau kamu <b>sakit</b>, syarikat insurans akan bayar dan lindungi wang titik peluh kamu!'),
+      tip: tr('聪明的小园主既会赚钱，也会提前给未来买一把安全伞。', 'A smart planter earns money and also buys an umbrella for the future.', 'Pekebun bijak cari wang dan juga beli payung untuk masa depan.')
     });
     earnBadge('insurance');
     saveState(); renderUI();
@@ -3265,7 +3546,7 @@
     if (!spend(1500)) return;
     state.financeCount = (state.financeCount || 0) + 1;
     sfxCoin();
-    toast(`💹 金融投资成功（第 ${state.financeCount} 份）！每月稳收 +RM ${state.financeCount * 180}！`, 'good');
+    toast(tr(`💹 金融投资成功（第 ${state.financeCount} 份）！每月稳收 +RM ${state.financeCount * 180}！`, `💹 Investment #${state.financeCount} done! +RM ${state.financeCount * 180} every month!`, `💹 Pelaburan ke-${state.financeCount} siap! +RM ${state.financeCount * 180} setiap bulan!`), 'good');
     earnBadge('finance');
     saveState(); renderUI();
   }
@@ -3282,12 +3563,12 @@
       state.cash -= dent;
       showModal({
         icon: '🦷',
-        title: '糖果吃太多蛀牙啦！',
-        body: `忍不住又买了甜滋滋的糖果，结果牙疼看牙医又花了 <b>RM ${dent}</b>，而且<b>健康下降 14%</b>！`,
-        tip: '健康是最宝贵的财富，糖果偶尔解馋就好，别天天吃哦。'
+        title: tr('糖果吃太多蛀牙啦！', 'Too many sweets — a toothache!', 'Terlalu banyak gula-gula — sakit gigi!'),
+        body: tr(`忍不住又买了甜滋滋的糖果，结果牙疼看牙医又花了 <b>RM ${dent}</b>，而且<b>健康下降 14%</b>！`, `You bought more sweets, got a toothache and paid the dentist <b>RM ${dent}</b>. <b>Health -14%</b>!`, `Kamu beli gula-gula lagi, sakit gigi dan bayar doktor gigi <b>RM ${dent}</b>. <b>Kesihatan -14%</b>!`),
+        tip: tr('健康是最宝贵的财富，糖果偶尔解馋就好，别天天吃哦。', 'Health is the best treasure. Sweets are fine once in a while, not every day.', 'Kesihatan harta paling berharga. Gula-gula sekali-sekala sahaja, bukan setiap hari.')
       });
     } else {
-      toast('🍬 吃糖很开心，但健康下降 14% 啦，小心蛀牙！', 'warn');
+      toast(tr('🍬 吃糖很开心，但健康下降 14% 啦，小心蛀牙！', '🍬 Sweets are fun, but health -14%. Watch your teeth!', '🍬 Gula-gula seronok, tetapi kesihatan -14%. Jaga gigi!'), 'warn');
     }
     saveState(); renderUI();
   }
@@ -3303,9 +3584,9 @@
     sfxOops();
     showModal({
       icon: '🧸',
-      title: '光顾着玩玩具，果园长满杂草啦！',
-      body: '花 <b>RM 220</b> 买了新玩具天天玩，结果忘了巡芭除草——<b>杂草暴增 28%</b>，小树健康也掉了一点！',
-      tip: '先完成工作和照顾油棕树，再适度奖励自己玩一会儿。'
+      title: tr('光顾着玩玩具，果园长满杂草啦！', 'Too busy playing — weeds everywhere!', 'Asyik bermain — rumpai di mana-mana!'),
+      body: tr('花 <b>RM 220</b> 买了新玩具天天玩，结果忘了巡芭除草——<b>杂草暴增 28%</b>，小树健康也掉了一点！', 'You spent <b>RM 220</b> on a new toy and forgot to check the farm — <b>weeds +28%</b>, and the palms got a little weaker!', 'Kamu belanja <b>RM 220</b> untuk mainan baharu dan lupa periksa ladang — <b>rumpai +28%</b>, dan pokok sedikit lemah!'),
+      tip: tr('先完成工作和照顾油棕树，再适度奖励自己玩一会儿。', 'Finish your work and care for the palms first, then reward yourself with a little play.', 'Siapkan kerja dan jaga pokok dahulu, kemudian main sedikit sebagai hadiah.')
     });
     saveState(); renderUI();
   }
@@ -3318,14 +3599,14 @@
     const car = { type: 'sportscar', x: -90, y: roadY };
     actors.push(car);
     sfxHorn();
-    addFloatText(W * 0.5, H * 0.45, '买豪华名车 -RM 3,800!', '#fca5a5');
+    addFloatText(W * 0.5, H * 0.45, tr('买豪华名车 -RM 3,800!', 'Luxury car -RM 3,800!', 'Kereta mewah -RM 3,800!'), '#fca5a5');
     moveActor(car, W + 100, roadY, 6.2, () => {
       actors = actors.filter(a => a !== car);
       showModal({
         icon: '🏎️',
-        title: '名车虽帅，但它是「会吃钱的怪兽」！',
-        body: '你一次花掉了 <b>RM 3,800</b> 买豪华名车，而且从下个月开始，<b>每个月都要白交供车/油费/维修费 RM 280</b>，车本身也不会帮你生出一颗油棕果！',
-        tip: '大财商秘密：先买能帮你赚钱的「资产」（油棕芭、读书、金融理财），少买一直吃钱的「负债」（豪华名车）。'
+        title: tr('名车虽帅，但它是「会吃钱的怪兽」！', 'The car looks cool, but it is a money-eating monster!', 'Kereta nampak hebat, tetapi ia raksasa makan wang!'),
+        body: tr('你一次花掉了 <b>RM 3,800</b> 买豪华名车，而且从下个月开始，<b>每个月都要白交供车/油费/维修费 RM 280</b>，车本身也不会帮你生出一颗油棕果！', 'You spent <b>RM 3,800</b> on a luxury car, and from next month you pay <b>RM 280 every month</b> for loan, petrol and repairs. The car never grows a single palm fruit!', 'Kamu belanja <b>RM 3,800</b> untuk kereta mewah, dan mulai bulan depan bayar <b>RM 280 setiap bulan</b> untuk ansuran, minyak dan baiki. Kereta tidak pernah hasilkan sebiji buah!'),
+        tip: tr('大财商秘密：先买能帮你赚钱的「资产」（油棕芭、读书、金融理财），少买一直吃钱的「负债」（豪华名车）。', 'Money secret: first buy "assets" that earn money (land, learning, investments). Buy fewer "liabilities" that eat money (luxury cars).', 'Rahsia wang: beli "aset" yang menjana wang dahulu (tanah, ilmu, pelaburan). Kurangkan "liabiliti" yang makan wang (kereta mewah).')
       });
       saveState(); renderUI();
     });
@@ -3338,7 +3619,7 @@
     state.married = true;
     sfxFanfare();
     if (typeof confetti === 'function') confetti({ particleCount: 85, spread: 70, origin: { y: 0.6 } });
-    toast('💍 恭喜迎娶贤惠老婆！以后农资和工具都省 10%！', 'good');
+    toast(tr('💍 恭喜成家！夫妻一起打拼，以后农资和工具都省 10%！', '💍 Congratulations on your wedding! Working as a team saves 10% on supplies and tools!', '💍 Tahniah atas perkahwinan! Bekerja sebagai pasukan jimat 10% bekalan dan alatan!'), 'good');
     earnBadge('marry');
     saveState(); renderUI();
   }
@@ -3349,7 +3630,7 @@
     state.kids += 1;
     sfxFanfare();
     if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
-    toast(`👶 喜得第 ${state.kids} 个可爱宝宝！快看草地上多了一个小朋友！`, 'good');
+    toast(tr(`👶 喜得第 ${state.kids} 个可爱宝宝！快看草地上多了一个小朋友！`, `👶 Baby #${state.kids} is here! Look — a new little one on the grass!`, `👶 Bayi ke-${state.kids} sudah lahir! Lihat — si kecil di atas rumput!`), 'good');
     earnBadge('kids');
     saveState(); renderUI();
   }
@@ -3363,21 +3644,21 @@
     const pHtml = state.hasInsiderTip ? `<s style="color:#94a3b8;font-size:10px;">RM 2,800</s> RM 2,300` : `RM 2,800`;
     showModal({
       icon: '🗺️',
-      title: '买多一段新青芭（B段新芭）！',
-      body: `价格 <b>${pHtml}</b>${state.hasInsiderTip ? '（贵人信息差立省 RM 500！）' : ''}。买下后你可以选择新芭的种植布局，重新派推土机开芭、挖洞、放底肥、种新油棕！`,
-      tip: '平地选 30尺标准排法，斜坡地选梯田布局更有层次感！',
+      title: tr('买多一段新青芭（B段新芭）！', 'Buy more land: Plot B!', 'Beli tanah lagi: Lot B!'),
+      body: tr(`价格 <b>${pHtml}</b>${state.hasInsiderTip ? '（贵人信息差立省 RM 500！）' : ''}。买下后你可以选择新芭的种植布局，重新派推土机开芭、挖洞、放底肥、种新油棕！`, `Price <b>${pHtml}</b>${state.hasInsiderTip ? ' (friend\'s tip saves RM 500!)' : ''}. Choose the layout, then clear, dig, fertilize and plant again!`, `Harga <b>${pHtml}</b>${state.hasInsiderTip ? ' (maklumat kawan jimat RM 500!)' : ''}. Pilih susunan, kemudian buka, gali, baja dan tanam lagi!`),
+      tip: tr('平地选 30尺标准排法，斜坡地选梯田布局更有层次感！', 'Flat land suits a standard 30-foot layout; slopes suit terraces!', 'Tanah rata sesuai susunan 30 kaki; cerun sesuai teres!'),
       choices: [
         {
           cls: 'station-btn best',
-          html: `<div class="st-top"><span>⛰️ 斜坡梯田布局（推荐体验）</span><span class="st-price">${pHtml}</span></div><div class="st-desc">错落梯田排法，防雨水冲刷，画面超有油棕园感觉！</div>`,
+          html: `<div class="st-top"><span>⛰️ ${tr('斜坡梯田布局（推荐体验）', 'Terraced slope (try it!)', 'Cerun bertingkat (cuba!)')}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('错落梯田排法，防雨水冲刷，画面超有油棕园感觉！', 'Step-like terraces stop rain washing the soil away!', 'Teres bertangga menghalang hujan menghakis tanah!')}</div>`,
           onClick: () => buyNewPlot('terrace')
         },
         {
           cls: 'station-btn',
-          html: `<div class="st-top"><span>📐 30尺标准平地布局</span><span class="st-price">${pHtml}</span></div><div class="st-desc">整整齐齐两排，方便推土机与工人作业！</div>`,
+          html: `<div class="st-top"><span>📐 ${tr('30尺标准平地布局', 'Standard 30-foot flat layout', 'Susunan rata standard 30 kaki')}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('整整齐齐两排，方便推土机与工人作业！', 'Two neat rows — easy for machines and workers!', 'Dua baris kemas — mudah untuk mesin dan pekerja!')}</div>`,
           onClick: () => buyNewPlot('flat')
         },
-        { label: '先等等再买', btnClass: 'btn-3d blue', onClick: null }
+        { label: tr('先等等再买', 'Not yet', 'Belum lagi'), btnClass: 'btn-3d blue', onClick: null }
       ]
     });
   }
@@ -3391,7 +3672,7 @@
     state.tab = 'work';
     sfxFanfare();
     if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
-    toast('🎉 买下 B段新青芭！快派推土机重新开荒吧！', 'good');
+    toast(tr('🎉 买下 B段新青芭！快派推土机重新开荒吧！', '🎉 You bought Plot B! Send in the bulldozer!', '🎉 Kamu beli Lot B! Hantar jentolak!'), 'good');
     earnBadge('expand');
     saveState(); renderUI();
   }
@@ -3438,33 +3719,33 @@
     if ((state.financeCount || 0) > 0) {
       const div = Math.round(state.financeCount * 180 * (1 + (state.aiLevel || 0) * 0.5));
       state.cash += div;
-      monthlyNote += ` · 理财分红 +RM ${div}`;
+      monthlyNote += tr(` · 理财分红 +RM ${div}`, ` · Dividends +RM ${div}`, ` · Dividen +RM ${div}`);
     }
     // Monthly maintenance drain from luxury car (liability!)
     if (state.hasLuxuryCar) {
       const upkeep = 280;
       state.cash = Math.max(0, state.cash - upkeep);
-      monthlyNote += ` · 养车开销 -RM ${upkeep}`;
+      monthlyNote += tr(` · 养车开销 -RM ${upkeep}`, ` · Car costs -RM ${upkeep}`, ` · Kos kereta -RM ${upkeep}`);
     }
 
     if (getInsiderTier() >= 3) {
-      const tipMsg = state.isRain ? '雨季宜施有机肥，防冲刷！' : (state.basePrice >= 860 ? `果价走高 RM ${state.basePrice}，快割果卖好价！` : '晴天好作业，抓紧除草施肥！');
-      monthlyNote += ` · 贵人内幕：${tipMsg}`;
+      const tipMsg = state.isRain ? tr('雨季宜施有机肥，防冲刷！', 'Rainy season — use organic fertilizer!', 'Musim hujan — guna baja organik!') : (state.basePrice >= 860 ? tr(`果价走高 RM ${state.basePrice}，快割果卖好价！`, `Price is high (RM ${state.basePrice}) — good time to sell!`, `Harga tinggi (RM ${state.basePrice}) — masa baik untuk jual!`) : tr('晴天好作业，抓紧除草施肥！', 'Sunny — great for weeding and fertilizing!', 'Cerah — sesuai untuk tebas dan baja!'));
+      monthlyNote += tr(` · 贵人内幕：${tipMsg}`, ` · Friend\'s tip: ${tipMsg}`, ` · Tip kawan: ${tipMsg}`);
     }
     sfxPlant();
-    toast(`进入第 ${state.month} 个月（${state.isRain ? '🌧 下大雨' : '☀️ 大晴天'}）${monthlyNote}`);
+    toast(tr(`进入第 ${state.month} 个月（${state.isRain ? '🌧 下大雨' : '☀️ 大晴天'}）${monthlyNote}`, `Month ${state.month} (${state.isRain ? '🌧 heavy rain' : '☀️ sunny'})${monthlyNote}`, `Bulan ${state.month} (${state.isRain ? '🌧 hujan lebat' : '☀️ cerah'})${monthlyNote}`));
 
     // Story Event H: 兄弟姐妹和睦考验（家和万事兴！）
     if (!state.didHarmonyEv && state.month >= 4 && overallStage(state.plots[0]) >= 3) {
       state.didHarmonyEv = true;
       showModal({
         icon: '🤲',
-        title: '家和万事兴：兄弟姐妹吵架了怎么办？',
-        body: '今天干活时，兄弟姐妹因为“谁干得多、谁拿得多”吵了起来，大家闹情绪不肯互相帮忙，地上的散果也没人捡……你会怎么选？',
-        tip: '家和万事兴！兄弟姐妹互相体谅、齐心合力，家里才会越来越兴旺。',
+        title: tr('家和万事兴：兄弟姐妹吵架了怎么办？', 'Family first: brothers and sisters are quarrelling!', 'Keluarga utama: adik-beradik bergaduh!'),
+        body: tr('今天干活时，兄弟姐妹因为“谁干得多、谁拿得多”吵了起来，大家闹情绪不肯互相帮忙，地上的散果也没人捡……你会怎么选？', 'At work today, the brothers and sisters argued about "who works more and who gets more". Nobody helps, and the loose fruit lies on the ground… What will you do?', 'Hari ini adik-beradik bergaduh tentang "siapa kerja lebih dan siapa dapat lebih". Tiada siapa membantu, buah gugur terbiar… Apa kamu akan buat?'),
+        tip: tr('家和万事兴！兄弟姐妹互相体谅、齐心合力，家里才会越来越兴旺。', 'A family at peace does well. When brothers and sisters understand each other, the home grows stronger.', 'Keluarga yang aman akan berjaya. Bila adik-beradik saling memahami, rumah jadi lebih kuat.'),
         choices: [
           {
-            label: '🤝 主动道歉、分工合作，一起捡果子！',
+            label: tr('🤝 主动道歉、分工合作，一起捡果子！', '🤝 Say sorry first and work together!', '🤝 Minta maaf dahulu dan bekerjasama!'),
             btnClass: 'btn-3d',
             onClick: () => {
               state.cash += 250;
@@ -3472,20 +3753,20 @@
               state.harmonyCount = Math.min(3, (state.harmonyCount || 0) + 1);
               sfxFanfare();
               earnBadge('harmony');
-              toast('🤲 齐心协力捡回散果赚了 RM 250！果量永久提升，名声 +20！', 'good');
+              toast(tr('🤲 齐心协力捡回散果赚了 RM 250！果量永久提升，名声 +20！', '🤲 Together you picked up the fruit and earned RM 250! Yield up for good, reputation +20!', '🤲 Bersama kamu kutip buah dan dapat RM 250! Hasil naik selamanya, nama baik +20!'), 'good');
               checkInsiderTipUnlock();
               saveState(); renderUI();
             }
           },
           {
-            label: '😤 各干各的，不理对方！',
+            label: tr('😤 各干各的，不理对方！', '😤 Ignore each other!', '😤 Tidak peduli satu sama lain!'),
             btnClass: 'btn-3d red',
             onClick: () => {
               state.cash = Math.max(0, state.cash - 150);
               state.reputation = Math.max(0, (state.reputation || 20) - 10);
               state.plots[0].weed = Math.min(100, state.plots[0].weed + 15);
               sfxOops();
-              toast('😔 互相赌气结果散果烂在地上亏了 RM 150，名声 -10。', 'bad');
+              toast(tr('😔 互相赌气结果散果烂在地上亏了 RM 150，名声 -10。', '😔 Sulking let the fruit rot — lost RM 150, reputation -10.', '😔 Merajuk menyebabkan buah busuk — rugi RM 150, nama baik -10.'), 'bad');
               saveState(); renderUI();
             }
           }
@@ -3497,29 +3778,29 @@
       state.didIntegrityEv = true;
       showModal({
         icon: '🤝',
-        title: '诚信考验：有人教你赚快钱！',
-        body: '隔壁一个果贩偷偷找你：“把还没熟的青果混进红果里一起卖，可以多赚 <b>RM 300</b>，没人会发现的！”你会怎么做？',
-        tip: '名声一旦坏了很难补回来；老实做人，贵人才愿意把好机会介绍给你。',
+        title: tr('诚信考验：有人教你赚快钱！', 'Honesty test: someone offers quick money!', 'Ujian kejujuran: ada orang tawar wang cepat!'),
+        body: tr('隔壁一个果贩偷偷找你：“把还没熟的青果混进红果里一起卖，可以多赚 <b>RM 300</b>，没人会发现的！”你会怎么做？', 'A fruit trader whispers: "Mix unripe green fruit with the red ones and earn <b>RM 300</b> more. Nobody will know!" What will you do?', 'Seorang peniaga buah berbisik: "Campur buah mentah dengan buah merah dan dapat <b>RM 300</b> lagi. Tiada siapa tahu!" Apa kamu akan buat?'),
+        tip: tr('名声一旦坏了很难补回来；老实做人，贵人才愿意把好机会介绍给你。', 'A broken good name is hard to fix. Be honest, and good people will bring you good chances.', 'Nama baik yang rosak susah dibaiki. Jujurlah, dan orang baik akan bawa peluang baik.'),
         choices: [
           {
-            label: '🙅 坚决拒绝！只卖熟透的好果子',
+            label: tr('🙅 坚决拒绝！只卖熟透的好果子', '🙅 No way! Only ripe, good fruit', '🙅 Tidak! Hanya buah masak yang baik'),
             btnClass: 'btn-3d',
             onClick: () => {
               state.reputation = (state.reputation || 20) + 25;
               sfxFanfare();
-              toast('👏 做得太棒了！坚守诚信，名声 +25！', 'good');
+              toast(tr('👏 做得太棒了！坚守诚信，名声 +25！', '👏 Well done! You stayed honest. Reputation +25!', '👏 Syabas! Kamu kekal jujur. Nama baik +25!'), 'good');
               checkInsiderTipUnlock();
               saveState(); renderUI();
             }
           },
           {
-            label: '😅 偷偷答应，先赚 RM 300 再说',
+            label: tr('😅 偷偷答应，先赚 RM 300 再说', '😅 Secretly agree and take the RM 300', '😅 Setuju diam-diam dan ambil RM 300'),
             btnClass: 'btn-3d blue',
             onClick: () => {
               state.cash = Math.max(0, state.cash - 250);
               state.reputation = Math.max(0, (state.reputation || 20) - 15);
               sfxOops();
-              toast('😱 被果厂发现退货还罚 RM 250，名声 -15！', 'bad');
+              toast(tr('😱 被果厂发现退货还罚 RM 250，名声 -15！', '😱 The mill found out, sent it back and fined you RM 250. Reputation -15!', '😱 Kilang dapat tahu, pulangkan buah dan denda RM 250. Nama baik -15!'), 'bad');
               saveState(); renderUI();
             }
           }
@@ -3533,9 +3814,9 @@
       sfxCoin();
       showModal({
         icon: '🌱',
-        title: '「先苦后甜」的小收获！',
-        body: '还记得你之前忍住没乱买糖果，把钱拿去<b>学习提升自己</b>吗？老前辈很欣赏你的自律，特别送你 <b>RM 200</b> 成长奖励金！',
-        tip: '延迟满足的力量：今天的忍耐和学习，都会变成未来更丰厚的回报！'
+        title: tr('「先苦后甜」的小收获！', 'Hard work first, sweet reward later!', 'Susah dahulu, senang kemudian!'),
+        body: tr('还记得你之前忍住没乱买糖果，把钱拿去<b>学习提升自己</b>吗？老前辈很欣赏你的自律，特别送你 <b>RM 200</b> 成长奖励金！', 'Remember how you skipped the sweets and spent money on <b>learning</b>? The elders admire your self-control and give you <b>RM 200</b>!', 'Ingat kamu tidak beli gula-gula dan guna wang untuk <b>belajar</b>? Orang tua kagum dengan disiplin kamu dan beri <b>RM 200</b>!'),
+        tip: tr('延迟满足的力量：今天的忍耐和学习，都会变成未来更丰厚的回报！', 'Waiting is powerful: today\'s patience and learning become bigger rewards tomorrow!', 'Sabar itu kuat: kesabaran dan ilmu hari ini jadi ganjaran lebih besar esok!')
       });
     }
     // Random unexpected storm/sickness story to showcase Insurance!
@@ -3546,22 +3827,22 @@
         sfxFanfare();
         showModal({
           icon: '🛡️',
-          title: isStorm ? '大风暴吹断树枝！幸好有保险！' : '突然发烧看医生！幸好有保险！',
+          title: isStorm ? tr('大风暴吹断树枝！幸好有保险！', 'A storm broke branches — good thing you have insurance!', 'Ribut patahkan dahan — nasib baik ada insurans!') : tr('突然发烧看医生！幸好有保险！', 'A sudden fever — good thing you have insurance!', 'Demam tiba-tiba — nasib baik ada insurans!'),
           body: isStorm
-            ? `这个月刮起大风暴，本来要花 <b>RM ${loss}</b> 修理果园，但<b>保险公司全部帮你赔付了</b>！`
-            : `不小心感冒发烧住院，本来要花 <b>RM ${loss}</b> 医药费，但<b>保险公司全额帮你买单了</b>！`,
-          tip: '这就是投资保险的好处：平时花小钱保护自己，关键时刻保住血汗钱！'
+            ? tr(`这个月刮起大风暴，本来要花 <b>RM ${loss}</b> 修理果园，但<b>保险公司全部帮你赔付了</b>！`, `A big storm came. Repairs cost <b>RM ${loss}</b>, but <b>the insurance paid for everything</b>!`, `Ribut besar melanda. Kos baiki <b>RM ${loss}</b>, tetapi <b>insurans bayar semuanya</b>!`)
+            : tr(`不小心感冒发烧住院，本来要花 <b>RM ${loss}</b> 医药费，但<b>保险公司全额帮你买单了</b>！`, `You caught a fever and went to hospital. The bill was <b>RM ${loss}</b>, but <b>the insurance paid it all</b>!`, `Kamu demam dan ke hospital. Bil <b>RM ${loss}</b>, tetapi <b>insurans bayar semuanya</b>!`),
+          tip: tr('这就是投资保险的好处：平时花小钱保护自己，关键时刻保住血汗钱！', 'This is why insurance helps: pay a little now to protect your hard-earned money later!', 'Inilah kebaikan insurans: bayar sedikit sekarang untuk lindungi wang titik peluh nanti!')
         });
       } else {
         state.cash = Math.max(0, state.cash - loss);
         sfxOops();
         showModal({
           icon: isStorm ? '⛈️' : '🤒',
-          title: isStorm ? '大风暴吹倒树枝！' : '突然生病要看医生！',
+          title: isStorm ? tr('大风暴吹倒树枝！', 'A storm knocked down branches!', 'Ribut menumbangkan dahan!') : tr('突然生病要看医生！', 'Suddenly sick — off to the doctor!', 'Tiba-tiba sakit — pergi ke doktor!'),
           body: isStorm
-            ? `强风刮伤果园设施，只好自己掏出 <b>RM ${loss}</b> 修理……`
-            : `身体不舒服住院看医生，只好自己掏出 <b>RM ${loss}</b> 医药费……`,
-          tip: '还没买保险？快去「🏡 成长理财」买一份保险，下次就能让保险公司赔付啦！'
+            ? tr(`强风刮伤果园设施，只好自己掏出 <b>RM ${loss}</b> 修理……`, `Strong winds damaged the farm. You had to pay <b>RM ${loss}</b> yourself…`, `Angin kuat merosakkan ladang. Kamu terpaksa bayar <b>RM ${loss}</b> sendiri…`)
+            : tr(`身体不舒服住院看医生，只好自己掏出 <b>RM ${loss}</b> 医药费……`, `You felt unwell and went to hospital. You had to pay <b>RM ${loss}</b> yourself…`, `Kamu tidak sihat dan ke hospital. Kamu terpaksa bayar <b>RM ${loss}</b> sendiri…`),
+          tip: tr('还没买保险？快去「🏡 成长理财」买一份保险，下次就能让保险公司赔付啦！', 'No insurance yet? Buy some in "🏡 Life & Money" and next time it will pay for you!', 'Belum ada insurans? Beli di "🏡 Hidup & Wang" dan lain kali ia akan bayar untuk kamu!')
         });
       }
     }
@@ -3631,7 +3912,7 @@
     const ps = document.getElementById('plotSwitch');
     ps.innerHTML = state.plots.map(pl => `
       <button class="plot-pill ${pl.id === state.activePlotId ? 'active' : ''} ${!pl.unlocked ? 'locked' : ''}" data-pid="${pl.id}">
-        ${pl.unlocked ? (pl.ripeFruit >= 0.4 ? '🟠 ' : '🌴 ') : '🔒 '}${pl.name}
+        ${pl.unlocked ? (pl.ripeFruit >= 0.4 ? '🟠 ' : '🌴 ') : '🔒 '}${plotName(pl)}
       </button>
     `).join('');
     ps.querySelectorAll('[data-pid]').forEach(b => b.addEventListener('click', () => {
@@ -3704,14 +3985,14 @@
       const own = hasTool(t.id);
       const pr = discount(t.price);
       return `<div class="shop-card ${own ? 'owned' : ''}">
-        <div><div class="shop-t">${t.icon} ${t.name}</div><div class="shop-d">${t.desc}</div></div>
-        <button class="shop-b ${own ? 'owned' : ''}" data-t="${t.id}" ${own || busy ? 'disabled' : ''}>${own ? '✅ 已拥有' : 'RM ' + pr}</button>
+        <div><div class="shop-t">${t.icon} ${T3(t.name)}</div><div class="shop-d">${T3(t.desc)}</div></div>
+        <button class="shop-b ${own ? 'owned' : ''}" data-t="${t.id}" ${own || busy ? 'disabled' : ''}>${own ? tr('✅ 已拥有', '✅ Owned', '✅ Dimiliki') : 'RM ' + pr}</button>
       </div>`;
     }).join('')}</div>`;
     el.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
       const t = TOOLS.find(x => x.id === b.dataset.t);
       if (!t || hasTool(t.id) || !spend(discount(t.price))) return;
-      state.tools.push(t.id); sfxFanfare(); toast(`买到 ${t.icon} ${t.name}！`, 'good');
+      state.tools.push(t.id); sfxFanfare(); toast(tr(`买到 ${t.icon} ${T3(t.name)}！`, `Bought ${t.icon} ${T3(t.name)}!`, `Dibeli ${t.icon} ${T3(t.name)}!`), 'good');
       saveState(); renderUI();
     }));
   }
@@ -3722,140 +4003,84 @@
     const studyCost = discount(600 + studyLv * 200);
     const finCount = state.financeCount || 0;
 
+    const ai = state.aiLevel || 0, C = state.plots[2], tier = getInsiderTier(), rep = state.reputation || 20;
+    const card = (cls, title, desc, btn) => `<div class="act-card ${cls}"><div><div class="act-title">${title}</div><div class="act-desc">${desc}</div></div>${btn}</div>`;
+    const head = (color, txt) => `<div style="font-size:11px;font-weight:900;color:${color};margin-top:4px;">${txt}</div>`;
+    const tierRow = (n, pts, txt, gold) => `<span style="color:${tier >= n ? (gold ? '#b45309' : '#15803d') : '#64748b'};font-weight:${tier >= n ? '800' : '600'};">${tier >= n ? '✅' : '🔒'} ${pts}${tr('分', ' pts', ' mata')} · ${txt}</span>`;
     el.innerHTML = `<div class="act-list">
-      <div style="font-size:11px;font-weight:900;color:var(--green-dark);">🌟 好选择（提高产量、保护家庭、钱生钱）</div>
-      <div class="act-card focus">
-        <div>
-          <div class="act-title">📚 读书学习 Lv.${studyLv}/3</div>
-          <div class="act-desc">学好油棕知识！果子产量永久 <b>+${studyLv * 20}%</b>（升一级再 +20%）</div>
-        </div>
-        <button class="act-btn ${studyLv >= 3 ? 'done' : ''}" id="bStudy" ${studyLv >= 3 || busy ? 'disabled' : ''}>${studyLv >= 3 ? '已毕业' : 'RM ' + studyCost}</button>
-      </div>
-      <div class="act-card ai-card">
-        <div>
-          <div class="act-title">🤖 学习 AI 智慧升级 Lv.${state.aiLevel || 0}/3</div>
-          <div class="act-desc">果量 <b>+${(state.aiLevel || 0) * 35}%</b>、分红 <b>+${(state.aiLevel || 0) * 50}%</b>！学完还送 <b>AI 投资顾问</b> 助你冲 100 万！</div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:4px;">
-          <button class="act-btn ai-btn" id="bLearnAI" ${(state.aiLevel || 0) >= 3 || busy ? 'disabled' : ''}>${(state.aiLevel || 0) >= 3 ? '已满级' : 'RM ' + discount(1200 + (state.aiLevel || 0) * 600)}</button>
-          ${(state.aiLevel || 0) > 0 ? `<button class="act-btn" style="font-size:10px;padding:3px 6px;" id="bAskAI">问 AI 建议</button>` : ''}
-        </div>
-      </div>
-      <div class="act-card ${!plotB.unlocked ? 'amber' : ''}">
-        <div>
-          <div class="act-title">🗺️ 继续再生产：买 B段新芭</div>
-          <div class="act-desc">${plotB.unlocked ? `已扩建（${plotB.layout === 'terrace' ? '斜坡梯田' : '30尺平地'}），点左上角切换管理！` : '买多一段青芭重新布局，赚双倍油棕果！'}</div>
-        </div>
-        <button class="act-btn ${plotB.unlocked ? 'done' : 'amber'}" id="bLand" ${plotB.unlocked || busy ? 'disabled' : ''}>${plotB.unlocked ? '已扩建' : `RM ${getPlotBPrice().toLocaleString()}`}</button>
-      </div>
-      <div class="act-card ${!state.plots[2].unlocked && plotB.unlocked ? 'amber' : ''}">
-        <div>
-          <div class="act-title">💧 扩建第 3 园子：${state.plots[2].unlocked ? state.plots[2].name : 'C段大芭'}</div>
-          <div class="act-desc">${state.plots[2].unlocked ? `已拥有（${state.plots[2].water ? '有水源+25%产量' : state.plots[2].layout === 'terrace' ? '斜坡梯田' : '平坦园地'}），左上角切换！` : '可选水源黄金芭(贵)、平地芭、或陡坡芭(便宜)！'}</div>
-        </div>
-        <button class="act-btn ${state.plots[2].unlocked ? 'done' : 'amber'}" id="bLandC" ${state.plots[2].unlocked || busy ? 'disabled' : ''}>${state.plots[2].unlocked ? '已拥有' : '选园地'}</button>
-      </div>
-      <div class="act-card ${!state.hasInsurance ? 'focus' : ''}">
-        <div>
-          <div class="act-title">🛡️ 投资保险 ${state.hasInsurance ? '（守护中 ✅）' : ''}</div>
-          <div class="act-desc">遇大风暴损毁或生病住院时，保险公司全额帮你赔付！</div>
-        </div>
-        <button class="act-btn ${state.hasInsurance ? 'done' : ''}" id="bIns" ${state.hasInsurance || busy ? 'disabled' : ''}>${state.hasInsurance ? '已投保' : 'RM 800'}</button>
-      </div>
-      <div class="act-card">
-        <div>
-          <div class="act-title">💹 投资金融服务（${finCount}/5 份）</div>
-          <div class="act-desc">扩大产业版图！每份每月固定分红 <b>+RM 180</b>（目前 +RM ${finCount * 180}/月）</div>
-        </div>
-        <button class="act-btn ${finCount >= 5 ? 'done' : ''}" id="bFin" ${finCount >= 5 || busy ? 'disabled' : ''}>${finCount >= 5 ? '已满额' : 'RM 1,500'}</button>
-      </div>
+      ${head('var(--green-dark)', tr('🌟 好选择（提高产量、保护家庭、钱生钱）', '🌟 Good choices (more fruit, a safe family, money that grows)', '🌟 Pilihan baik (lebih buah, keluarga selamat, wang bertambah)'))}
+      ${card('focus', tr(`📚 读书学习 Lv.${studyLv}/3`, `📚 Study Lv.${studyLv}/3`, `📚 Belajar Lv.${studyLv}/3`),
+        tr(`学好油棕知识！果子产量永久 <b>+${studyLv * 20}%</b>（升一级再 +20%）`, `Learn about oil palms! Yield <b>+${studyLv * 20}%</b> for good (+20% per level)`, `Belajar tentang sawit! Hasil <b>+${studyLv * 20}%</b> selamanya (+20% setiap tahap)`),
+        `<button class="act-btn ${studyLv >= 3 ? 'done' : ''}" id="bStudy" ${studyLv >= 3 || busy ? 'disabled' : ''}>${studyLv >= 3 ? tr('已毕业', 'Graduated', 'Tamat') : 'RM ' + studyCost}</button>`)}
+      ${card('ai-card', tr(`🤖 学习 AI Lv.${ai}/3`, `🤖 Learn AI Lv.${ai}/3`, `🤖 Belajar AI Lv.${ai}/3`),
+        tr(`果量 <b>+${ai * 35}%</b>、分红 <b>+${ai * 50}%</b>！每学一级，AI 小组多一位帮手，每月给你报告。`, `Yield <b>+${ai * 35}%</b>, dividends <b>+${ai * 50}%</b>! Each level adds a helper to your AI team, who reports every month.`, `Hasil <b>+${ai * 35}%</b>, dividen <b>+${ai * 50}%</b>! Setiap tahap menambah pembantu dalam pasukan AI yang melapor setiap bulan.`),
+        `<div style="display:flex;flex-direction:column;gap:4px;">
+          <button class="act-btn ai-btn" id="bLearnAI" ${ai >= 3 || busy ? 'disabled' : ''}>${ai >= 3 ? tr('已满级', 'Max', 'Penuh') : 'RM ' + discount(1200 + ai * 600)}</button>
+          ${ai > 0 ? `<button class="act-btn" style="font-size:10px;padding:3px 6px;" id="bAskAI">${tr('看 AI 报告', 'AI report', 'Laporan AI')}</button>` : ''}
+        </div>`)}
+      ${card(!plotB.unlocked ? 'amber' : '', tr('🗺️ 继续再生产：买 B段新芭', '🗺️ Grow the farm: buy Plot B', '🗺️ Besarkan ladang: beli Lot B'),
+        plotB.unlocked ? tr(`已扩建（${plotB.layout === 'terrace' ? '斜坡梯田' : '30尺平地'}），点左上角切换管理！`, `Bought (${plotB.layout === 'terrace' ? 'terraced slope' : '30-foot flat'}) — switch plots at the top left!`, `Sudah dibeli (${plotB.layout === 'terrace' ? 'cerun bertingkat' : 'rata 30 kaki'}) — tukar lot di kiri atas!`) : tr('买多一段青芭重新布局，赚双倍油棕果！', 'Buy more land and earn double the fruit!', 'Beli tanah lagi dan dapat buah berganda!'),
+        `<button class="act-btn ${plotB.unlocked ? 'done' : 'amber'}" id="bLand" ${plotB.unlocked || busy ? 'disabled' : ''}>${plotB.unlocked ? tr('已扩建', 'Owned', 'Dimiliki') : `RM ${getPlotBPrice().toLocaleString()}`}</button>`)}
+      ${card(!C.unlocked && plotB.unlocked ? 'amber' : '', tr(`💧 扩建第 3 园子：${C.unlocked ? plotName(C) : 'C段大芭'}`, `💧 3rd farm: ${C.unlocked ? plotName(C) : 'Plot C'}`, `💧 Ladang ke-3: ${C.unlocked ? plotName(C) : 'Lot C'}`),
+        C.unlocked ? tr(`已拥有（${C.water ? '有水源+25%产量' : C.layout === 'terrace' ? '斜坡梯田' : '平坦园地'}），左上角切换！`, `Owned (${C.water ? 'water +25% yield' : C.layout === 'terrace' ? 'terraced slope' : 'flat land'}) — switch at the top left!`, `Dimiliki (${C.water ? 'air +25% hasil' : C.layout === 'terrace' ? 'cerun bertingkat' : 'tanah rata'}) — tukar di kiri atas!`) : tr('可选水源黄金芭(贵)、平地芭、或陡坡芭(便宜)！', 'Choose land with water (dear), flat land, or a slope (cheap)!', 'Pilih tanah berair (mahal), tanah rata, atau cerun (murah)!'),
+        `<button class="act-btn ${C.unlocked ? 'done' : 'amber'}" id="bLandC" ${C.unlocked || busy ? 'disabled' : ''}>${C.unlocked ? tr('已拥有', 'Owned', 'Dimiliki') : tr('选园地', 'Choose', 'Pilih')}</button>`)}
+      ${card(!state.hasInsurance ? 'focus' : '', tr('🛡️ 投资保险', '🛡️ Insurance', '🛡️ Insurans') + (state.hasInsurance ? tr('（守护中 ✅）', ' (protected ✅)', ' (dilindungi ✅)') : ''),
+        tr('遇大风暴损毁或生病住院时，保险公司全额帮你赔付！', 'If a storm hits or you get sick, the insurance pays for it!', 'Jika ribut melanda atau kamu sakit, insurans akan bayar!'),
+        `<button class="act-btn ${state.hasInsurance ? 'done' : ''}" id="bIns" ${state.hasInsurance || busy ? 'disabled' : ''}>${state.hasInsurance ? tr('已投保', 'Insured', 'Berinsurans') : 'RM 800'}</button>`)}
+      ${card('', tr(`💹 投资金融服务（${finCount}/5 份）`, `💹 Investments (${finCount}/5)`, `💹 Pelaburan (${finCount}/5)`),
+        tr(`每份每月固定分红 <b>+RM 180</b>（目前 +RM ${finCount * 180}/月）`, `Each share pays <b>+RM 180</b> a month (now +RM ${finCount * 180}/month)`, `Setiap unit beri <b>+RM 180</b> sebulan (sekarang +RM ${finCount * 180}/bulan)`),
+        `<button class="act-btn ${finCount >= 5 ? 'done' : ''}" id="bFin" ${finCount >= 5 || busy ? 'disabled' : ''}>${finCount >= 5 ? tr('已满额', 'Full', 'Penuh') : 'RM 1,500'}</button>`)}
 
-      <div style="font-size:11px;font-weight:900;color:#b45309;margin-top:4px;">🍭 诱惑消费（小心健康与养车开销！）</div>
-      <div class="act-card">
-        <div>
-          <div class="act-title">🍬 买糖果零食（已吃 ${state.candyCount || 0} 次）</div>
-          <div class="act-desc">甜甜的开心，但<b>健康 -14%</b>，吃多会蛀牙看医生！</div>
-        </div>
-        <button class="act-btn amber" id="bCandy" ${busy ? 'disabled' : ''}>RM 80</button>
-      </div>
-      <div class="act-card">
-        <div>
-          <div class="act-title">🧸 买玩具游戏</div>
-          <div class="act-desc">光玩不干活，<b>杂草暴增 +28%</b>，小树健康 -8%！</div>
-        </div>
-        <button class="act-btn amber" id="bToy" ${busy ? 'disabled' : ''}>RM 220</button>
-      </div>
+      ${head('#b45309', tr('🍭 诱惑消费（小心健康与养车开销！）', '🍭 Temptations (watch your health and car costs!)', '🍭 Godaan (jaga kesihatan dan kos kereta!)'))}
+      ${card('', tr(`🍬 买糖果零食（已吃 ${state.candyCount || 0} 次）`, `🍬 Sweets (eaten ${state.candyCount || 0} times)`, `🍬 Gula-gula (dimakan ${state.candyCount || 0} kali)`),
+        tr('甜甜的开心，但<b>健康 -14%</b>，吃多会蛀牙看医生！', 'Sweet and fun, but <b>health -14%</b>. Too many means the dentist!', 'Manis dan seronok, tetapi <b>kesihatan -14%</b>. Terlalu banyak, kena jumpa doktor gigi!'),
+        `<button class="act-btn amber" id="bCandy" ${busy ? 'disabled' : ''}>RM 80</button>`)}
+      ${card('', tr('🧸 买玩具游戏', '🧸 Toys and games', '🧸 Mainan'),
+        tr('光玩不干活，<b>杂草暴增 +28%</b>，小树健康 -8%！', 'All play and no work: <b>weeds +28%</b>, palm health -8%!', 'Asyik main tanpa kerja: <b>rumpai +28%</b>, kesihatan pokok -8%!'),
+        `<button class="act-btn amber" id="bToy" ${busy ? 'disabled' : ''}>RM 220</button>`)}
       <div class="act-card" style="border-color:#fca5a5;background:#fef2f2;">
         <div>
-          <div class="act-title">🏎️ 买豪华名车 ${state.hasLuxuryCar ? '（每月 -RM 280）' : ''}</div>
-          <div class="act-desc">超贵又<b>不产果</b>，买了后每月还要白交 RM 280 养车费！</div>
+          <div class="act-title">${tr('🏎️ 买豪华名车', '🏎️ Luxury car', '🏎️ Kereta mewah')} ${state.hasLuxuryCar ? tr('（每月 -RM 280）', '(-RM 280/month)', '(-RM 280/bulan)') : ''}</div>
+          <div class="act-desc">${tr('超贵又<b>不产果</b>，买了后每月还要白交 RM 280 养车费！', 'Very expensive and <b>grows no fruit</b> — plus RM 280 every month to run it!', 'Sangat mahal dan <b>tidak hasilkan buah</b> — tambah RM 280 setiap bulan!')}</div>
         </div>
-        <button class="act-btn ${state.hasLuxuryCar ? 'done' : ''}" style="${state.hasLuxuryCar ? '' : 'background:#dc2626;box-shadow:0 2.5px 0 #991b1b;'}" id="bLuxCar" ${state.hasLuxuryCar || busy ? 'disabled' : ''}>${state.hasLuxuryCar ? '已拥有' : 'RM 3,800'}</button>
+        <button class="act-btn ${state.hasLuxuryCar ? 'done' : ''}" style="${state.hasLuxuryCar ? '' : 'background:#dc2626;box-shadow:0 2.5px 0 #991b1b;'}" id="bLuxCar" ${state.hasLuxuryCar || busy ? 'disabled' : ''}>${state.hasLuxuryCar ? tr('已拥有', 'Owned', 'Dimiliki') : 'RM 3,800'}</button>
       </div>
 
-      <div style="font-size:11px;font-weight:900;color:#15803d;margin-top:4px;">🙏 饮水思源 & 贵人信息差（目前名声 ${state.reputation || 20}）</div>
+      ${head('#15803d', tr(`🙏 饮水思源 & 贵人信息差（目前名声 ${rep}）`, `🙏 Gratitude & good friends (reputation ${rep})`, `🙏 Bersyukur & kawan baik (nama baik ${rep})`))}
       <div style="background:linear-gradient(135deg,#f0fdf4,#fefce8);border:1.5px solid #86efac;border-radius:11px;padding:7px 9px;font-size:10.5px;line-height:1.45;">
         <div style="height:6px;background:#dcfce7;border-radius:99px;overflow:hidden;margin-bottom:5px;">
-          <div style="height:100%;width:${Math.min(100, Math.round(((state.reputation || 20) / 90) * 100))}%;background:linear-gradient(90deg,#22c55e,#eab308);transition:width 0.3s;"></div>
+          <div style="height:100%;width:${Math.min(100, Math.round((rep / 90) * 100))}%;background:linear-gradient(90deg,#22c55e,#eab308);transition:width 0.3s;"></div>
         </div>
         <div style="display:flex;flex-direction:column;gap:2px;">
-          <span style="color:${getInsiderTier() >= 1 ? '#15803d' : '#64748b'};font-weight:${getInsiderTier() >= 1 ? '800' : '600'};">${getInsiderTier() >= 1 ? '✅' : '🔒'} 45分 · 熟客内部价：农资/工具 <b>85 折</b></span>
-          <span style="color:${getInsiderTier() >= 2 ? '#15803d' : '#64748b'};font-weight:${getInsiderTier() >= 2 ? '800' : '600'};">${getInsiderTier() >= 2 ? '✅' : '🔒'} 60分 · 贵人信息差：<b>B段省 RM 500 · C段水源芭省 RM 2,300</b></span>
-          <span style="color:${getInsiderTier() >= 3 ? '#b45309' : '#64748b'};font-weight:${getInsiderTier() >= 3 ? '800' : '600'};">${getInsiderTier() >= 3 ? '✅' : '🔒'} 90分 · 德高望重：四眼仔 <b>VIP +10%</b> + 每月内幕提醒</span>
+          ${tierRow(1, 45, tr('熟客内部价：农资/工具 <b>85 折</b>', 'Regular-customer price: <b>15% off</b> supplies and tools', 'Harga pelanggan tetap: <b>diskaun 15%</b> bekalan dan alatan'))}
+          ${tierRow(2, 60, tr('贵人信息差：<b>B段省 RM 500 · C段水源芭省 RM 2,300</b>', 'Friends\' tips: <b>Plot B saves RM 500 · Plot C with water saves RM 2,300</b>', 'Tip kawan: <b>Lot B jimat RM 500 · Lot C berair jimat RM 2,300</b>'))}
+          ${tierRow(3, 90, tr('德高望重：四眼仔 <b>VIP +10%</b> + 每月内幕提醒', 'Highly respected: Four-Eyes Palm <b>VIP +10%</b> + monthly tips', 'Sangat dihormati: Sawit Empat Mata <b>VIP +10%</b> + tip bulanan'), true)}
         </div>
       </div>
-      <div class="act-card focus">
-        <div>
-          <div class="act-title">🙏 孝顺父母、探望公公婆婆（${state.filialCount || 0} 次）</div>
-          <div class="act-desc">买补品、包红包感恩长辈！名声 <b>+25</b>，攒好人脉拿信息差！</div>
-        </div>
-        <button class="act-btn" id="bFilial" ${busy ? 'disabled' : ''}>RM 300</button>
-      </div>
-      <div class="act-card focus">
-        <div>
-          <div class="act-title">🤲 兄弟姐妹齐心互助（${state.harmonyCount || 0}/3）</div>
-          <div class="act-desc">家和万事兴！有福同享，果量永久 <b>+${(state.harmonyCount || 0) * 6}%</b>，名声 +15</div>
-        </div>
-        <button class="act-btn ${(state.harmonyCount || 0) >= 3 ? 'done' : ''}" id="bHarmony" ${(state.harmonyCount || 0) >= 3 || busy ? 'disabled' : ''}>${(state.harmonyCount || 0) >= 3 ? '超同心' : 'RM 150'}</button>
-      </div>
-      <div class="act-card">
-        <div>
-          <div class="act-title">☕ 请工人喝茶 / 发奖金（${state.workerTreat || 0}/3）</div>
-          <div class="act-desc">照顾身边人！果量永久 <b>+${(state.workerTreat || 0) * 8}%</b>，名声 +12</div>
-        </div>
-        <button class="act-btn ${(state.workerTreat || 0) >= 3 ? 'done' : ''}" id="bTreat" ${(state.workerTreat || 0) >= 3 || busy ? 'disabled' : ''}>${(state.workerTreat || 0) >= 3 ? '超团结' : 'RM 260'}</button>
-      </div>
-      <div class="act-card">
-        <div>
-          <div class="act-title">🛣️ 帮村里修好路</div>
-          <div class="act-desc">回馈乡里！口碑名声 <b>+25</b>，全村人都敬重你！</div>
-        </div>
-        <button class="act-btn" id="bRoad" ${busy ? 'disabled' : ''}>RM 500</button>
-      </div>
+      ${card('focus', tr(`🙏 孝顺父母、探望公公婆婆（${state.filialCount || 0} 次）`, `🙏 Care for parents and grandparents (${state.filialCount || 0} times)`, `🙏 Jaga ibu bapa dan datuk nenek (${state.filialCount || 0} kali)`),
+        tr('买补品、包红包感恩长辈！名声 <b>+25</b>，攒好人脉拿信息差！', 'Bring gifts to thank the elders! Reputation <b>+25</b>, and you make good friends!', 'Bawa hadiah untuk berterima kasih kepada orang tua! Nama baik <b>+25</b>, dan dapat kawan baik!'),
+        `<button class="act-btn" id="bFilial" ${busy ? 'disabled' : ''}>RM 300</button>`)}
+      ${card('focus', tr(`🤲 兄弟姐妹齐心互助（${state.harmonyCount || 0}/3）`, `🤲 Brothers and sisters help each other (${state.harmonyCount || 0}/3)`, `🤲 Adik-beradik saling membantu (${state.harmonyCount || 0}/3)`),
+        tr(`家和万事兴！有福同享，果量永久 <b>+${(state.harmonyCount || 0) * 6}%</b>，名声 +15`, `A happy family does well! Yield <b>+${(state.harmonyCount || 0) * 6}%</b> for good, reputation +15`, `Keluarga bahagia berjaya! Hasil <b>+${(state.harmonyCount || 0) * 6}%</b> selamanya, nama baik +15`),
+        `<button class="act-btn ${(state.harmonyCount || 0) >= 3 ? 'done' : ''}" id="bHarmony" ${(state.harmonyCount || 0) >= 3 || busy ? 'disabled' : ''}>${(state.harmonyCount || 0) >= 3 ? tr('超同心', 'United!', 'Bersatu!') : 'RM 150'}</button>`)}
+      ${card('', tr(`☕ 请工人喝茶 / 发奖金（${state.workerTreat || 0}/3）`, `☕ Tea and bonus for workers (${state.workerTreat || 0}/3)`, `☕ Teh dan bonus untuk pekerja (${state.workerTreat || 0}/3)`),
+        tr(`照顾身边人！果量永久 <b>+${(state.workerTreat || 0) * 8}%</b>，名声 +12`, `Look after the people around you! Yield <b>+${(state.workerTreat || 0) * 8}%</b> for good, reputation +12`, `Jaga orang di sekeliling! Hasil <b>+${(state.workerTreat || 0) * 8}%</b> selamanya, nama baik +12`),
+        `<button class="act-btn ${(state.workerTreat || 0) >= 3 ? 'done' : ''}" id="bTreat" ${(state.workerTreat || 0) >= 3 || busy ? 'disabled' : ''}>${(state.workerTreat || 0) >= 3 ? tr('超团结', 'Great team!', 'Pasukan hebat!') : 'RM 260'}</button>`)}
+      ${card('', tr('🛣️ 帮村里修好路', '🛣️ Fix the village road', '🛣️ Baiki jalan kampung'),
+        tr('回馈乡里！口碑名声 <b>+25</b>，全村人都敬重你！', 'Give back to the village! Reputation <b>+25</b>, and everyone respects you!', 'Balas jasa kampung! Nama baik <b>+25</b>, dan semua orang hormat kamu!'),
+        `<button class="act-btn" id="bRoad" ${busy ? 'disabled' : ''}>RM 500</button>`)}
 
-      <div class="act-card">
-        <div>
-          <div class="act-title">🎬 真实油棕园砍果实拍</div>
-          <div class="act-desc">随时重看爸爸拍的真实油棕园丰收画面！</div>
-        </div>
-        <button class="act-btn" id="bWatchRealVid" style="background:#0ea5e9;box-shadow:0 3px 0 #0369a1;">观看</button>
-      </div>
+      ${card('', tr('🎬 真实油棕园砍果实拍', '🎬 Real harvest video', '🎬 Video tuaian sebenar'),
+        tr('随时重看爸爸拍的真实油棕园丰收画面！', 'Watch the real oil palm harvest again any time!', 'Tonton semula tuaian sawit sebenar bila-bila masa!'),
+        `<button class="act-btn" id="bWatchRealVid" style="background:#0ea5e9;box-shadow:0 3px 0 #0369a1;">${tr('观看', 'Watch', 'Tonton')}</button>`)}
 
-      <div style="font-size:11px;font-weight:900;color:#be185d;margin-top:4px;">🏡 幸福家庭</div>
-      <div class="act-card ${!state.married ? 'pink' : ''}">
-        <div>
-          <div class="act-title">💍 娶老婆成家 ${state.married ? '（已幸福成家 ❤️）' : ''}</div>
-          <div class="act-desc">小屋旁迎来贤内助，以后农资工具全部省 10%！</div>
-        </div>
-        <button class="act-btn ${state.married ? 'done' : 'pink'}" id="bMarry" ${state.married || busy ? 'disabled' : ''}>${state.married ? '已娶妻' : 'RM 2,200'}</button>
-      </div>
-      <div class="act-card">
-        <div>
-          <div class="act-title">👶 生可爱小孩（${state.kids}/4 个娃）</div>
-          <div class="act-desc">${state.married ? '草地上多一个小朋友，一起体验油棕园生活！' : '先娶老婆，就可以生可爱宝宝啦！'}</div>
-        </div>
-        <button class="act-btn ${state.kids >= 4 ? 'done' : ''}" id="bKid" ${!state.married || state.kids >= 4 || busy ? 'disabled' : ''}>${state.kids >= 4 ? '儿女满堂' : 'RM 1,600'}</button>
-      </div>
+      ${head('#be185d', tr('🏡 幸福家庭', '🏡 Happy family', '🏡 Keluarga bahagia'))}
+      ${card(!state.married ? 'pink' : '', tr('💍 结婚成家', '💍 Get married', '💍 Berkahwin') + (state.married ? tr('（已幸福成家 ❤️）', ' (married ❤️)', ' (sudah berkahwin ❤️)') : ''),
+        tr('两个人一起打拼，以后农资工具全部省 10%！', 'Two people working together — 10% off supplies and tools!', 'Dua orang bekerjasama — diskaun 10% bekalan dan alatan!'),
+        `<button class="act-btn ${state.married ? 'done' : 'pink'}" id="bMarry" ${state.married || busy ? 'disabled' : ''}>${state.married ? tr('已成家', 'Married', 'Berkahwin') : 'RM 2,200'}</button>`)}
+      ${card('', tr(`👶 生可爱小孩（${state.kids}/4 个娃）`, `👶 Have a baby (${state.kids}/4)`, `👶 Dapat anak (${state.kids}/4)`),
+        state.married ? tr('草地上多一个小朋友，一起体验油棕园生活！', 'A new little one on the grass to share farm life!', 'Si kecil baharu di atas rumput untuk berkongsi hidup di ladang!') : tr('先成家，就可以生可爱宝宝啦！', 'Get married first, then you can have a baby!', 'Berkahwin dahulu, kemudian boleh dapat anak!'),
+        `<button class="act-btn ${state.kids >= 4 ? 'done' : ''}" id="bKid" ${!state.married || state.kids >= 4 || busy ? 'disabled' : ''}>${state.kids >= 4 ? tr('儿女满堂', 'Full house', 'Rumah penuh') : 'RM 1,600'}</button>`)}
     </div>`;
 
     el.querySelector('#bStudy')?.addEventListener('click', doStudy);
@@ -3879,29 +4104,30 @@
 
   function renderBadgesTab(el) {
     const chHtml = `
-      <div style="font-size:11px;font-weight:900;color:#b45309;margin-bottom:5px;">🎯 成长小目标（游戏内奖励 RM 100）</div>
+      <div style="font-size:11px;font-weight:900;color:#b45309;margin-bottom:5px;">${tr('🎯 成长小目标（游戏内奖励 RM 100）', '🎯 Small goals (in-game reward RM 100)', '🎯 Matlamat kecil (ganjaran RM 100 dalam permainan)')}</div>
       <div class="act-list" style="margin-bottom:10px;">
         <div class="act-card ${state.doneCh1 ? 'focus' : 'amber'}">
           <div>
-            <div class="act-title">⏰ 第 12 个月前存够 RM 2,000</div>
-            <div class="act-desc">目前：第 ${state.month} 月 · RM ${state.cash.toLocaleString()}</div>
+            <div class="act-title">${tr('⏰ 第 12 个月前存够 RM 2,000', '⏰ Save RM 2,000 by month 12', '⏰ Simpan RM 2,000 sebelum bulan 12')}</div>
+            <div class="act-desc">${tr(`目前：第 ${state.month} 月 · RM ${state.cash.toLocaleString()}`, `Now: month ${state.month} · RM ${state.cash.toLocaleString()}`, `Sekarang: bulan ${state.month} · RM ${state.cash.toLocaleString()}`)}</div>
           </div>
-          <span class="act-btn ${state.doneCh1 ? 'done' : 'amber'}" style="cursor:default;">${state.doneCh1 ? '✅ +RM100' : '奖 RM100'}</span>
+          <span class="act-btn ${state.doneCh1 ? 'done' : 'amber'}" style="cursor:default;">${state.doneCh1 ? '✅ +RM100' : tr('奖 RM100', 'Win RM100', 'Hadiah RM100')}</span>
         </div>
         <div class="act-card ${state.doneCh2 ? 'focus' : 'amber'}">
           <div>
-            <div class="act-title">👓 在四眼仔油棕站卖果 2 次</div>
-            <div class="act-desc">进度：${state.siyanSales || 0} / 2 次</div>
+            <div class="act-title">${tr('👓 在四眼仔油棕站卖果 2 次', '👓 Sell at Four-Eyes Palm twice', '👓 Jual di Sawit Empat Mata dua kali')}</div>
+            <div class="act-desc">${tr('进度：', 'Progress: ', 'Kemajuan: ')}${state.siyanSales || 0} / 2</div>
           </div>
-          <span class="act-btn ${state.doneCh2 ? 'done' : 'amber'}" style="cursor:default;">${state.doneCh2 ? '✅ +RM100' : '奖 RM100'}</span>
+          <span class="act-btn ${state.doneCh2 ? 'done' : 'amber'}" style="cursor:default;">${state.doneCh2 ? '✅ +RM100' : tr('奖 RM100', 'Win RM100', 'Hadiah RM100')}</span>
         </div>
       </div>
-      <div style="font-size:11px;font-weight:900;color:var(--green-dark);margin-bottom:5px;">⭐ 成就徽章（${state.badges.length}/${BADGES.length}）</div>
+      <div style="font-size:11px;font-weight:900;color:var(--green-dark);margin-bottom:5px;">${tr('⭐ 成就徽章', '⭐ Badges', '⭐ Lencana')}（${state.badges.length}/${BADGES.length}）</div>
     `;
-    el.innerHTML = chHtml + `<div class="badges-grid">${BADGES.map(b => {
+    el.innerHTML = storyBookHtml() + chHtml + `<div class="badges-grid">${BADGES.map(b => {
       const got = state.badges.includes(b.id);
-      return `<div class="badge ${got ? 'got' : ''}"><span>${b.icon}</span><div>${b.name}</div><div class="badge-tip">${got ? b.lesson : '完成任务解锁'}</div></div>`;
+      return `<div class="badge ${got ? 'got' : ''}"><span>${b.icon}</span><div>${T3(b.name)}</div><div class="badge-tip">${got ? T3(b.lesson) : tr('完成任务解锁', 'Finish tasks to unlock', 'Siapkan tugasan untuk buka')}</div></div>`;
     }).join('')}</div>`;
+    el.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => { if (!busy) openIdiomStory(+b.dataset.book, false); }));
   }
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -3931,10 +4157,10 @@
   document.getElementById('btnReset').addEventListener('click', () => {
     if (busy) return;
     showModal({
-      icon: '🔄', title: '重新开始开荒吗？', body: '回到第 1 个月的青芭重新玩一次！',
+      icon: '🔄', title: tr('重新开始开荒吗？', 'Start over?', 'Mula semula?'), body: tr('回到第 1 个月的青芭重新玩一次！', 'Go back to month 1 and play again!', 'Kembali ke bulan 1 dan main semula!'),
       choices: [
-        { label: '确定重新开始', btnClass: 'btn-3d', onClick: () => { resetGameKeepPlayer(); saveState(); renderUI(); promptNameSelect(); } },
-        { label: '取消', btnClass: 'btn-3d blue', onClick: null }
+        { label: tr('确定重新开始', 'Yes, start over', 'Ya, mula semula'), btnClass: 'btn-3d', onClick: () => { resetGameKeepPlayer(); saveState(); renderUI(); promptNameSelect(); } },
+        { label: tr('取消', 'Cancel', 'Batal'), btnClass: 'btn-3d blue', onClick: null }
       ]
     });
   });
@@ -3954,9 +4180,9 @@
     ta.select();
     try {
       document.execCommand('copy');
-      toast('📤 已复制游戏链接！快发给朋友一起玩吧！', 'good');
+      toast(tr('📤 已复制游戏链接！快发给朋友一起玩吧！', '📤 Link copied! Send it to your friends!', '📤 Pautan disalin! Hantar kepada kawan!'), 'good');
     } catch {
-      toast('请手动复制浏览器地址栏链接分享哦！', 'warn');
+      toast(tr('请手动复制浏览器地址栏链接分享哦！', 'Please copy the link from the address bar.', 'Sila salin pautan dari bar alamat.'), 'warn');
     }
     document.body.removeChild(ta);
   }
@@ -3969,15 +4195,15 @@
   function shareUrlNow(url) {
     if (navigator.share && /^https?:/i.test(url)) {
       navigator.share({
-        title: '小小油棕园主',
-        text: '一起来玩《小小油棕园主》，学投资理财、懂感恩孝顺、挑战百万富翁！还可以自定义孩子名字哦！',
+        title: S('tsTitle'),
+        text: tr('一起来玩《小小油棕园主》，学投资理财、懂感恩孝顺、挑战百万富翁！还可以自定义孩子名字哦！', 'Play "Little Palm Planter" — learn about money, gratitude and kindness, and aim for a million!', 'Main "Pekebun Sawit Cilik" — belajar tentang wang, bersyukur dan berbuat baik, dan cuba jadi jutawan!'),
         url
       }).catch(() => {});
       return;
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(
-        () => toast('📤 已复制游戏链接！发给朋友打开后也能自定义名字独立玩！', 'good'),
+        () => toast(tr('📤 已复制游戏链接！发给朋友打开后也能自定义名字独立玩！', '📤 Link copied! Friends can open it and play on their own!', '📤 Pautan disalin! Kawan boleh buka dan main sendiri!'), 'good'),
         () => fallbackCopy(url)
       );
     } else {
@@ -3988,8 +4214,8 @@
   function openNameSettingsModal(returnToLogin = true) {
     const list = getPlayerList();
     document.getElementById('mIcon').textContent = '⚙️';
-    document.getElementById('mTitle').textContent = '自定义玩家名字';
-    document.getElementById('mBody').innerHTML = '可以改成你自己孩子或家人的名字！改名后原本的进度会安全保留，不会丢失。';
+    document.getElementById('mTitle').textContent = tr('自定义玩家名字', 'Edit player names', 'Tukar nama pemain');
+    document.getElementById('mBody').innerHTML = tr('可以改成你自己孩子或家人的名字！改名后原本的进度会安全保留，不会丢失。', 'Use your children\'s or family\'s names. Progress stays safe after renaming.', 'Guna nama anak atau keluarga. Kemajuan kekal selamat selepas tukar nama.');
     document.getElementById('mTip').style.display = 'none';
     const cWrap = document.getElementById('mChoices');
     cWrap.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px;text-align:left;">${list.map(x => `
@@ -3999,9 +4225,9 @@
           style="width:100%;min-width:0;border:none;background:transparent;font-weight:800;font-size:12px;color:#1b4332;outline:none;">
       </label>`).join('')}</div>
       <div style="display:flex;gap:8px;">
-        <button class="btn-3d" id="btnSaveNames" style="flex:1.4;">💾 保存名字</button>
-        <button class="btn-3d blue" id="btnResetNames" style="flex:1;">↩️ 恢复默认</button>
-        <button class="btn-3d" id="btnCancelNames" style="flex:0.8;background:#6b7280;box-shadow:0 3px 0 #374151;">取消</button>
+        <button class="btn-3d" id="btnSaveNames" style="flex:1.4;">${tr('💾 保存名字', '💾 Save names', '💾 Simpan nama')}</button>
+        <button class="btn-3d blue" id="btnResetNames" style="flex:1;">${tr('↩️ 恢复默认', '↩️ Default', '↩️ Asal')}</button>
+        <button class="btn-3d" id="btnCancelNames" style="flex:0.8;background:#6b7280;box-shadow:0 3px 0 #374151;">${tr('取消', 'Cancel', 'Batal')}</button>
       </div>`;
 
     document.getElementById('btnSaveNames').addEventListener('click', () => {
@@ -4017,7 +4243,7 @@
         state.playerName = curSlot.n;
         saveState(false);
       }
-      toast('✅ 玩家名字已保存！存档进度完整保留！', 'good');
+      toast(tr('✅ 玩家名字已保存！存档进度完整保留！', '✅ Names saved! All progress is kept.', '✅ Nama disimpan! Semua kemajuan kekal.'), 'good');
       renderUI();
       if (returnToLogin) promptNameSelect();
       else document.getElementById('modalBg').classList.remove('open');
@@ -4030,7 +4256,7 @@
         state.playerName = curSlot.n;
         saveState(false);
       }
-      toast('已恢复默认名字！', 'good');
+      toast(tr('已恢复默认名字！', 'Default names restored!', 'Nama asal dipulihkan!'), 'good');
       renderUI();
       openNameSettingsModal(returnToLogin);
     });
@@ -4099,33 +4325,33 @@
 
   function openImportCodeModal(returnToLogin = false) {
     document.getElementById('mIcon').textContent = '📥';
-    document.getElementById('mTitle').textContent = '导入孩子进度码';
+    document.getElementById('mTitle').textContent = tr('导入孩子进度码', 'Import a progress code', 'Import kod kemajuan');
     document.getElementById('mBody').innerHTML = `
       <div style="font-size:11.5px;color:#334155;margin-bottom:6px;text-align:left;">
-        把孩子从 WhatsApp 发来的进度码（以 <b>OPG:</b> 开头）粘贴在下方：
+        ${tr('把孩子从 WhatsApp 发来的进度码（以 <b>OPG:</b> 开头）粘贴在下方：', 'Paste the progress code your child sent on WhatsApp (starts with <b>OPG:</b>):', 'Tampal kod kemajuan yang anak hantar di WhatsApp (bermula dengan <b>OPG:</b>):')}
       </div>
-      <textarea id="impCodeArea" rows="3" placeholder="在这里粘贴 OPG:... 进度码"
+      <textarea id="impCodeArea" rows="3" placeholder="${tr('在这里粘贴 OPG:... 进度码', 'Paste OPG:... here', 'Tampal OPG:... di sini')}"
         style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px;font-size:11.5px;font-family:monospace;"></textarea>
     `;
     document.getElementById('mTip').style.display = 'none';
     const cWrap = document.getElementById('mChoices');
     cWrap.innerHTML = `<div style="display:flex;gap:8px;">
-      <button class="btn-3d" id="btnDoImpCode" style="flex:1.3;">✅ 确认导入</button>
-      <button class="btn-3d blue" id="btnBackDadDash" style="flex:1;">↩️ 返回后台</button>
+      <button class="btn-3d" id="btnDoImpCode" style="flex:1.3;">${tr('✅ 确认导入', '✅ Import', '✅ Import')}</button>
+      <button class="btn-3d blue" id="btnBackDadDash" style="flex:1;">${tr('↩️ 返回后台', '↩️ Back', '↩️ Kembali')}</button>
     </div>`;
     document.getElementById('btnDoImpCode').addEventListener('click', () => {
       const clean = (document.getElementById('impCodeArea').value || '').trim();
-      if (!clean.startsWith('OPG:')) { toast('格式不对哦，请粘贴完整以 OPG: 开头的进度码！', 'bad'); return; }
+      if (!clean.startsWith('OPG:')) { toast(tr('格式不对哦，请粘贴完整以 OPG: 开头的进度码！', 'Wrong format — paste the full code starting with OPG:', 'Format salah — tampal kod penuh bermula dengan OPG:'), 'bad'); return; }
       try {
         const obj = JSON.parse(decodeURIComponent(escape(atob(clean.slice(4)))));
         if (!obj || !obj.slotId) throw new Error('bad');
         const next = loadDadImports();
         next[obj.slotId] = obj;
         localStorage.setItem(DAD_IMPORTS_KEY, JSON.stringify(next));
-        toast(`✅ 已导入「${obj.n || obj.slotId}」进度（RM ${Math.round(obj.cash || 0).toLocaleString()}）！`, 'good');
+        toast(tr(`✅ 已导入「${obj.n || obj.slotId}」进度（RM ${Math.round(obj.cash || 0).toLocaleString()}）！`, `✅ Imported ${obj.n || obj.slotId} (RM ${Math.round(obj.cash || 0).toLocaleString()})!`, `✅ Diimport ${obj.n || obj.slotId} (RM ${Math.round(obj.cash || 0).toLocaleString()})!`), 'good');
         openDadDashboardModal(returnToLogin);
       } catch {
-        toast('进度码无法解析，请确认没有漏复制字符！', 'bad');
+        toast(tr('进度码无法解析，请确认没有漏复制字符！', 'Could not read the code — check nothing is missing.', 'Kod tidak dapat dibaca — semak tiada yang tertinggal.'), 'bad');
       }
     });
     document.getElementById('btnBackDadDash').addEventListener('click', () => openDadDashboardModal(returnToLogin));
@@ -4155,12 +4381,12 @@
             harmonyCount: imp.hm || 0,
             hasLuxuryCar: !!imp.car
           };
-          srcTag = '📥导入';
+          srcTag = tr('📥导入', '📥imported', '📥diimport');
         } else {
-          d = local; srcTag = '本机';
+          d = local; srcTag = tr('本机', 'this phone', 'telefon ini');
         }
       } else if (local) {
-        d = local; srcTag = '本机';
+        d = local; srcTag = tr('本机', 'this phone', 'telefon ini');
       } else if (imp) {
         d = {
           playerName: imp.n || x.n,
@@ -4175,7 +4401,7 @@
           harmonyCount: imp.hm || 0,
           hasLuxuryCar: !!imp.car
         };
-        srcTag = '📥导入';
+        srcTag = tr('📥导入', '📥imported', '📥diimport');
       }
       if (!d) return null;
       const pct = Math.min(100, (d.cash / 1000000) * 100);
@@ -4196,55 +4422,55 @@
     let bannerHtml = '';
     if (winner) {
       bannerHtml = `<div style="background:linear-gradient(135deg,#fef08a,#fde68a);border:2px solid #eab308;border-radius:11px;padding:7px 9px;margin-bottom:8px;font-size:11.5px;color:#78350f;text-align:center;">
-        🏆 <b>${escapeHtml(winner.n)}</b> 已经率先成为百万富翁啦！
+        🏆 <b>${escapeHtml(winner.n)}</b> ${tr('已经率先成为百万富翁啦！', 'is the first millionaire!', 'jutawan yang pertama!')}
       </div>`;
     } else if (topPick) {
-      const mTxt = Number.isFinite(topPick.estM) ? `预计约 <b>${topPick.estM} 个月</b>` : '正在起步';
+      const mTxt = Number.isFinite(topPick.estM) ? tr(`预计约 <b>${topPick.estM} 个月</b>`, `about <b>${topPick.estM} months</b>`, `kira-kira <b>${topPick.estM} bulan</b>`) : tr('正在起步', 'just starting', 'baru bermula');
       bannerHtml = `<div style="background:linear-gradient(135deg,#ecfdf5,#fefce8);border:2px solid #22c55e;border-radius:11px;padding:7px 9px;margin-bottom:8px;font-size:11.5px;color:#14532d;text-align:center;">
-        🚀 最可能第一个冲上 100 万：<b>${topPick.ico} ${escapeHtml(topPick.n)}</b>（${mTxt} · 月均预估 +RM ${topPick.estInc.toLocaleString()}）
+        🚀 ${tr('最可能第一个冲上 100 万：', 'Most likely first to a million: ', 'Paling mungkin capai sejuta dahulu: ')}<b>${topPick.ico} ${escapeHtml(topPick.n)}</b>（${mTxt} · ${tr('月均预估', 'est. per month', 'anggaran sebulan')} +RM ${topPick.estInc.toLocaleString()}）
       </div>`;
     }
 
     const listHtml = rows.length === 0
-      ? `<div style="padding:14px;color:#64748b;font-size:12px;">目前还没有任何玩家进度哦！先让孩子们登录开玩，或导入孩子发来的进度码。</div>`
+      ? `<div style="padding:14px;color:#64748b;font-size:12px;">${tr('目前还没有任何玩家进度哦！先让孩子们登录开玩，或导入孩子发来的进度码。', 'No progress yet. Let the children start playing, or import a progress code.', 'Belum ada kemajuan. Biar anak-anak mula bermain, atau import kod kemajuan.')}</div>`
       : rows.map((r, idx) => {
           const isTop = !winner && topPick && r.id === topPick.id;
-          const mLabel = r.d.cash >= 1000000 ? '🎉 已通关' : (Number.isFinite(r.estM) ? `约 ${r.estM} 月冲刺` : '起步中');
+          const mLabel = r.d.cash >= 1000000 ? tr('🎉 已通关', '🎉 Finished', '🎉 Tamat') : (Number.isFinite(r.estM) ? tr(`约 ${r.estM} 月冲刺`, `~${r.estM} months to go`, `~${r.estM} bulan lagi`) : tr('起步中', 'Starting', 'Bermula'));
           return `<div style="background:${isTop ? '#fefce8' : '#f8fbf5'};border:1.5px solid ${isTop ? '#facc15' : '#dce5d7'};border-radius:10px;padding:6px 8px;margin-bottom:6px;text-align:left;font-size:11px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span><b>${idx + 1}. ${r.ico} ${escapeHtml(r.n)}</b> <span style="color:#64748b;font-size:10px;">(第${r.d.month}月 · ${r.srcTag})</span></span>
+              <span><b>${idx + 1}. ${r.ico} ${escapeHtml(r.n)}</b> <span style="color:#64748b;font-size:10px;">(${tr(`第${r.d.month}月`, `Month ${r.d.month}`, `Bulan ${r.d.month}`)} · ${r.srcTag})</span></span>
               <span style="font-weight:900;color:#b45309;font-size:12px;">RM ${Math.round(r.d.cash).toLocaleString()}</span>
             </div>
             <div style="height:5px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:4px 0;">
               <div style="height:100%;width:${Math.max(2, r.pct)}%;background:linear-gradient(90deg,#16a34a,#f59e0b);"></div>
             </div>
             <div style="display:flex;justify-content:space-between;font-size:10px;color:#475569;">
-              <span>🤝名声${r.d.reputation ?? 20} · 🤖AI${r.d.aiLevel || 0} · 📚学${r.d.studyLevel || 0} · 🗺️${r.plotCnt}园</span>
+              <span>🤝${r.d.reputation ?? 20} · 🤖AI${r.d.aiLevel || 0} · 📚${r.d.studyLevel || 0} · 🗺️${r.plotCnt}</span>
               <span style="font-weight:800;color:${isTop ? '#15803d' : '#64748b'};">${mLabel}</span>
             </div>
           </div>`;
         }).join('');
 
     document.getElementById('mIcon').textContent = '📊';
-    document.getElementById('mTitle').textContent = '爸爸后台：全员进度 & 百万预测';
+    document.getElementById('mTitle').textContent = tr('爸爸后台：全员进度 & 百万预测', 'Parents\' page: everyone\'s progress', 'Halaman ibu bapa: kemajuan semua');
     document.getElementById('mBody').innerHTML = `${bannerHtml}<div style="max-height:38vh;overflow-y:auto;padding-right:2px;">${listHtml}</div>
       <div style="margin-top:7px;font-size:10px;color:#64748b;background:#f1f5f9;border-radius:8px;padding:5px 7px;text-align:left;">
-        💡 <b>跨手机同步</b>：孩子点下方「复制进度码」发到 WhatsApp，爸爸点「导入进度码」粘贴即可汇总不同手机上的最新进度！
+        💡 ${tr('<b>跨手机同步</b>：孩子点下方「复制进度码」发到 WhatsApp，爸爸点「导入进度码」粘贴即可汇总不同手机上的最新进度！', '<b>Other phones</b>: the child taps "Copy code" and sends it on WhatsApp; the parent taps "Import code" and pastes it.', '<b>Telefon lain</b>: anak tekan "Salin kod" dan hantar di WhatsApp; ibu bapa tekan "Import kod" dan tampal.')}
       </div>`;
     document.getElementById('mTip').style.display = 'none';
     const cWrap = document.getElementById('mChoices');
     cWrap.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;">
-      <button class="btn-3d blue" id="btnCopyProg" style="flex:1;padding:7px 8px;font-size:11.5px;">📤 复制当前进度码</button>
-      <button class="btn-3d" id="btnImportProg" style="flex:1;padding:7px 8px;font-size:11.5px;background:#0d9488;box-shadow:0 3px 0 #0f766e;">📥 导入孩子进度码</button>
-      <button class="btn-3d" id="btnCloseDadDash" style="flex:0.7;padding:7px 8px;font-size:11.5px;background:#6b7280;box-shadow:0 3px 0 #374151;">关闭</button>
+      <button class="btn-3d blue" id="btnCopyProg" style="flex:1;padding:7px 8px;font-size:11.5px;">${tr('📤 复制当前进度码', '📤 Copy code', '📤 Salin kod')}</button>
+      <button class="btn-3d" id="btnImportProg" style="flex:1;padding:7px 8px;font-size:11.5px;background:#0d9488;box-shadow:0 3px 0 #0f766e;">${tr('📥 导入孩子进度码', '📥 Import code', '📥 Import kod')}</button>
+      <button class="btn-3d" id="btnCloseDadDash" style="flex:0.7;padding:7px 8px;font-size:11.5px;background:#6b7280;box-shadow:0 3px 0 #374151;">${tr('关闭', 'Close', 'Tutup')}</button>
     </div>`;
 
     document.getElementById('btnCopyProg').addEventListener('click', () => {
-      if (!state.playerName) { toast('请先登录一个账号再复制进度码哦！', 'warn'); return; }
+      if (!state.playerName) { toast(tr('请先登录一个账号再复制进度码哦！', 'Start a player first, then copy the code.', 'Mulakan pemain dahulu, kemudian salin kod.'), 'warn'); return; }
       const code = encodeProgressCode(state);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(code).then(
-          () => toast(`📤 已复制「${state.playerName}」的进度码！发给爸爸就能导入！`, 'good'),
+          () => toast(tr(`📤 已复制「${state.playerName}」的进度码！发给爸爸就能导入！`, `📤 ${state.playerName}'s code copied! Send it to your parents.`, `📤 Kod ${state.playerName} disalin! Hantar kepada ibu bapa.`), 'good'),
           () => fallbackCopy(code)
         );
       } else {
@@ -4336,7 +4562,7 @@
   function startNewPlayer() {
     const slot = freeSlot();
     if (!slot) {
-      showModal({ icon: '😅', title: '位子满了', body: '这个家庭已经有 15 个人在玩了。请爸爸妈妈在 ⚙️ 爸爸后台 或 改名字 里整理一下。' });
+      showModal({ icon: '😅', title: tr('位子满了', 'No free spots', 'Tiada tempat kosong'), body: tr('这个家庭已经有 15 个人在玩了。请爸爸妈妈在 ⚙️ 爸爸后台 或 改名字 里整理一下。', '15 people already play in this family. Ask a parent to tidy up in ⚙️ settings.', '15 orang sudah bermain dalam keluarga ini. Minta ibu bapa kemas di ⚙️ tetapan.') });
       return;
     }
     const custom = loadCustomNames(); custom[slot.id] = '新园主';
