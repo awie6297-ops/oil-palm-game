@@ -756,7 +756,15 @@
     { id: 'p4', n: '宗泽', ico: '🌿' },
     { id: 'p5', n: '爸爸', ico: '👓' },
     { id: 'p6', n: '妈妈', ico: '💐' },
-    { id: 'p7', n: '其他', ico: '🌈' }
+    { id: 'p7', n: '其他', ico: '🌈' },
+    { id: 'p8', n: '玩家8', ico: '🍀' },
+    { id: 'p9', n: '玩家9', ico: '🐥' },
+    { id: 'p10', n: '玩家10', ico: '🦁' },
+    { id: 'p11', n: '玩家11', ico: '🐼' },
+    { id: 'p12', n: '玩家12', ico: '🌻' },
+    { id: 'p13', n: '玩家13', ico: '🐟' },
+    { id: 'p14', n: '玩家14', ico: '🍉' },
+    { id: 'p15', n: '玩家15', ico: '🚀' }
   ];
   function loadCustomNames() {
     try {
@@ -3871,7 +3879,7 @@
     const board = list.map(x => ({ ...x, d: getSlotData(x.id, x.n) })).filter(x => x.d).sort((a, b) => b.d.cash - a.d.cash);
     const bEl = document.getElementById('tsBoard');
     bEl.style.display = board.length > 1 ? 'block' : 'none';
-    bEl.innerHTML = `<div class="ts-board-h">🏆 家族荣誉榜</div>` + board.slice(0, 7).map((x, i) =>
+    bEl.innerHTML = `<div class="ts-board-h">🏆 家族荣誉榜</div>` + board.slice(0, 15).map((x, i) =>
       `<div class="ts-board-row"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${x.ico} ${escapeHtml(x.n)}</span><b>RM ${Number(x.d.cash || 0).toLocaleString()}</b></div>`).join('');
 
     document.getElementById('tsMenu').classList.remove('open');
@@ -3905,7 +3913,7 @@
   function startNewPlayer() {
     const slot = freeSlot();
     if (!slot) {
-      showModal({ icon: '😅', title: '位子满了', body: '这个家庭已经有 7 个人在玩了。请爸爸妈妈在 ⚙️ 爸爸后台 或 改名字 里整理一下。' });
+      showModal({ icon: '😅', title: '位子满了', body: '这个家庭已经有 15 个人在玩了。请爸爸妈妈在 ⚙️ 爸爸后台 或 改名字 里整理一下。' });
       return;
     }
     const custom = loadCustomNames(); custom[slot.id] = '新园主';
