@@ -2439,7 +2439,7 @@
       }
     }
   };
-  const QUIZ_CASH = 100;
+  const QUIZ_CASH = 10000; // 2026-12-20 四眼仔定：答对奖励 RM 10,000
   function idiomHead(c) {
     const d = IDIOMS[c];
     return `<div class="idiom-word">${d.word}</div><div class="idiom-py">${d.py}</div>`;
@@ -2453,7 +2453,7 @@
       title: tr(`第 ${c} 章成语故事`, `Chapter ${c} idiom story`, `Cerita peribahasa Bab ${c}`),
       body: `${idiomHead(c)}<div class="idiom-pic">${PIC[c]}</div><div class="idiom-story">${T3(d.story)}</div>`,
       choices: [
-        { label: state.idiomDone.includes(c) ? tr('✅ 再答一次题', '✅ Try the question again', '✅ Cuba soalan lagi') : tr(`✏️ 答题（答对 +RM ${QUIZ_CASH} ⭐）`, `✏️ Answer the question (+RM ${QUIZ_CASH} ⭐)`, `✏️ Jawab soalan (+RM ${QUIZ_CASH} ⭐)`), btnClass: 'btn-3d', onClick: () => openIdiomQuiz(c, fromChapter) },
+        { label: state.idiomDone.includes(c) ? tr('✅ 再答一次题', '✅ Try the question again', '✅ Cuba soalan lagi') : tr(`✏️ 答题（答对 +RM ${QUIZ_CASH.toLocaleString()} ⭐）`, `✏️ Answer the question (+RM ${QUIZ_CASH.toLocaleString()} ⭐)`, `✏️ Jawab soalan (+RM ${QUIZ_CASH.toLocaleString()} ⭐)`), btnClass: 'btn-3d', onClick: () => openIdiomQuiz(c, fromChapter) },
         ...(fromChapter ? [] : [{ label: tr('关上', 'Close', 'Tutup'), btnClass: 'btn-3d blue', onClick: null }])
       ]
     });
@@ -2482,7 +2482,7 @@
           saveState(); renderUI();
           showModal({
             icon: '🌟',
-            title: first ? tr(`答对了！+RM ${QUIZ_CASH} ⭐`, `Correct! +RM ${QUIZ_CASH} ⭐`, `Betul! +RM ${QUIZ_CASH} ⭐`) : tr('答对了！', 'Correct!', 'Betul!'),
+            title: first ? tr(`答对了！+RM ${QUIZ_CASH.toLocaleString()} ⭐`, `Correct! +RM ${QUIZ_CASH.toLocaleString()} ⭐`, `Betul! +RM ${QUIZ_CASH.toLocaleString()} ⭐`) : tr('答对了！', 'Correct!', 'Betul!'),
             body: `${idiomHead(c)}<div class="idiom-story">${T3(d.why)}</div>`,
             choices: [{ label: tr('好！', 'OK!', 'OK!'), btnClass: 'btn-3d', onClick: () => { if (fromChapter) playKindStory(c); } }]
           });
@@ -2819,8 +2819,13 @@
         label: o.l, btnClass: 'btn-3d blue',
         onClick: () => {
           if (o.ok) {
-            sfxCoin(); state.cash += 20; saveState(); renderUI();
-            toast(tr('✅ 答对了！自己会思考，才是 AI 时代最厉害的人。+RM 20', '✅ Correct! People who think for themselves do best in the AI age. +RM 20', '✅ Betul! Orang yang berfikir sendiri paling berjaya dalam zaman AI. +RM 20'), 'good');
+            // 每个月只奖一次（不能一直按「看 AI 报告」重复拿）
+            const paid = state.aiQuizMonth !== state.month;
+            if (paid) { state.aiQuizMonth = state.month; state.cash += QUIZ_CASH; }
+            sfxCoin(); saveState(); renderUI();
+            if (paid && typeof confetti === 'function') confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 }, zIndex: 120 });
+            toast(paid ? tr('✅ 答对了！自己会思考，才是 AI 时代最厉害的人。+RM 10,000', '✅ Correct! People who think for themselves do best in the AI age. +RM 10,000', '✅ Betul! Orang yang berfikir sendiri paling berjaya dalam zaman AI. +RM 10,000')
+              : tr('✅ 答对了！这个月的奖励已经拿过啦，下个月再来。', '✅ Correct! You already got this month\'s reward — come back next month.', '✅ Betul! Ganjaran bulan ini sudah diambil — datang lagi bulan depan.'), 'good');
           } else {
             sfxOops();
             toast(tr('再想想看：AI 是帮手，算数和决定要靠自己的脑袋。', 'Think again: AI is a helper — the maths and the decision are yours.', 'Fikir lagi: AI pembantu — kira-kira dan keputusan milik kamu.'), 'warn');
