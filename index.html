@@ -1,0 +1,3400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>小小油棕园主 — 成长理财与AI升级版</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+  :root {
+    --bg: #f3f7ec;
+    --card: #ffffff;
+    --border: #d9e6cd;
+    --text: #1b3121;
+    --muted: #5a7060;
+    --green: #22a055;
+    --green-dark: #16783e;
+    --green-soft: #e6f8ec;
+    --amber: #f59e0b;
+    --amber-dark: #c57603;
+    --amber-soft: #fff6db;
+    --blue: #2589f5;
+    --blue-dark: #1864ba;
+    --pink: #ec4899;
+    --pink-dark: #be185d;
+    --danger: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow-x: hidden; }
+  body {
+    font-family: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+  button {
+    font-family: inherit; cursor: pointer; border: none; background: none; color: inherit;
+    transition: transform 0.08s ease, filter 0.12s ease;
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Compact Top HUD */
+  .topbar {
+    flex-shrink: 0; background: #fff; border-bottom: 1.5px solid var(--border); padding: 5px 10px;
+  }
+  .topbar-inner {
+    max-width: 1160px; margin: 0 auto; display: flex; align-items: center;
+    justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 7px; }
+  .brand-icon {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(135deg, #2ec168, #198242);
+    display: grid; place-items: center; font-size: 17px; flex-shrink: 0;
+  }
+  .brand h1 { font-size: 14px; font-weight: 900; line-height: 1.1; }
+  .pills { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+    background: var(--green-soft); color: var(--green-dark); white-space: nowrap;
+  }
+  .pill.sun { background: var(--amber-soft); color: #b45309; }
+  .pill.rain { background: #e3f0ff; color: #1d64b8; }
+
+  .hud-right { display: flex; align-items: center; gap: 5px; }
+  .stat-pill {
+    padding: 3px 8px; border-radius: 9px; font-weight: 900; font-size: 12.5px;
+    display: flex; align-items: center; gap: 3px; white-space: nowrap;
+  }
+  .stat-pill.money { background: var(--amber-soft); border: 1.5px solid #f7d37e; color: #92400e; }
+  .stat-pill.star { background: var(--green-soft); border: 1.5px solid #a7e4be; color: var(--green-dark); }
+  .icon-btn {
+    width: 29px; height: 29px; border-radius: 9px; border: 1.5px solid var(--border);
+    background: #fff; font-size: 13.5px; display: grid; place-items: center;
+  }
+
+  /* Main Single-Viewport Workspace */
+  .wrap {
+    flex: 1; min-height: 0; width: 100%; max-width: 1160px; margin: 0 auto;
+    padding: 7px 10px; display: grid; grid-template-columns: 1.48fr 0.92fr;
+    gap: 10px; overflow: hidden;
+  }
+  .left-col, .right-col {
+    min-height: 0; display: flex; flex-direction: column; gap: 6px;
+    background: var(--card); border: 1.5px solid var(--border); border-radius: 16px;
+    padding: 8px; box-shadow: 0 3px 10px rgba(28, 64, 38, 0.05); overflow: hidden;
+  }
+
+  /* Plot Switcher + Mentor */
+  .top-strip {
+    flex-shrink: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .plot-switch { display: flex; gap: 4px; flex-shrink: 0; }
+  .plot-pill {
+    padding: 4px 9px; border-radius: 9px; font-size: 11.5px; font-weight: 900;
+    border: 1.5px solid var(--border); background: #f8fbf5; color: var(--muted);
+  }
+  .plot-pill.active { background: var(--green); color: #fff; border-color: var(--green-dark); }
+  .plot-pill.locked { border-style: dashed; opacity: 0.72; }
+
+  .mentor {
+    flex: 1; min-width: 180px; display: flex; align-items: center; gap: 6px;
+    background: linear-gradient(135deg, #fffdf0, #ebfae6);
+    border: 1.5px solid #cde7bc; border-radius: 10px; padding: 4px 8px;
+  }
+  .mentor-ico { font-size: 16px; flex-shrink: 0; }
+  .mentor-msg { font-size: 11.5px; font-weight: 800; color: var(--text); line-height: 1.25; }
+
+  /* Flexible Canvas */
+  .canvas-box {
+    flex: 1; min-height: 145px; position: relative; width: 100%;
+    border-radius: 12px; overflow: hidden; border: 1.5px solid #c5dfb8;
+    background: #8fd3ff; touch-action: manipulation;
+  }
+  #gameCanvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+  .canvas-hint {
+    position: absolute; bottom: 5px; left: 7px; background: rgba(20, 42, 26, 0.72);
+    color: #fff; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; pointer-events: none;
+  }
+
+  /* Bottom Strip */
+  .bottom-strip { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
+  .meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .m-box {
+    background: #f8fbf5; border: 1.5px solid var(--border); border-radius: 9px; padding: 4px 7px;
+  }
+  .m-top { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 800; margin-bottom: 2px; }
+  .m-track { height: 6px; background: #e5eee0; border-radius: 999px; overflow: hidden; }
+  .m-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+  .btn-3d {
+    width: 100%; padding: 8px 12px; border-radius: 11px; font-size: 13px; font-weight: 900;
+    color: #fff; background: var(--green); box-shadow: 0 3px 0 var(--green-dark);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-3d:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--green-dark); }
+  .btn-3d.blue { background: var(--blue); box-shadow: 0 3px 0 var(--blue-dark); }
+  .btn-3d.blue:active:not(:disabled) { box-shadow: 0 1px 0 var(--blue-dark); }
+
+  /* Right Panel 4 Tabs */
+  .tab-bar {
+    flex-shrink: 0; display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 3px; background: #eef4e8; padding: 3px; border-radius: 10px;
+  }
+  .tab-btn {
+    padding: 5px 2px; border-radius: 7px; font-size: 11px; font-weight: 900;
+    color: var(--muted); text-align: center; white-space: nowrap;
+  }
+  .tab-btn.active { background: #fff; color: var(--green-dark); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .panel-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+
+  .act-list { display: flex; flex-direction: column; gap: 6px; }
+  .act-card {
+    border: 1.5px solid var(--border); border-radius: 11px; padding: 7px 9px;
+    background: #fcfdf9; display: flex; align-items: center; justify-content: space-between; gap: 7px;
+  }
+  .act-card.focus { border-color: var(--green); background: var(--green-soft); }
+  .act-card.amber { border-color: var(--amber); background: var(--amber-soft); }
+  .act-card.pink { border-color: #f472b6; background: #fdf2f8; }
+  .act-title { font-size: 12.5px; font-weight: 900; }
+  .act-desc { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+  .act-btn {
+    padding: 6px 10px; border-radius: 9px; font-size: 11.5px; font-weight: 900;
+    color: #fff; background: var(--green); box-shadow: 0 2.5px 0 var(--green-dark); white-space: nowrap;
+  }
+  .act-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--green-dark); }
+  .act-btn.amber { background: var(--amber); box-shadow: 0 2.5px 0 var(--amber-dark); }
+  .act-btn.pink { background: var(--pink); box-shadow: 0 2.5px 0 var(--pink-dark); }
+  .act-btn.done { background: #d8e7d0; color: var(--green-dark); box-shadow: none; }
+
+  .fert-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .fert-btn {
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 6px 3px;
+    background: #fff; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  }
+  .fert-btn:hover:not(:disabled) { border-color: var(--green); background: var(--green-soft); }
+  .fert-btn.best { border-color: var(--green); background: #effbf3; }
+  .fert-ico { font-size: 18px; }
+  .fert-n { font-size: 11px; font-weight: 900; }
+  .fert-s { font-size: 9.5px; color: var(--muted); }
+  .fert-c { font-size: 10px; font-weight: 900; color: var(--green-dark); background: var(--green-soft); padding: 1px 5px; border-radius: 999px; margin-top: 1px; }
+
+  .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .shop-card {
+    border: 1.5px solid var(--border); border-radius: 11px; padding: 7px; background: #fcfdf9;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+  }
+  .shop-card.owned { background: var(--green-soft); border-color: #a9e3be; }
+  .shop-t { font-size: 11.5px; font-weight: 900; }
+  .shop-d { font-size: 10px; color: var(--muted); }
+  .shop-b {
+    align-self: flex-start; padding: 4px 8px; border-radius: 8px; font-size: 10.5px; font-weight: 900;
+    background: var(--amber); color: #fff; box-shadow: 0 2px 0 var(--amber-dark);
+  }
+  .shop-b.owned { background: #fff; color: var(--green-dark); box-shadow: none; border: 1.5px solid #a9e3be; }
+
+  .badges-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .badge {
+    border: 1.5px dashed #d5e0cb; border-radius: 10px; padding: 7px 5px; text-align: center;
+    font-size: 10.5px; font-weight: 800; color: var(--muted); background: #fafcf8;
+  }
+  .badge.got { border-style: solid; border-color: #f5c352; background: #fffbeb; color: #92400e; }
+  .badge span { font-size: 20px; display: block; filter: grayscale(1); opacity: 0.35; margin-bottom: 1px; }
+  .badge.got span { filter: none; opacity: 1; }
+  .badge-tip { font-size: 9.5px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+
+  .goal-mini {
+    margin-top: 6px; background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 9px;
+    padding: 6px 8px; font-size: 10.5px; font-weight: 800; color: #92400e;
+  }
+
+  /* Responsive Narrow / Mobile Single-Screen Stack */
+  @media (max-width: 780px) {
+    .wrap { grid-template-columns: 1fr; grid-template-rows: 1.25fr 0.95fr; padding: 5px; gap: 5px; }
+    .left-col, .right-col { padding: 6px; gap: 4px; }
+    .canvas-box { min-height: 115px; }
+    .btn-3d { padding: 7px 10px; font-size: 12px; }
+  }
+
+  /* Toast & Modal */
+  .toast-wrap {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 90; display: flex; flex-direction: column; gap: 5px; pointer-events: none;
+  }
+  .toast {
+    background: #1b3322; color: #fff; padding: 7px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 800; box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+  }
+  .toast.good { background: var(--green); }
+  .toast.warn { background: #d97706; }
+  .toast.bad { background: var(--danger); }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(18, 35, 22, 0.56); backdrop-filter: blur(3px);
+    z-index: 100; display: none; align-items: center; justify-content: center; padding: 12px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    background: #fff; border-radius: 20px; max-width: 440px; width: 100%;
+    padding: 16px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+    max-height: 92dvh; overflow-y: auto;
+  }
+  .m-big { font-size: 38px; margin-bottom: 3px; }
+  .m-h { font-size: 17px; font-weight: 900; margin-bottom: 5px; }
+  .m-p { font-size: 12.5px; color: #3c5242; margin-bottom: 10px; line-height: 1.45; }
+  .m-tip {
+    background: var(--green-soft); color: var(--green-dark); padding: 7px 9px;
+    border-radius: 10px; font-size: 11px; font-weight: 800; margin-bottom: 10px;
+  }
+  .choice-list { display: flex; flex-direction: column; gap: 7px; text-align: left; }
+  .station-btn {
+    width: 100%; border: 2px solid var(--border); border-radius: 13px; padding: 9px 11px;
+    background: #fcfdf9; display: flex; flex-direction: column; gap: 3px;
+  }
+  .station-btn:hover { border-color: var(--green); background: var(--green-soft); }
+  .station-btn.best { border-color: #16a34a; background: linear-gradient(135deg, #f0fdf4, #fefce8); }
+  .station-btn.bad:hover { border-color: #ef4444; background: #fef2f2; }
+  .st-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 900; }
+  .st-price { font-size: 12.5px; font-weight: 900; color: var(--green-dark); }
+  .st-price.low { color: #b91c1c; }
+  .st-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .st-tag { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 6px; }
+  .st-tag.good { background: #dcfce7; color: #166534; }
+  .st-tag.gold { background: #fef3c7; color: #92400e; }
+  .st-tag.bad { background: #fee2e2; color: #b91c1c; }
+  .st-desc { font-size: 11px; color: var(--muted); }
+  .name-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; } @media (max-width: 420px) { .name-grid { grid-template-columns: repeat(2, 1fr); } }
+  .name-btn {
+    border: 2px solid var(--border); border-radius: 14px; padding: 12px 8px;
+    background: #fcfdf9; font-size: 16px; font-weight: 900; color: var(--text);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .name-btn:hover { border-color: var(--green); background: var(--green-soft); transform: translateY(-2px); }
+  .name-btn span { font-size: 26px; }
+
+  .save-btn {
+    padding: 4px 8px; border-radius: 9px; border: 1.5px solid #a7e4be;
+    background: var(--green-soft); color: var(--green-dark); font-size: 11px; font-weight: 900;
+    white-space: nowrap;
+  }
+  .save-btn:hover { background: #d4f3df; }
+  .ai-card { border-color: #818cf8 !important; background: linear-gradient(135deg, #eef2ff, #f5f3ff) !important; }
+  .ai-btn { background: #4f46e5 !important; box-shadow: 0 2.5px 0 #3730a3 !important; }
+  .login-slot {
+    border: 2px solid var(--border); border-radius: 14px; padding: 10px 8px;
+    background: #fcfdf9; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    cursor: pointer; transition: transform 0.1s ease, border-color 0.15s ease;
+  }
+  .login-slot:hover { border-color: var(--green); background: var(--green-soft); transform: translateY(-2px); }
+  .login-slot .l-ico { font-size: 26px; }
+  .login-slot .l-name { font-size: 15px; font-weight: 900; }
+  .login-slot .l-meta { font-size: 10px; font-weight: 700; color: var(--muted); }
+  .login-slot.has-save { border-color: #86efac; background: #f0fdf4; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-icon">🌴</div>
+      <div>
+        <h1>小小油棕园主</h1>
+        <div class="pills">
+          <span class="pill" id="hudMonth">第 1 月</span>
+          <span class="pill sun" id="hudWeather">☀️ 晴天</span>
+          <span class="pill" id="hudFamily">👤 单身园主</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="stat-pill money">💰 <span id="hudCash">RM 1,000</span></div>
+      <div class="stat-pill star" title="好名声与口碑">🤝 <span id="hudRep">20</span></div><div class="stat-pill star">⭐ <span id="hudBadges">0/12</span></div>
+      <button class="save-btn" id="btnSave" title="保存当前进度">💾 存档</button>
+      <button class="icon-btn" id="btnSwitch" title="切换小园主/登录页">👤</button>
+      <button class="icon-btn" id="btnDadDash" title="爸爸后台：查看全员进度">📊</button>
+      <button class="icon-btn" id="btnSettings" title="自定义玩家名字">⚙️</button>
+      <button class="icon-btn" id="btnShare" title="复制游戏链接分享给朋友">📤</button>
+      <button class="icon-btn" id="btnMute" title="开关声音">🔊</button>
+      <button class="icon-btn" id="btnReset" title="重新开始">🔄</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- LEFT: LIVE ANIMATED CANVAS -->
+  <section class="left-col">
+    <div class="top-strip">
+      <div class="plot-switch" id="plotSwitch"></div>
+      <div class="mentor">
+        <div class="mentor-ico">🌴</div>
+        <div class="mentor-msg" id="mentorText">第1步：点「🚜 推土机开芭」，看黄色推土机把青芭推平！</div>
+      </div>
+    </div>
+
+    <div class="canvas-box">
+      <canvas id="gameCanvas"></canvas>
+      <div class="canvas-hint">💡 直接点画面里的树也能互动！</div>
+    </div>
+
+    <div class="bottom-strip">
+      <div class="meters">
+        <div class="m-box">
+          <div class="m-top"><span>❤️ 健康</span><span id="valHealth">100%</span></div>
+          <div class="m-track"><div class="m-fill" id="barHealth" style="width:100%;background:#22a055;"></div></div>
+        </div>
+        <div class="m-box">
+          <div class="m-top"><span>🍽 营养</span><span id="valFood">65%</span></div>
+          <div class="m-track"><div class="m-fill" id="barFood" style="width:65%;background:#2589f5;"></div></div>
+        </div>
+        <div class="m-box">
+          <div class="m-top"><span>🌿 杂草</span><span id="valWeed">10%</span></div>
+          <div class="m-track"><div class="m-fill" id="barWeed" style="width:10%;background:#84cc16;"></div></div>
+        </div>
+      </div>
+      <button class="btn-3d blue" id="btnNextMonth">⏭️ 进入下个月，看小树长大！</button>
+    </div>
+  </section>
+
+  <!-- RIGHT: 4-TAB COMPACT PANEL -->
+  <section class="right-col">
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="work">🚜 干活</button>
+      <button class="tab-btn" data-tab="shop">🛠 工具</button>
+      <button class="tab-btn" data-tab="life">🏡 成长理财</button>
+      <button class="tab-btn" data-tab="badges">⭐ 徽章</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </section>
+</main>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal-card">
+    <div class="m-big" id="mIcon">🎉</div>
+    <div class="m-h" id="mTitle">太棒啦！</div>
+    <div class="m-p" id="mBody"></div>
+    <div class="m-tip" id="mTip" style="display:none;"></div>
+    <div class="choice-list" id="mChoices"></div>
+  </div>
+</div>
+
+<script>
+/* ===== 云端存档（家庭码）— 小小油棕园主 ===== */
+(function () {
+  var SB_URL = 'https://miydogedtthswibetngj.supabase.co';
+  var SB_KEY = 'sb_publishable_amPqTCii7bg5J1WRa7V5eQ_zhJRKM71';
+  var PREFIX = 'kid_oil_palm_';
+  var NO_SYNC = { 'kid_oil_palm_last_user_v3': 1 };   // 每部手机自己记住最后玩家
+  var FAM_KEY = 'opg_family_code';
+  var SINCE_KEY = 'opg_last_sync';
+  var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  var origSet = Storage.prototype.setItem;
+  var origRemove = Storage.prototype.removeItem;
+  var origGet = Storage.prototype.getItem;
+
+  function lsGet(k) { try { return origGet.call(localStorage, k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { origSet.call(localStorage, k, v); } catch (e) {} }
+  function lsDel(k) { try { origRemove.call(localStorage, k); } catch (e) {} }
+
+  function cleanCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20); }
+  function newCode() {
+    var s = '', a = new Uint32Array(8);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    for (var i = 0; i < 8; i++) s += ALPHA[a[i] % ALPHA.length];
+    return s;
+  }
+
+  // 链接带 ?fam= 就自动加入那个家庭
+  var urlFam = '';
+  try { urlFam = cleanCode(new URLSearchParams(location.search).get('fam')); } catch (e) {}
+  if (urlFam.length >= 6 && urlFam !== lsGet(FAM_KEY)) {
+    lsSet(FAM_KEY, urlFam);
+    lsDel(SINCE_KEY);
+  }
+  var fam = cleanCode(lsGet(FAM_KEY));
+
+  function rpc(name, body, sync) {
+    var x = new XMLHttpRequest();
+    x.open('POST', SB_URL + '/rest/v1/rpc/' + name, !sync);
+    x.setRequestHeader('apikey', SB_KEY);
+    x.setRequestHeader('Authorization', 'Bearer ' + SB_KEY);
+    x.setRequestHeader('Content-Type', 'application/json');
+    if (sync) {
+      try { x.send(JSON.stringify(body)); } catch (e) { return null; }
+      if (x.status >= 200 && x.status < 300) { try { return JSON.parse(x.responseText); } catch (e) { return null; } }
+      return null;
+    }
+    return new Promise(function (res) {
+      x.onload = function () {
+        if (x.status >= 200 && x.status < 300) { try { res(JSON.parse(x.responseText)); } catch (e) { res(null); } }
+        else res(null);
+      };
+      x.onerror = function () { res(null); };
+      x.send(JSON.stringify(body));
+    });
+  }
+
+  function applyRows(rows) {
+    var changed = 0;
+    (rows || []).forEach(function (r) {
+      if (!r || !r.k || r.k.indexOf(PREFIX) !== 0 || NO_SYNC[r.k]) return;
+      if (r.v === null) { if (lsGet(r.k) !== null) { lsDel(r.k); changed++; } }
+      else if (lsGet(r.k) !== r.v) { lsSet(r.k, r.v); changed++; }
+      if (r.updated_at) lsSet(SINCE_KEY, r.updated_at);
+    });
+    return changed;
+  }
+
+  // 第一次打开：把本机已有进度上传
+  function uploadLocalAll() {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf(PREFIX) === 0 && !NO_SYNC[k]) queuePush(k, lsGet(k));
+    }
+  }
+
+  // 游戏开始之前先同步拉一次（这样游戏一开就是最新进度）
+  var online = false;
+  if (fam) {
+    var first = rpc('opg_pull', { p_fam: fam, p_since: null }, true);
+    if (first) {
+      online = true;
+      if (first.length === 0) { setTimeout(uploadLocalAll, 500); }
+      else {
+        var remoteKeys = {};
+        first.forEach(function (r) { remoteKeys[r.k] = 1; });
+        applyRows(first);
+        // 本机有、云端没有的也传上去
+        setTimeout(function () {
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k && k.indexOf(PREFIX) === 0 && !NO_SYNC[k] && !remoteKeys[k]) queuePush(k, lsGet(k));
+          }
+        }, 500);
+      }
+    }
+  }
+
+  // 拦截存档：写进本机的同时上传云端
+  var pending = {}, timer = null;
+  function queuePush(k, v) {
+    if (!fam) return;
+    pending[k] = v;
+    clearTimeout(timer);
+    timer = setTimeout(flush, 800);
+  }
+  function flush() {
+    var keys = Object.keys(pending);
+    keys.forEach(function (k) {
+      var v = pending[k]; delete pending[k];
+      rpc('opg_push', { p_fam: fam, p_k: k, p_v: v }).then(function (t) {
+        if (t) { online = true; setBadge(); }
+        else { online = false; setBadge(); pending[k] = (k in pending) ? pending[k] : v; clearTimeout(timer); timer = setTimeout(flush, 15000); }
+      });
+    });
+  }
+  Storage.prototype.setItem = function (k, v) {
+    origSet.call(this, k, v);
+    if (this === window.localStorage && typeof k === 'string' && k.indexOf(PREFIX) === 0 && !NO_SYNC[k]) queuePush(k, String(v));
+  };
+  Storage.prototype.removeItem = function (k) {
+    origRemove.call(this, k);
+    if (this === window.localStorage && typeof k === 'string' && k.indexOf(PREFIX) === 0 && !NO_SYNC[k]) queuePush(k, null);
+  };
+  window.addEventListener('pagehide', flush);
+
+  // 每 10 秒看看家人有没有新进度
+  var noticeShown = false;
+  function poll() {
+    if (!fam || document.hidden) return;
+    var since = lsGet(SINCE_KEY);
+    rpc('opg_pull', { p_fam: fam, p_since: since || null }).then(function (rows) {
+      if (!rows) { online = false; setBadge(); return; }
+      online = true; setBadge();
+      var mine = rows.filter(function (r) { return !(r.k in pending); });
+      if (applyRows(mine) > 0 && !noticeShown) showRefresh();
+    });
+  }
+  setInterval(poll, 10000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+
+  // ===== 画面 =====
+  var css = document.createElement('style');
+  css.textContent =
+    '#opgBadge{position:fixed;left:8px;bottom:8px;z-index:99990;background:#fff;border:2px solid #16a34a;color:#14532d;border-radius:20px;padding:5px 11px;font:700 13px/1.2 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer}' +
+    '#opgBadge.off{border-color:#d97706;color:#92400e}' +
+    '.opg-mask{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}' +
+    '.opg-box{background:#fff;border-radius:16px;max-width:360px;width:100%;padding:18px;font:16px/1.5 system-ui,sans-serif;color:#1f2937;text-align:center}' +
+    '.opg-box h3{margin:0 0 8px;font-size:20px;color:#14532d}' +
+    '.opg-box button{display:block;width:100%;margin:8px 0;padding:12px;border:0;border-radius:12px;font:700 16px system-ui,sans-serif;color:#fff;background:#16a34a;cursor:pointer}' +
+    '.opg-box button.b2{background:#2563eb}.opg-box button.b3{background:#9ca3af}' +
+    '.opg-box input{width:100%;box-sizing:border-box;padding:11px;font:700 20px monospace;text-align:center;letter-spacing:3px;border:2px solid #d1d5db;border-radius:10px;text-transform:uppercase}' +
+    '.opg-code{font:900 28px monospace;letter-spacing:4px;color:#b45309;margin:6px 0}' +
+    '#opgRefresh{position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:99995;background:#2563eb;color:#fff;border:0;border-radius:20px;padding:9px 16px;font:700 14px system-ui,sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.3)}';
+  document.head.appendChild(css);
+
+  function modal(html) {
+    var m = document.createElement('div');
+    m.className = 'opg-mask';
+    m.innerHTML = '<div class="opg-box">' + html + '</div>';
+    document.body.appendChild(m);
+    return m;
+  }
+  function setFamily(code) {
+    lsSet(FAM_KEY, code);
+    lsDel(SINCE_KEY);
+    var u = new URL(location.href); u.searchParams.delete('fam');
+    location.replace(u.toString());
+  }
+
+  function askFamily(canClose) {
+    var m = modal(
+      '<h3>☁️ 云端存档</h3>' +
+      '<div>用<b>家庭码</b>保存进度。<br>同一个家庭码，换手机也能接着玩。</div>' +
+      '<button class="b1" id="opgNew">🏡 我是新家庭（开新家庭码）</button>' +
+      '<button class="b2" id="opgJoin">🔑 我有家庭码（输入）</button>' +
+      (canClose ? '<button class="b3" id="opgClose">关闭</button>' : ''));
+    m.querySelector('#opgNew').onclick = function () {
+      var c = newCode();
+      m.querySelector('.opg-box').innerHTML =
+        '<h3>你的家庭码</h3><div class="opg-code">' + c + '</div>' +
+        '<div>请记下来。家人用同一个码就能一起看进度。</div>' +
+        '<button class="b1" id="opgOk">好，开始玩</button>';
+      m.querySelector('#opgOk').onclick = function () { setFamily(c); };
+    };
+    m.querySelector('#opgJoin').onclick = function () {
+      m.querySelector('.opg-box').innerHTML =
+        '<h3>输入家庭码</h3><input id="opgIn" maxlength="20" placeholder="例如 AB3K9XQ2">' +
+        '<div id="opgErr" style="color:#dc2626;min-height:22px"></div>' +
+        '<button class="b1" id="opgGo">加入</button><button class="b3" id="opgBack">返回</button>';
+      m.querySelector('#opgGo').onclick = function () {
+        var c = cleanCode(m.querySelector('#opgIn').value);
+        if (c.length < 6) { m.querySelector('#opgErr').textContent = '家庭码最少 6 个字'; return; }
+        setFamily(c);
+      };
+      m.querySelector('#opgBack').onclick = function () { m.remove(); askFamily(canClose); };
+    };
+    var cl = m.querySelector('#opgClose');
+    if (cl) cl.onclick = function () { m.remove(); };
+  }
+
+  function showFamilyInfo() {
+    var m = modal(
+      '<h3>☁️ 家庭码</h3><div class="opg-code">' + fam + '</div>' +
+      '<div>' + (online ? '✅ 已连接云端，进度会自动保存' : '⚠️ 现在没网，进度先存在手机，有网会自动上传') + '</div>' +
+      '<button class="b2" id="opgSwitch">换别的家庭码</button><button class="b3" id="opgClose">关闭</button>');
+    m.querySelector('#opgSwitch').onclick = function () { m.remove(); askFamily(true); };
+    m.querySelector('#opgClose').onclick = function () { m.remove(); };
+  }
+
+  var badge;
+  function setBadge() {
+    if (!badge) return;
+    badge.textContent = (online ? '☁️ ' : '⚠️ ') + '家庭码 ' + fam;
+    badge.className = online ? '' : 'off';
+  }
+  function showRefresh() {
+    noticeShown = true;
+    var b = document.createElement('button');
+    b.id = 'opgRefresh';
+    b.textContent = '🔄 家人有新进度，按这里更新';
+    b.onclick = function () { flush(); setTimeout(function () { location.reload(); }, 600); };
+    document.body.appendChild(b);
+  }
+
+  // 分享：给家人（带家庭码）或给朋友（自己开新家庭）
+  window.opgShare = function (doShare) {
+    var base = new URL(location.href); base.searchParams.delete('fam');
+    if (!fam) { doShare(base.toString()); return; }
+    var m = modal(
+      '<h3>📤 分享给谁？</h3>' +
+      '<button class="b1" id="opgFam">👨‍👩‍👧 家人（一起用同一个进度）</button>' +
+      '<button class="b2" id="opgFri">🧑‍🤝‍🧑 朋友（他们自己开新家庭）</button>' +
+      '<button class="b3" id="opgClose">取消</button>');
+    m.querySelector('#opgFam').onclick = function () {
+      m.remove(); var u = new URL(base); u.searchParams.set('fam', fam); doShare(u.toString());
+    };
+    m.querySelector('#opgFri').onclick = function () { m.remove(); doShare(base.toString()); };
+    m.querySelector('#opgClose').onclick = function () { m.remove(); };
+  };
+
+  function initUI() {
+    if (!fam) { askFamily(false); return; }
+    badge = document.createElement('div');
+    badge.id = 'opgBadge';
+    badge.onclick = showFamilyInfo;
+    document.body.appendChild(badge);
+    setBadge();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUI);
+  else initUI();
+})();
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  const SLOT_PREFIX = 'kid_oil_palm_slot_v3_';
+  const LAST_USER_KEY = 'kid_oil_palm_last_user_v3';
+  const CUSTOM_NAMES_KEY = 'kid_oil_palm_custom_names_v3';
+  const DEFAULT_PLAYERS = [
+    { id: 'p1', n: '欣妤', ico: '🪶' },
+    { id: 'p2', n: '欣妍', ico: '🌟' },
+    { id: 'p3', n: '欣桐', ico: '✨' },
+    { id: 'p4', n: '宗泽', ico: '🌿' },
+    { id: 'p5', n: '爸爸', ico: '👓' },
+    { id: 'p6', n: '妈妈', ico: '💐' },
+    { id: 'p7', n: '其他', ico: '🌈' }
+  ];
+  function loadCustomNames() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_NAMES_KEY);
+      if (raw) return JSON.parse(raw) || {};
+    } catch {}
+    return {};
+  }
+  function getPlayerList() {
+    const custom = loadCustomNames();
+    return DEFAULT_PLAYERS.map(p => ({ ...p, n: (custom[p.id] || '').trim() || p.n }));
+  }
+
+  const TOOLS = [
+    { id: 'mower', icon: '🪚', name: '小割草机', price: 350, desc: '除草变便宜，草长得慢' },
+    { id: 'sickle', icon: '🪓', name: '采果镰刀', price: 400, desc: '每次割果多收 25%' },
+    { id: 'bridge', icon: '🌉', name: '小涵管桥', price: 500, desc: '雨天罗里不卡泥！' },
+    { id: 'lorry', icon: '🚚', name: '自有小罗里', price: 900, desc: '自己运果免运费！' }
+  ];
+
+  const BADGES = [
+    { id: 'clear', icon: '🚜', name: '先推芭做对了', lesson: '太聪明啦！先把本钱拿去推芭种树赚钱，以后才能风光买车、娶老婆！' },
+    { id: 'basal', icon: '🏗️', name: '挖洞底肥王', lesson: '挖泥机挖洞，工人放鸡粪底肥，根系才强壮！' },
+    { id: 'plant', icon: '🌱', name: '小小种植家', lesson: '大家合力种下小苗并浇水，油棕宝宝安家啦！' },
+    { id: 'rain', icon: '🌧️', name: '懂天气达人', lesson: '大雨会把化肥冲走，雨天施有机肥最聪明！' },
+    { id: 'station', icon: '👓', name: '精明卖果王', lesson: '报价高不一定赚得多！选「四眼仔油棕站」实秤足重、名声最好，实拿反而更多！' },
+    { id: 'marry', icon: '💍', name: '幸福成家', lesson: '辛勤管理油棕芭存到钱，迎娶贤惠老婆一起打拼！' },
+    { id: 'kids', icon: '👶', name: '儿女双全', lesson: '生了可爱宝宝，从小带孩子认识油棕园！' },
+    { id: 'expand', icon: '🗺️', name: '大地主扩建', lesson: '买下新一段青芭重新布局，打造家族大油棕园！' },
+    { id: 'study', icon: '📚', name: '好学小博士', lesson: '赚到钱去读书学习，懂得科学种树，果子产量越种越高！' },
+    { id: 'insurance', icon: '🛡️', name: '未雨绸缪', lesson: '提前买好保险，遇到大风暴或生病时保险公司帮你扛损失！' },
+    { id: 'finance', icon: '💹', name: '理财小富翁', lesson: '投资金融服务让钱生钱，扩大产业版图，少操心多收获！' },
+    { id: 'ai', icon: '🤖', name: 'AI 未来小天才', lesson: '学会运用 AI 工具分析投资和农务，赚到钱的速度大大加快！' },
+    { id: 'plotc', icon: '💧', name: '三大园地大亨', lesson: '拥有 A/B/C 三个油棕园地，根据地形与水源灵活布局！' },
+    { id: 'filial', icon: '🙏', name: '饮水思源好孩子', lesson: '孝顺父母、感恩公公婆婆，好名声会为你带来贵人和好机会！' },
+    { id: 'kind', icon: '❤️', name: '爱心小园主', lesson: '照顾身边工人、热心帮村里修路，大家一起好才走得更远！' },
+    { id: 'harmony', icon: '🤲', name: '家和万事兴', lesson: '兄弟姐妹互相体谅、齐心合力，家里才会越来越兴旺，什么困难都能克服！' }
+  ];
+
+  function makePlot(id, name, unlocked, layout, water = false) {
+    return {
+      id, name, unlocked, layout, water, // 'flat' | 'terrace' | waterSource
+      spots: Array.from({ length: 6 }, (_, i) => ({ id: i, stage: 0, age: 0, ripe: false, weedAmt: 0, shake: 0 })),
+      health: 100,
+      food: 65,
+      weed: 10,
+      ripeFruit: 0,
+      didFert: false,
+      didWeed: false
+    };
+  }
+
+  function freshState() {
+    return {
+      slotId: 'p1',
+      playerName: null,
+      neglected: false,
+      neglectGrowth: 0, // 0..1 smooth animation when house collapses & weeds tower over it
+      month: 1,
+      cash: 1000,
+      isRain: false,
+      basePrice: 820,
+      activePlotId: 'A',
+      stationSign: '四眼仔油棕',
+      married: false,
+      kids: 0,
+      studyLevel: 0,      // 0..3: 读书学习 → 果子产量永久 +20%/级
+      aiLevel: 0,         // 0..3: 学习 AI → 产量 & 金融分红大幅加速 + AI 投资建议！
+      hasInsurance: false, // 投资保险 → 大雨灾害/生病全额理赔
+      financeCount: 0,     // 投资金融服务 → 每份每月分红 +RM 180
+      hasLuxuryCar: false, // 买豪华名车 → RM 3,800 + 每月养车费 RM 280
+      candyCount: 0,       // 买糖果 → 伤健康，吃多看牙医
+      toyCount: 0,         // 买玩具 → 玩物丧志，杂草疯长
+      tools: [],
+      badges: [],
+      muted: false,
+      millionaireWon: false,
+      siyanSales: 0,
+      doneCh1: false, // 限期挑战1: 第12个月前存够 RM 2,000 → 奖励 RM 100
+      doneCh2: false, // 诚信挑战2: 在四眼仔油棕站卖果满 2 次 → 奖励 RM 100
+      reputation: 20,      // 名声/口碑值（诚信、感恩、孝顺会大幅提升！）
+      filialCount: 0,      // 孝顺父母、探望公公婆婆次数
+      workerTreat: 0,      // 请工人喝茶/发奖金次数（每次提升产量 +8%）
+      hasInsiderTip: false,// 好人脉带来的信息差！C段水源芭享贵人特价！
+      insiderTierSeen: 0,  // 0..3 已弹过窗提示的贵人特权等级
+      harmonyCount: 0,     // 兄弟姐妹齐心互助次数（每次产量永久 +6%）
+      didHarmonyEv: false,
+      seenFirstHarvestVideo: false,
+      didIntegrityEv: false,
+      didDelayedEv: false,
+      tab: 'work',
+      plots: [
+        makePlot('A', 'A段老芭', true, 'flat', false),
+        makePlot('B', 'B段新芭', false, 'terrace', false),
+        makePlot('C', 'C段大芭', false, 'flat', false)
+      ]
+    };
+  }
+
+  let state = freshState();
+  let busy = false;
+  let audioCtx = null;
+
+  function getSlotData(slotId, fallbackName = null) {
+    try {
+      let raw = localStorage.getItem(SLOT_PREFIX + slotId);
+      if (!raw && fallbackName) raw = localStorage.getItem(SLOT_PREFIX + fallbackName);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      if (d && Array.isArray(d.plots) && d.plots.length >= 2) {
+        if (d.plots.length === 2) d.plots.push(makePlot('C', 'C段大芭', false, 'flat', false));
+        if (d.aiLevel === undefined) d.aiLevel = 0;
+        if (!d.slotId) d.slotId = slotId;
+        return d;
+      }
+    } catch {}
+    return null;
+  }
+  function saveState(showNotice = false) {
+    if (!state.playerName && !state.slotId) return;
+    const key = state.slotId || state.playerName;
+    try {
+      localStorage.setItem(SLOT_PREFIX + key, JSON.stringify(state));
+      localStorage.setItem(LAST_USER_KEY, key);
+      if (showNotice) toast(`💾 已保存「${state.playerName}」的进度！随时可以离开再回来继续。`, 'good');
+    } catch {
+      if (showNotice) toast('保存失败，请检查浏览器存储权限。', 'warn');
+    }
+  }
+
+  function getPlot() {
+    return state.plots.find(p => p.id === state.activePlotId) || state.plots[0];
+  }
+  function hasTool(id) { return state.tools.includes(id); }
+  function overallStage(p = getPlot()) { return Math.min(...p.spots.map(s => s.stage)); }
+  function maxAge(p = getPlot()) { return Math.max(...p.spots.map(s => s.age)); }
+  function getInsiderTier() {
+    const r = state.reputation || 0;
+    if (r >= 90) return 3;
+    if (r >= 60) return 2;
+    if (r >= 45) return 1;
+    return 0;
+  }
+  function discount(price) {
+    let mult = 1;
+    if (state.married) mult *= 0.9;
+    if (getInsiderTier() >= 1) mult *= 0.85;
+    return Math.round(price * mult);
+  }
+
+  // Sound effects
+  function beep(freq, dur = 0.09, type = 'triangle', vol = 0.055) {
+    if (state.muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch {}
+  }
+  function sfxRumble() { beep(95, 0.12, 'sawtooth', 0.04); }
+  function sfxThud() { beep(140, 0.1, 'square', 0.045); }
+  function sfxPlant() { beep(440, 0.07, 'triangle', 0.05); setTimeout(() => beep(660, 0.09, 'triangle', 0.05), 65); }
+  function sfxHorn() { beep(390, 0.13, 'sawtooth', 0.05); setTimeout(() => beep(390, 0.19, 'sawtooth', 0.05), 170); }
+  function sfxCoin() { beep(740, 0.08, 'sine', 0.06); setTimeout(() => beep(1046, 0.15, 'sine', 0.06), 80); }
+  function sfxFanfare() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.16), i * 85)); }
+  function sfxOops() { beep(210, 0.16, 'sawtooth', 0.045); }
+
+  function toast(msg, kind = '') {
+    const w = document.getElementById('toastWrap');
+    const el = document.createElement('div');
+    el.className = 'toast ' + kind;
+    el.textContent = msg;
+    w.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 250); }, 2300);
+  }
+
+  function showModal({ icon, title, body, tip, choices }) {
+    document.getElementById('mIcon').textContent = icon || '🌴';
+    document.getElementById('mTitle').textContent = title || '';
+    document.getElementById('mBody').innerHTML = body || '';
+    const tEl = document.getElementById('mTip');
+    if (tip) { tEl.textContent = '💡 小课堂：' + tip; tEl.style.display = 'block'; }
+    else tEl.style.display = 'none';
+
+    const cWrap = document.getElementById('mChoices');
+    cWrap.innerHTML = '';
+    const list = choices || [{ label: '我知道啦！', btnClass: 'btn-3d', onClick: null }];
+    list.forEach(c => {
+      const btn = document.createElement('button');
+      if (c.html) {
+        btn.className = c.cls || 'station-btn';
+        btn.innerHTML = c.html;
+      } else {
+        btn.className = c.btnClass || 'btn-3d';
+        btn.textContent = c.label;
+      }
+      btn.addEventListener('click', () => {
+        document.getElementById('modalBg').classList.remove('open');
+        if (c.onClick) c.onClick();
+      });
+      cWrap.appendChild(btn);
+    });
+
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  function earnBadge(id) {
+    if (state.badges.includes(id)) return;
+    state.badges.push(id);
+    const b = BADGES.find(x => x.id === id);
+    if (b) {
+      sfxFanfare();
+      showModal({ icon: b.icon, title: `获得徽章：${b.name}！`, body: '你完成了新的油棕园里程碑！', tip: b.lesson });
+    }
+    saveState();
+    renderUI();
+  }
+
+  function showRealRewardTicket(taskName) {
+    const name = state.playerName || '小园主';
+    sfxFanfare();
+    if (typeof confetti === 'function') confetti({ particleCount: 110, spread: 80, origin: { y: 0.55 } });
+    showModal({
+      icon: '🎁',
+      title: `🎉 现实奖励兑换券：RM 100！`,
+      body: `<div style="background:#fffbeb;border:2px dashed #f59e0b;border-radius:14px;padding:12px;margin:6px 0;text-align:center;">
+        <div style="font-size:15px;font-weight:900;color:#92400e;">恭喜 ${name}！</div>
+        <div style="font-size:12.5px;color:#3c5242;margin-top:4px;">完成任务：<b>${taskName}</b></div>
+        <div style="font-size:12px;color:#5a7060;margin-top:2px;">达成时间：第 ${state.month} 个月 · 现金 RM ${state.cash.toLocaleString()}</div>
+        <div style="font-size:15px;font-weight:900;color:#b91c1c;margin-top:8px;">请截图找爸爸或妈妈领取 RM 100！</div>
+      </div>`,
+      tip: '这不是游戏里的虚拟钱哦，是爸爸妈妈为了鼓励你学会设定目标、懂得理财准备的真实奖励！',
+      choices: [{ label: '太开心啦！马上去找爸爸妈妈！', btnClass: 'btn-3d', onClick: null }]
+    });
+  }
+
+  function checkChallenges() {
+    if (!state.doneCh1 && state.month <= 12 && state.cash >= 2000) {
+      state.doneCh1 = true;
+      state.cash += 100;
+      sfxCoin();
+      toast('🎯 完成小目标「12个月前存够 RM 2,000」！游戏奖励 +RM 100！', 'good');
+      saveState();
+    }
+    if (!state.doneCh2 && (state.siyanSales || 0) >= 2) {
+      state.doneCh2 = true;
+      state.cash += 100;
+      sfxCoin();
+      toast('🎯 完成小目标「四眼仔油棕站卖果 2 次」！游戏奖励 +RM 100！', 'good');
+      saveState();
+    }
+  }
+
+  function checkMillionaire() {
+    if (state.millionaireWon || state.cash < 1000000) return;
+    state.millionaireWon = true;
+    saveState();
+    sfxFanfare();
+    setTimeout(sfxFanfare, 350);
+    if (typeof confetti === 'function') {
+      confetti({ particleCount: 140, spread: 90, origin: { y: 0.55 } });
+      setTimeout(() => confetti({ particleCount: 100, spread: 100, origin: { y: 0.45 } }), 450);
+    }
+    const name = state.playerName || '小园主';
+    showModal({
+      icon: '👑',
+      title: `恭喜${name}！你已经成为百万富翁！`,
+      body: `<div style="background:#fffbeb;border:2px dashed #f59e0b;border-radius:14px;padding:14px 12px;margin:6px 0;text-align:center;">
+        <div style="font-size:16px;font-weight:900;color:#92400e;">恭喜你，${name}，成为百万富翁！</div>
+        <div style="font-size:15px;font-weight:900;color:#b91c1c;margin-top:6px;">请截图找爸爸或妈妈领取 RM 100！</div>
+        <div style="font-size:13px;color:#334155;margin-top:10px;line-height:1.6;">
+          爸爸常说：<b>每天进步一点点，就是人生的一大步。</b><br/>
+          今天的每一项选择，都是未来人生的缩影。<br/>
+          愿你们带着智慧和勇气，继续向前走！
+        </div>
+        <div style="margin-top:9px;font-size:11px;color:#5a7060;">耗时：${state.month} 个月 · 现金 RM ${state.cash.toLocaleString()} · 读书 Lv.${state.studyLevel || 0} · AI Lv.${state.aiLevel || 0} · 理财 ${state.financeCount || 0} 份 · 小孩 ${state.kids} 个</div>
+      </div>`,
+      tip: '故事圆满大结局！真正的成功来自于脚踏实地、持续学习和聪明理财。',
+      choices: [
+        { label: '🔄 重新开始新挑战', btnClass: 'btn-3d', onClick: () => { state = freshState(); actors = []; particles = []; floatTexts = []; fallingFruits = []; saveState(); renderUI(); promptNameSelect(); } },
+        { label: '🌴 留下来欣赏我的百万油棕园', btnClass: 'btn-3d blue', onClick: null }
+      ]
+    });
+  }
+
+  function spend(cost) {
+    if (state.cash < cost) {
+      sfxOops();
+      toast(`现金不够哦，需要 RM ${cost.toLocaleString()}`, 'warn');
+      return false;
+    }
+    state.cash -= cost;
+    return true;
+  }
+
+  // =========================================================
+  // LIVE 2D CANVAS WORLD + DETAILED ACTION ANIMATIONS
+  // =========================================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = 640, H = 360;
+  let rafId = null;
+  let tick = 0;
+
+  let actors = [];
+  let particles = [];
+  let fallingFruits = [];
+  let lorryBounce = 0;
+  let houseBounce = 0;
+  let lastBonusTick = 0; // Animated falling oil palm fruit bunches!
+  let floatTexts = [];
+  let clouds = [
+    { x: 70, y: 34, s: 0.9, v: 0.16 },
+    { x: 280, y: 24, s: 1.1, v: 0.12 },
+    { x: 500, y: 38, s: 0.85, v: 0.19 }
+  ];
+  let raindrops = Array.from({ length: 48 }, () => ({
+    x: Math.random() * 800, y: Math.random() * 500, l: 9 + Math.random() * 8, v: 6.5 + Math.random() * 3.5
+  }));
+
+  function getSpotPos(i, plot = getPlot()) {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    // Terrace layout shifts rows in staggered contour pattern!
+    const offset = (plot.layout === 'terrace' && row === 1) ? 0.07 : 0;
+    const x = W * (0.19 + offset + col * 0.26);
+    const y = H * (0.37 + row * 0.24);
+    return { x, y };
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(260, rect.width);
+    H = Math.max(145, rect.height);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function spawnParticles(x, y, color, count, opts = {}) {
+    for (let i = 0; i < count; i++) {
+      const ang = (opts.angle ?? -Math.PI / 2) + (Math.random() - 0.5) * (opts.spread ?? 2.2);
+      const spd = (opts.speed ?? 2.4) * (0.5 + Math.random() * 0.9);
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - (opts.lift ?? 1.1),
+        g: opts.gravity ?? 0.14,
+        r: (opts.size ?? 3.8) * (0.65 + Math.random() * 0.7),
+        color: Array.isArray(color) ? color[i % color.length] : color,
+        life: 1,
+        decay: opts.decay ?? 0.025
+      });
+    }
+  }
+
+  function addFloatText(x, y, text, color = '#fff') {
+    floatTexts.push({ x, y, text, color, life: 1 });
+  }
+
+  function moveActor(actor, tx, ty, speed, onArrive) {
+    actor.tx = tx; actor.ty = ty; actor.speed = speed; actor.onArrive = onArrive;
+  }
+
+  // 1. BULLDOZER CLEARING
+  function runBulldozerSequence() {
+    const p = getPlot();
+    if (busy || overallStage(p) > 0) return;
+    if (!spend(discount(200))) return;
+    busy = true; renderUI();
+    const dozer = { type: 'bulldozer', x: -70, y: getSpotPos(0, p).y, workTimer: 0 };
+    actors.push(dozer);
+    let idx = 0;
+    function nextSpot() {
+      if (idx >= 6) {
+        moveActor(dozer, W + 90, dozer.y, 4.5, () => {
+          actors = actors.filter(a => a !== dozer);
+          busy = false; p.weed = 0; if (p.id === 'A') { state.neglected = false; state.neglectGrowth = 0; } saveState(); renderUI();
+          toast(p.id === 'A' ? '👏 先推芭就做对了！青芭全推平啦！' : `${p.name} 青芭全推平啦！`, 'good'); earnBadge('clear');
+        });
+        return;
+      }
+      const sp = p.spots[idx], pos = getSpotPos(idx, p);
+      moveActor(dozer, pos.x - 32, pos.y + 6, 4.2, () => {
+        dozer.workTimer = 24; sp.shake = 16; sfxRumble();
+        spawnParticles(pos.x, pos.y - 10, ['#2d7a36', '#4ba34c', '#8b5a2b'], 16, { speed: 3.1, size: 4.5 });
+        setTimeout(() => {
+          sp.stage = 1; sfxThud();
+          spawnParticles(pos.x, pos.y, ['#a46e44', '#7c502d', '#d2a375'], 12, { speed: 2.6 });
+          addFloatText(pos.x, pos.y - 20, '推平啦!', '#fef08a');
+          idx++; nextSpot();
+        }, 350);
+      });
+    }
+    nextSpot();
+  }
+
+  // EARLY TEMPTATION TRAPS (先买车 / 先结婚 → 各花 RM 500；若全花光则失败！)
+  function showTrapOutcome(kind) {
+    if (state.cash < discount(200)) {
+      showModal({
+        icon: '💸',
+        title: '挑战失败！钱花光，没钱推芭了！',
+        body: '你一开局把钱拿去买跑车又急着摆酒，现在只剩 <b>RM ' + state.cash + '</b>，连请推土机开芭（RM 200）的钱都不够啦！',
+        tip: '理财第一课：先拿钱去「推芭种油棕」建立收入，赚到大钱再买车娶老婆！',
+        choices: [{
+          label: '🔄 重新选择：这次我先推芭！',
+          btnClass: 'btn-3d',
+          onClick: () => { state = freshState(); actors = []; particles = []; floatTexts = []; saveState(); renderUI(); }
+        }]
+      });
+    } else {
+      const msg = kind === 'car'
+        ? `你花掉了 <b>RM 500</b> 买跑车兜风，启动金只剩 <b>RM ${state.cash}</b>！你看左边：没人打理，<b>野草已经疯长盖过屋子，屋梁都塌下来啦</b>！`
+        : `你花掉了 <b>RM 500</b> 急着摆酒结婚，启动金只剩 <b>RM ${state.cash}</b>！你看左边：没人打理，<b>野草已经疯长盖过屋子，屋梁都塌下来啦</b>！`;
+      showModal({
+        icon: '⚠️',
+        title: '本钱少了一半！赶紧先推芭！',
+        body: msg,
+        tip: '还好还剩钱能请推土机！记住：先「推芭种油棕」赚钱，别再乱花本钱哦！',
+        choices: [{ label: '明白了，马上去推芭！', btnClass: 'btn-3d', onClick: null }]
+      });
+    }
+  }
+
+  function runBuyCarTrap() {
+    if (busy || state.cash <= 0) return;
+    busy = true; renderUI();
+    state.cash = Math.max(0, state.cash - 500);
+    const roadY = H * 0.84;
+    const car = { type: 'sportscar', x: -90, y: roadY };
+    actors.push(car);
+    sfxHorn();
+    addFloatText(W * 0.5, H * 0.48, '买了跑车 -RM 500!', '#fca5a5');
+    state.neglected = true;
+    spawnParticles(W * 0.11, H * 0.25, ['#78350f', '#92400e', '#cbd5e1', '#65a30d'], 24, { speed: 3.0, size: 4.5 });
+    moveActor(car, W + 100, roadY, 6.2, () => {
+      actors = actors.filter(a => a !== car);
+      busy = false; sfxOops(); saveState(); renderUI();
+      showTrapOutcome('car');
+    });
+  }
+
+  function runMarryTooEarlyTrap() {
+    if (busy || state.cash <= 0) return;
+    busy = true; renderUI();
+    state.cash = Math.max(0, state.cash - 500);
+    sfxOops();
+    spawnParticles(W * 0.2, H * 0.3, ['#f472b6', '#fb7185', '#fda4af'], 20, { speed: 2.6, size: 4.5 });
+    addFloatText(W * 0.5, H * 0.45, '急着摆酒结婚 -RM 500!', '#f9a8d4');
+    state.neglected = true;
+    spawnParticles(W * 0.11, H * 0.25, ['#78350f', '#92400e', '#cbd5e1', '#65a30d'], 24, { speed: 3.0, size: 4.5 });
+    setTimeout(() => {
+      busy = false; saveState(); renderUI();
+      showTrapOutcome('marry');
+    }, 900);
+  }
+
+  // 2. EXCAVATOR DIGGING + BASAL FERTILIZER
+  function runDigAndBasalSequence() {
+    const p = getPlot();
+    if (busy || overallStage(p) !== 1) return;
+    if (!spend(discount(150))) return;
+    busy = true; renderUI();
+    const exc = { type: 'excavator', x: -75, y: getSpotPos(0, p).y, armPhase: 0, digging: false };
+    actors.push(exc);
+    let idx = 0;
+    function digNext() {
+      if (idx >= 6) {
+        moveActor(exc, -90, exc.y, 4.5, () => {
+          actors = actors.filter(a => a !== exc);
+          runBasalWorkers();
+        });
+        return;
+      }
+      const pos = getSpotPos(idx, p), sp = p.spots[idx];
+      moveActor(exc, pos.x - 38, pos.y + 6, 4.4, () => {
+        exc.digging = true; sfxRumble();
+        setTimeout(() => {
+          sfxThud(); sp.stage = 2;
+          spawnParticles(pos.x, pos.y + 4, ['#6d4425', '#8e5a34', '#4e2e16'], 14, { speed: 3.0, size: 4 });
+          addFloatText(pos.x, pos.y - 18, '挖好洞!', '#fde68a');
+          exc.digging = false; idx++; digNext();
+        }, 380);
+      });
+    }
+    function runBasalWorkers() {
+      const w1 = { type: 'worker', x: -40, y: getSpotPos(0, p).y, shirt: '#e07a22', carry: 'sack', action: 'walk', actionTimer: 0, bob: 0 };
+      const w2 = { type: 'worker', x: -40, y: getSpotPos(3, p).y, shirt: '#2a9d8f', carry: 'sack', action: 'walk', actionTimer: 0, bob: 2 };
+      actors.push(w1, w2);
+      let done = 0;
+      function run(worker, list) {
+        let k = 0;
+        function step() {
+          if (k >= list.length) {
+            moveActor(worker, -55, worker.y, 4.0, () => {
+              actors = actors.filter(a => a !== worker);
+              if (++done === 2) {
+                busy = false; p.food = Math.min(100, p.food + 25); saveState(); renderUI();
+                toast('挖好洞并撒满鸡粪有机底肥啦！', 'good'); earnBadge('basal');
+              }
+            });
+            return;
+          }
+          const i = list[k], pos = getSpotPos(i, p);
+          moveActor(worker, pos.x - 22, pos.y + 8, 3.8, () => {
+            worker.action = 'fert'; worker.actionTimer = 26;
+            sfxPlant(); p.spots[i].stage = 3;
+            spawnParticles(pos.x, pos.y, ['#c68b44', '#8b5a2b', '#f2c97d'], 18, { speed: 2.3, size: 3.8 });
+            addFloatText(pos.x, pos.y - 20, '撒底肥!', '#fed7aa');
+            setTimeout(() => { worker.action = 'walk'; k++; step(); }, 420);
+          });
+        }
+        step();
+      }
+      run(w1, [0, 1, 2]); run(w2, [3, 4, 5]);
+    }
+    digNext();
+  }
+
+  // 3. TEAM PLANTING SEEDLINGS
+  function runPlantSequence() {
+    const p = getPlot();
+    if (busy || overallStage(p) !== 3) return;
+    if (!spend(discount(250))) return;
+    busy = true; renderUI();
+    const team = [
+      { type: 'worker', x: -40, y: getSpotPos(0, p).y, shirt: '#22a055', carry: 'seedling', action: 'walk', bob: 0, list: [0, 1] },
+      { type: 'worker', x: -40, y: getSpotPos(2, p).y, shirt: '#f59e0b', carry: 'seedling', action: 'walk', bob: 1.5, list: [2, 3] },
+      { type: 'worker', x: -40, y: getSpotPos(4, p).y, shirt: '#3b82f6', carry: 'seedling', action: 'walk', bob: 3, list: [4, 5] }
+    ];
+    actors.push(...team);
+    let finished = 0;
+    team.forEach(w => {
+      let k = 0;
+      function step() {
+        if (k >= w.list.length) {
+          moveActor(w, -60, w.y, 4.2, () => {
+            actors = actors.filter(a => a !== w);
+            if (++finished === team.length) {
+              busy = false; p.health = 100; saveState(); renderUI();
+              toast(`${p.name} 6 棵油棕小苗种下啦！`, 'good'); earnBadge('plant');
+            }
+          });
+          return;
+        }
+        const i = w.list[k], pos = getSpotPos(i, p);
+        moveActor(w, pos.x - 18, pos.y + 8, 3.6, () => {
+          p.spots[i].stage = 4; p.spots[i].age = 0; sfxPlant();
+          spawnParticles(pos.x, pos.y - 4, ['#38bdf8', '#7dd3fc', '#4ade80'], 16, { speed: 2.4, size: 3.8 });
+          addFloatText(pos.x, pos.y - 22, '种下小苗! 🌱', '#bbf7d0');
+          setTimeout(() => { k++; step(); }, 380);
+        });
+      }
+      step();
+    });
+  }
+
+  // 4. VIVID WEEDING ANIMATION (Worker visibly swinging spinning brush-cutter!)
+  function runWeedingSequence() {
+    const p = getPlot();
+    if (busy || overallStage(p) < 4 || p.didWeed) return;
+    const cost = discount(hasTool('mower') ? 40 : 80);
+    if (!spend(cost)) return;
+    busy = true; renderUI();
+    const w = { type: 'worker', x: -40, y: getSpotPos(0, p).y, shirt: '#16a34a', carry: 'mower', action: 'walk', bob: 0 };
+    actors.push(w);
+    let idx = 0;
+    function step() {
+      if (idx >= 6) {
+        moveActor(w, -60, w.y, 4.6, () => {
+          actors = actors.filter(a => a !== w);
+          busy = false; p.weed = 0; p.didWeed = true; p.health = Math.min(100, p.health + 6);
+          saveState(); renderUI(); toast('工人把树底杂草全割干净啦！', 'good');
+        });
+        return;
+      }
+      const pos = getSpotPos(idx, p);
+      moveActor(w, pos.x - 24, pos.y + 12, 4.2, () => {
+        w.action = 'weed';
+        sfxRumble();
+        // Continuous grass clippings burst while worker cuts!
+        const burst = setInterval(() => {
+          spawnParticles(pos.x + (Math.random() - 0.5) * 16, pos.y + 12, ['#4d7c0f', '#65a30d', '#a3e635'], 5, { speed: 2.6, size: 3.4 });
+        }, 90);
+        setTimeout(() => {
+          clearInterval(burst);
+          p.spots[idx].weedAmt = 0;
+          addFloatText(pos.x, pos.y - 14, '除草干净! 🌿', '#d9f99d');
+          w.action = 'walk';
+          idx++; step();
+        }, 420);
+      });
+    }
+    step();
+  }
+
+  // 5. VIVID FERTILIZING ANIMATION (Workers visibly scooping & tossing arcs of fertilizer!)
+  function runFertilizeSequence(kind) {
+    const p = getPlot();
+    if (busy || overallStage(p) < 4 || p.didFert) return;
+    const cfg = {
+      grow: { name: '长高肥', cost: 110, food: 30, rainSafe: false, colors: ['#22c55e', '#86efac', '#4ade80'] },
+      fruit: { name: '结果肥', cost: 130, food: 34, rainSafe: false, colors: ['#f97316', '#fdba74', '#fb923c'] },
+      organic: { name: '有机肥', cost: 100, food: 26, rainSafe: true, colors: ['#92400e', '#d97706', '#b45309'] }
+    }[kind];
+    if (!spend(discount(cfg.cost))) return;
+    busy = true; renderUI();
+    const w1 = { type: 'worker', x: -40, y: getSpotPos(0, p).y, shirt: '#0284c7', carry: 'sack', action: 'walk', bob: 0 };
+    const w2 = { type: 'worker', x: -40, y: getSpotPos(3, p).y, shirt: '#ea580c', carry: 'sack', action: 'walk', bob: 2 };
+    actors.push(w1, w2);
+    let done = 0;
+    function run(worker, list) {
+      let k = 0;
+      function step() {
+        if (k >= list.length) {
+          moveActor(worker, -60, worker.y, 4.4, () => {
+            actors = actors.filter(a => a !== worker);
+            if (++done === 2) {
+              busy = false; p.didFert = true;
+              if (state.isRain && !cfg.rainSafe) {
+                p.food = Math.min(100, p.food + 10); sfxOops();
+                toast('大雨把化肥冲走一半啦，雨天选有机肥最棒！', 'warn');
+              } else {
+                const bonus = (kind === 'grow' && maxAge(p) < 5) ? 8 : (kind === 'fruit' && maxAge(p) >= 5 ? 10 : 0);
+                p.food = Math.min(100, p.food + cfg.food + bonus);
+                p.health = Math.min(100, p.health + 5);
+                toast(`工人们施完${cfg.name}，小树吃得饱饱的！`, 'good');
+                if (state.isRain && cfg.rainSafe) earnBadge('rain');
+              }
+              saveState(); renderUI();
+            }
+          });
+          return;
+        }
+        const pos = getSpotPos(list[k], p);
+        moveActor(worker, pos.x - 24, pos.y + 10, 4.0, () => {
+          worker.action = 'fert';
+          sfxPlant();
+          // Throw 2 distinct waves of fertilizer pellets visibly from worker's hand to tree base!
+          const throwWave = () => {
+            if (state.isRain && !cfg.rainSafe) {
+              spawnParticles(pos.x, pos.y + 6, cfg.colors, 12, { angle: Math.PI / 2, spread: 0.7, speed: 3.3, lift: -1 });
+            } else {
+              spawnParticles(worker.x + 12, worker.y - 6, cfg.colors, 12, { angle: -0.35, spread: 0.55, speed: 3.2, size: 3.8 });
+            }
+          };
+          throwWave();
+          setTimeout(throwWave, 180);
+          addFloatText(pos.x, pos.y - 20, state.isRain && !cfg.rainSafe ? '被雨冲走!' : `撒${cfg.name}!`, state.isRain && !cfg.rainSafe ? '#fca5a5' : '#fef08a');
+          setTimeout(() => { worker.action = 'walk'; k++; step(); }, 460);
+        });
+      }
+      step();
+    }
+    run(w1, [0, 1, 2]); run(w2, [3, 4, 5]);
+  }
+
+  // 6. CHOOSE FRUIT STATION MODAL (四眼仔油棕 vs 阿明果站 vs 阿强果站)
+  function openStationModal() {
+    const p = getPlot();
+    if (busy || p.ripeFruit < 0.4) return;
+    const siyanPrice = state.basePrice - 80;   // 表面价格最低，但实秤足重！
+    const mingPrice = state.basePrice + 120;   // 表面价格最高，但吃秤头 -28%！
+    const qiangPrice = state.basePrice + 20;   // 表面价格中等，又偷果又吃秤头 -38%！
+
+    showModal({
+      icon: '⚖️',
+      title: '选择卖果站！要把油棕果卖给谁？',
+      body: `本批共有 <b>${p.ripeFruit.toFixed(1)} 吨</b> 新鲜油棕果。别只看表面报价，小心「吃秤头」和「偷果」哦！`,
+      tip: '做生意看长远：名声好、秤头准的果站，最后拿到手的钱才真正最多！',
+      choices: [
+        {
+          cls: 'station-btn best',
+          html: `
+            <div class="st-top"><span>👓 四眼仔油棕站</span><span class="st-price low">RM ${siyanPrice}/吨（价格最低）</span></div>
+            <div class="st-tags"><span class="st-tag good">⚖️ 秤头最好最准</span><span class="st-tag gold">🏆 名声最好</span><span class="st-tag good">💯 绝不偷果</span></div>
+            <div class="st-desc">报价虽然最低，但老实公道、足秤实付，口碑一流！</div>
+          `,
+          onClick: () => runHarvestSequence({ id: 'siyanzai', name: '四眼仔油棕', price: siyanPrice, stealRate: 0, leakRate: 0 })
+        },
+        {
+          cls: 'station-btn bad',
+          html: `
+            <div class="st-top"><span>😒 阿明果站</span><span class="st-price">RM ${mingPrice}/吨（价格最高）</span></div>
+            <div class="st-tags"><span class="st-tag gold">💸 报价最高</span><span class="st-tag bad">🕵️ 听说会吃秤头</span></div>
+            <div class="st-desc">门口写着全镇最高价，但传闻电子秤暗地里扣重量……</div>
+          `,
+          onClick: () => runHarvestSequence({ id: 'aming', name: '阿明果站', price: mingPrice, stealRate: 0.28, leakRate: 0 })
+        },
+        {
+          cls: 'station-btn bad',
+          html: `
+            <div class="st-top"><span>😠 阿强果站</span><span class="st-price">RM ${qiangPrice}/吨（价格中等）</span></div>
+            <div class="st-tags"><span class="st-tag bad">🕵️ 听说偷果</span><span class="st-tag bad">⚖️ 又吃秤头</span></div>
+            <div class="st-desc">报价中等看似不错，但听说又偷果又做秤头手脚！</div>
+          `,
+          onClick: () => runHarvestSequence({ id: 'aqiang', name: '阿强果站', price: qiangPrice, stealRate: 0.20, leakRate: 0.18 })
+        }
+      ]
+    });
+  }
+
+  // 7. VIVID HARVESTING (POLE CHOPPING + FALLING FRUIT BUNCHES) & LORRY DELIVERY
+  function runHarvestSequence(station) {
+    const p = getPlot();
+    if (busy || p.ripeFruit < 0.4) return;
+    state.stationSign = station.name;
+    busy = true; renderUI();
+    const roadY = H * 0.84;
+    const lorry = { type: 'lorry', x: -100, y: roadY, load: 0, stuck: false };
+    actors.push(lorry); sfxHorn();
+
+    if (state.isRain && !hasTool('bridge')) {
+      moveActor(lorry, W * 0.46, roadY, 3.6, () => {
+        lorry.stuck = true; sfxOops();
+        spawnParticles(lorry.x, roadY + 10, ['#78350f', '#92400e', '#451a03'], 18, { speed: 3.2, size: 4.5 });
+        addFloatText(lorry.x, roadY - 32, '卡泥啦！需要小涵管桥!', '#fde047');
+        setTimeout(() => {
+          lorry.stuck = false;
+          moveActor(lorry, -110, roadY, 3.2, () => {
+            actors = actors.filter(a => a !== lorry);
+            busy = false; renderUI();
+            openStuckMudVideoModal();
+          });
+        }, 1100);
+      });
+      return;
+    }
+
+    moveActor(lorry, W * 0.48, roadY, 4.2, () => {
+      const w = { type: 'worker', x: lorry.x, y: roadY - 10, shirt: '#dc2626', carry: 'sickle', action: 'walk', bob: 0 };
+      actors.push(w);
+      let idx = 0;
+      function chopNext() {
+        if (idx >= 6) {
+          moveActor(w, lorry.x, roadY - 8, 4.8, () => {
+            actors = actors.filter(a => a !== w);
+            sfxHorn();
+            moveActor(lorry, W + 110, roadY, 5.0, () => {
+              actors = actors.filter(a => a !== lorry);
+              const mult = hasTool('sickle') ? 1.25 : 1.0;
+              const rawTons = +(p.ripeFruit * mult).toFixed(2);
+              const lostRatio = station.stealRate + station.leakRate;
+              const paidTons = +(rawTons * (1 - lostRatio)).toFixed(2);
+              const vipBonus = (station.id === 'siyanzai' && getInsiderTier() >= 3) ? 1.10 : 1.0;
+              const gross = Math.round(paidTons * station.price * vipBonus);
+              const fee = hasTool('lorry') ? 0 : 100;
+              const net = Math.max(80, gross - fee);
+
+              p.ripeFruit = 0;
+              state.cash += net;
+              busy = false;
+
+              if (station.id === 'siyanzai') {
+                sfxCoin();
+                spawnParticles(W * 0.78, roadY - 22, ['#fbbf24', '#f59e0b', '#fef08a'], 24, { speed: 3.4, size: 4.5 });
+                addFloatText(W * 0.72, roadY - 44, `四眼仔油棕 +RM ${net.toLocaleString()}!`, '#fef08a');
+                const vipTxt = vipBonus > 1 ? '（含贵人VIP +10%！）' : '';
+                state.reputation = (state.reputation || 20) + 5;
+                toast(`👓 四眼仔油棕足秤实付 ${paidTons} 吨${vipTxt}！实赚 RM ${net.toLocaleString()} · 名声 +5`, 'good');
+                state.siyanSales = (state.siyanSales || 0) + 1; earnBadge('station'); checkChallenges(); checkInsiderTipUnlock();
+              } else {
+                sfxOops();
+                const badReason = station.id === 'aming'
+                  ? `😱 表面最高价却是大坑！阿明果站暗地里<b>吃秤头</b>，原本 ${rawTons} 吨只算你 ${paidTons} 吨，实际只拿到 <b>RM ${net.toLocaleString()}</b>！还不如四眼仔足秤实在！`
+                  : `😤 惨啦！阿强果站<b>又偷果又吃秤头</b>，原本 ${rawTons} 吨大缩水成 ${paidTons} 吨，才卖了 <b>RM ${net.toLocaleString()}</b>！`;
+                addFloatText(W * 0.72, roadY - 44, `被坑啦! 仅 RM ${net}`, '#fca5a5');
+                showModal({
+                  icon: '😱',
+                  title: `${station.name} 结算吃大亏！`,
+                  body: badReason,
+                  tip: '下次记得选「👓 四眼仔油棕站」，报价虽低但秤头最准、名声最好、绝不偷果！'
+                });
+              }
+              if (!state.seenFirstHarvestVideo) {
+                state.seenFirstHarvestVideo = true;
+                saveState(); renderUI();
+                setTimeout(() => openFirstHarvestVideoModal(), 550);
+              } else {
+                saveState(); renderUI();
+              }
+            });
+          });
+          return;
+        }
+        const pos = getSpotPos(idx, p);
+        moveActor(w, pos.x - 18, pos.y + 8, 5.0, () => {
+          w.action = 'chop';
+          p.spots[idx].shake = 10;
+          sfxThud();
+          // Spawn a falling bright orange fruit bunch that drops & bounces!
+          fallingFruits.push({ x: pos.x + 6, y: pos.y - 16, vy: -1.5, groundY: pos.y + 12, life: 36 });
+          setTimeout(() => {
+            p.spots[idx].ripe = false;
+            lorry.load = Math.min(6, lorry.load + 1);
+            spawnParticles(pos.x, pos.y - 8, ['#ea580c', '#dc2626', '#fb923c'], 10, { speed: 2.6, size: 4 });
+            addFloatText(pos.x, pos.y - 24, '割果! 🪓🟠', '#fed7aa');
+            w.action = 'walk';
+            idx++; chopNext();
+          }, 300);
+        });
+      }
+      chopNext();
+    });
+  }
+
+  function openFirstHarvestVideoModal() {
+    document.getElementById('mIcon').textContent = '🎬';
+    document.getElementById('mTitle').textContent = '第一次砍果大丰收！真实油棕园实拍';
+    document.getElementById('mBody').innerHTML = `
+      <div style="font-size:12px;color:#334155;margin-bottom:6px;">
+        这是真实的油棕园现场！辛勤照顾油棕树后，路边堆满了红彤彤的新鲜油棕果串！
+      </div>
+      <video id="fhVideo" src="first_harvest.mp4" controls autoplay muted playsinline loop
+        style="width:100%;max-height:50vh;border-radius:12px;background:#0f172a;display:block;margin:0 auto;box-shadow:0 6px 18px rgba(0,0,0,0.22);"></video>
+      <div id="fhErr" style="display:none;margin-top:8px;font-size:11px;color:#b45309;background:#fef3c7;padding:6px 9px;border-radius:8px;">
+        找不到视频文件：请确认 <b>first_harvest.mp4</b> 和 <b>index.html</b> 放在同一个文件夹里哦！
+      </div>
+    `;
+    document.getElementById('mTip').style.display = 'block';
+    document.getElementById('mTip').textContent = '💡 点击下方「开启声音」可以听真实油棕园的大自然虫鸣声！';
+    const cWrap = document.getElementById('mChoices');
+    cWrap.innerHTML = `<div style="display:flex;gap:8px;">
+      <button class="btn-3d blue" id="btnFhSound" style="flex:1;">🔊 开启声音</button>
+      <button class="btn-3d" id="btnFhClose" style="flex:1.3;">🎉 继续经营油棕园</button>
+    </div>`;
+    const vid = document.getElementById('fhVideo');
+    vid.addEventListener('error', () => {
+      document.getElementById('fhErr').style.display = 'block';
+    });
+    document.getElementById('btnFhSound').addEventListener('click', (ev) => {
+      vid.muted = !vid.muted;
+      if (!vid.muted) vid.play().catch(() => {});
+      ev.currentTarget.textContent = vid.muted ? '🔊 开启声音' : '🔇 静音';
+    });
+    document.getElementById('btnFhClose').addEventListener('click', () => {
+      vid.pause();
+      document.getElementById('modalBg').classList.remove('open');
+    });
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  function openStuckMudVideoModal() {
+    document.getElementById('mIcon').textContent = '🚚';
+    document.getElementById('mTitle').textContent = '没建涵管桥，罗里沉车卡泥啦！';
+    document.getElementById('mBody').innerHTML = `
+      <div style="font-size:12px;color:#334155;margin-bottom:6px;">
+        下雨天没有放<b>小涵管桥</b>，真实的油棕园就是这样——整辆罗里深深陷进泥坑里开不动！
+      </div>
+      <video id="mudVideo" src="stuck_mud.mp4" controls autoplay muted playsinline loop
+        style="width:100%;max-height:48vh;border-radius:12px;background:#0f172a;display:block;margin:0 auto;box-shadow:0 6px 18px rgba(0,0,0,0.22);"></video>
+      <div id="mudErr" style="display:none;margin-top:8px;font-size:11px;color:#b45309;background:#fef3c7;padding:6px 9px;border-radius:8px;">
+        找不到视频文件：请确认 <b>stuck_mud.mp4</b> 和 <b>index.html</b> 放在同一个文件夹里哦！
+      </div>
+    `;
+    document.getElementById('mTip').style.display = 'block';
+    document.getElementById('mTip').textContent = '💡 解决办法：去「🛠 工具」建一座「小涵管桥（RM 500）」，雨天就不怕沉车啦！';
+    const cWrap = document.getElementById('mChoices');
+    cWrap.innerHTML = `<div style="display:flex;gap:8px;">
+      <button class="btn-3d blue" id="btnMudSound" style="flex:1;">🔊 开启声音</button>
+      <button class="btn-3d" id="btnMudClose" style="flex:1.3;">🛠 去建小涵管桥</button>
+    </div>`;
+    const vid = document.getElementById('mudVideo');
+    vid.addEventListener('error', () => {
+      document.getElementById('mudErr').style.display = 'block';
+    });
+    document.getElementById('btnMudSound').addEventListener('click', (ev) => {
+      vid.muted = !vid.muted;
+      if (!vid.muted) vid.play().catch(() => {});
+      ev.currentTarget.textContent = vid.muted ? '🔊 开启声音' : '🔇 静音';
+    });
+    document.getElementById('btnMudClose').addEventListener('click', () => {
+      vid.pause();
+      document.getElementById('modalBg').classList.remove('open');
+      state.tab = 'tools';
+      renderUI();
+    });
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  // SMART INVESTMENTS & TEMPTATIONS (读书 / 保险 / 金融 / 糖果 / 玩具 / 豪华名车)
+  function doStudy() {
+    if (busy || (state.studyLevel || 0) >= 3) return;
+    const cost = discount(600 + (state.studyLevel || 0) * 200);
+    if (!spend(cost)) return;
+    state.studyLevel = (state.studyLevel || 0) + 1;
+    sfxFanfare();
+    toast(`📚 读书升级 Lv.${state.studyLevel}！油棕果产量永久 +${state.studyLevel * 20}%！`, 'good');
+    earnBadge('study');
+    saveState(); renderUI();
+  }
+
+  function doLearnAI() {
+    if (busy || (state.aiLevel || 0) >= 3) return;
+    const cost = discount(1200 + (state.aiLevel || 0) * 600);
+    if (!spend(cost)) return;
+    state.aiLevel = (state.aiLevel || 0) + 1;
+    sfxFanfare();
+    if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
+    earnBadge('ai');
+    saveState(); renderUI();
+    openAIAdvisorModal();
+  }
+
+  function openAIAdvisorModal() {
+    const plotB = state.plots[1];
+    const plotC = state.plots[2];
+    const aiLv = state.aiLevel || 0;
+    let tipText = '';
+    let actionLabel = '收下 AI 建议';
+    let actionFn = null;
+
+    if (!plotB.unlocked && state.cash >= 2800) {
+      tipText = 'AI 数据分析：你的现金很充足，立刻扩建 <b>B段新芭</b>，果产量直接翻倍！';
+      actionLabel = '跟进建议：去买 B段新芭';
+      actionFn = () => openBuyLandModal();
+    } else if (!plotC.unlocked && state.cash >= 4800) {
+      tipText = 'AI 数据分析：建议扩建 <b>C段大芭（优先选有水源黄金芭）</b>，配合 AI 加速，最快冲上 100 万！';
+      actionLabel = '跟进建议：选择 C段园地';
+      actionFn = () => openBuyPlotCModal();
+    } else if ((state.financeCount || 0) < 5 && state.cash >= 1500) {
+      const nextDiv = Math.round(180 * (1 + aiLv * 0.5));
+      tipText = `AI 投资顾问：现在追投 <b>金融理财</b> 最划算！搭配 AI Lv.${aiLv}，每份每月稳拿 <b>+RM ${nextDiv}</b> 分红，雪球越滚越大！`;
+      actionLabel = '一键跟进投资（RM 1,500）';
+      actionFn = () => doBuyFinance();
+    } else {
+      tipText = `AI 顾问总结：目前 AI Lv.${aiLv} 已让油棕果产量 <b>+${aiLv * 35}%</b>、理财分红 <b>+${aiLv * 50}%</b>！继续卖果选「四眼仔油棕」，很快突破 100 万！`;
+    }
+
+    showModal({
+      icon: '🤖',
+      title: `AI 智慧投资顾问（Lv.${aiLv}）`,
+      body: tipText,
+      tip: '越早学习 AI 并跟进复利投资，离 RM 1,000,000 百万富翁目标就越近！',
+      choices: actionFn
+        ? [{ label: actionLabel, btnClass: 'btn-3d', onClick: actionFn }, { label: '我先自己看看', btnClass: 'btn-3d blue', onClick: null }]
+        : [{ label: actionLabel, btnClass: 'btn-3d', onClick: null }]
+    });
+  }
+
+  function openBuyPlotCModal() {
+    const plotC = state.plots[2];
+    if (busy || plotC.unlocked) return;
+    showModal({
+      icon: '💧',
+      title: '扩建第 3 个园子：C段大芭选址！',
+      body: '你有 3 种不同条件和价格的园地可选，想好再下手：',
+      tip: '有水源的园地虽贵，但旱季不怕干、长期产果最稳最多！',
+      choices: [
+        {
+          cls: 'station-btn best',
+          html: `<div class="st-top"><span>💧 有水源黄金芭${state.hasInsiderTip ? '（贵人内部价！）' : '（推荐！）'}</span><span class="st-price">${state.hasInsiderTip ? '<s style="color:#94a3b8;font-size:10px;">RM 6,500</s> RM 4,200' : 'RM 6,500'}</span></div><div class="st-desc">${state.hasInsiderTip ? '<b>好名声信息差立省 RM 2,300！</b>' : ''}自带小河灌溉，养分保持超好，产量 <b>+25%</b>！</div>`,
+          onClick: () => buyPlotC('flat', true, state.hasInsiderTip ? 4200 : 6500, 'C段·水源芭')
+        },
+        {
+          cls: 'station-btn',
+          html: `<div class="st-top"><span>📐 平坦常规芭</span><span class="st-price">RM 4,800</span></div><div class="st-desc">价格适中、地形平整工整，机器与罗里都好走。</div>`,
+          onClick: () => buyPlotC('flat', false, 4800, 'C段·平地芭')
+        },
+        {
+          cls: 'station-btn',
+          html: `<div class="st-top"><span>⛰️ 陡峭斜坡芭（最便宜）</span><span class="st-price">RM 3,200</span></div><div class="st-desc">便宜好入手，采用梯田排法，适合预算紧时先开荒！</div>`,
+          onClick: () => buyPlotC('terrace', false, 3200, 'C段·斜坡芭')
+        },
+        { label: '先考虑一下', btnClass: 'btn-3d blue', onClick: null }
+      ]
+    });
+  }
+
+  function buyPlotC(layout, water, cost, label) {
+    if (!spend(cost)) return;
+    const plotC = state.plots[2];
+    plotC.unlocked = true;
+    plotC.layout = layout;
+    plotC.water = water;
+    plotC.name = label;
+    state.activePlotId = 'C';
+    state.tab = 'work';
+    sfxFanfare();
+    if (typeof confetti === 'function') confetti({ particleCount: 95, spread: 80, origin: { y: 0.58 } });
+    toast(`🎉 成功买下 ${label}！准备开荒种下第三片油棕林！`, 'good');
+    earnBadge('plotc');
+    saveState(); renderUI();
+  }
+
+  function checkInsiderTipUnlock() {
+    const tier = getInsiderTier();
+    if (state.insiderTierSeen === undefined) state.insiderTierSeen = state.hasInsiderTip ? 2 : 0;
+    if (tier >= 2) state.hasInsiderTip = true;
+
+    if (tier >= 1 && state.insiderTierSeen < 1) {
+      state.insiderTierSeen = 1;
+      sfxFanfare();
+      showModal({
+        icon: '🤝',
+        title: '解锁贵人特权①：熟客农资 85 折！',
+        body: '农资店老板看到你<b>懂礼貌、讲信用、又懂得感恩</b>，把你当成自己人：<br/><br/><b>“以后来我这里买肥料、除草、工具，全部给你熟客内部价 85 折！”</b>',
+        tip: '好口碑就像存折：每次买东西都能省下真金白银！',
+        choices: [{ label: '太棒了！继续做好人！', btnClass: 'btn-3d', onClick: null }]
+      });
+    } else if (tier >= 2 && state.insiderTierSeen < 2) {
+      state.insiderTierSeen = 2;
+      state.hasInsiderTip = true;
+      sfxFanfare();
+      showModal({
+        icon: '🌟',
+        title: '解锁贵人特权②：「贵人信息差」好地特价！',
+        body: '村里的老前辈和邻居叔叔听说你<b>既孝顺父母、又感恩公公婆婆、做事还讲信用</b>，悄悄给你透了两个内部好消息：<br/><br/><b>• B段新芭：RM 2,800 → RM 2,300（立省 RM 500！）<br/>• C段【有水源黄金芭】：RM 6,500 → RM 4,200（立省 RM 2,300！）</b>',
+        tip: '这就是人生真正的宝藏：饮水思源 + 好名声 → 好人脉 → 别人拿不到的信息差和更便宜的好机会！',
+        choices: [{ label: '谢谢叔叔！我要继续做好人！', btnClass: 'btn-3d', onClick: null }]
+      });
+    } else if (tier >= 3 && state.insiderTierSeen < 3) {
+      state.insiderTierSeen = 3;
+      sfxFanfare();
+      showModal({
+        icon: '👑',
+        title: '解锁贵人特权③：德高望重 VIP + 行情内幕！',
+        body: '你在村里已经是有口皆碑的诚信好园主啦！四眼仔果站和老前辈主动给你最高礼遇：<br/><br/><b>• 四眼仔卖果额外奖励 +10% 贵人忠实价！<br/>• 每月自动提醒天气和果价内幕行情！</b>',
+        tip: '做人越厚道，路就越宽，贵人会主动把最好的机会送到你面前！',
+        choices: [{ label: '饮水思源，不忘初心！', btnClass: 'btn-3d', onClick: null }]
+      });
+    }
+  }
+
+  const FILIAL_STORIES = [
+    '公公婆婆拉着你的手，笑着讲起当年白手起家开荒的故事，全家人心里暖暖的！',
+    '爸爸妈妈夸你懂事又孝顺，说：“会感恩的孩子，走到哪里都会遇到贵人。”',
+    '你买来长辈最爱吃的补品，大家围坐一起喝茶聊天，笑声传出好远！',
+    '爷爷拍拍你的肩膀说：“饮水思源，记住谁帮过你，福气才会越来越厚。”'
+  ];
+
+  function doFilialPiety() {
+    if (busy) return;
+    if (!spend(300)) return;
+    state.filialCount = (state.filialCount || 0) + 1;
+    state.reputation = (state.reputation || 20) + 25;
+    sfxFanfare();
+    earnBadge('filial');
+    const story = FILIAL_STORIES[(state.filialCount - 1) % FILIAL_STORIES.length];
+    toast(`🙏 ${story} 名声 +25！`, 'good');
+    checkInsiderTipUnlock();
+    saveState(); renderUI();
+  }
+
+  function doTreatWorkers() {
+    if (busy || (state.workerTreat || 0) >= 3) return;
+    if (!spend(260)) return;
+    state.workerTreat = (state.workerTreat || 0) + 1;
+    state.reputation = (state.reputation || 20) + 12;
+    sfxCoin();
+    earnBadge('kind');
+    toast(`☕ 请工人喝茶发奖金！干劲十足，果量永久 +${state.workerTreat * 8}%，名声 +12！`, 'good');
+    checkInsiderTipUnlock();
+    saveState(); renderUI();
+  }
+
+  function doFixVillageRoad() {
+    if (busy) return;
+    if (!spend(500)) return;
+    state.reputation = (state.reputation || 20) + 25;
+    sfxFanfare();
+    earnBadge('kind');
+    toast('🛣️ 帮村里修好路！乡亲们竖大拇指，名声 +25！', 'good');
+    checkInsiderTipUnlock();
+    saveState(); renderUI();
+  }
+
+  const HARMONY_STORIES = [
+    '姐姐带着弟弟妹妹一起捡散果、数果串，大家分工合作，半天就做完了一整天的活！',
+    '大家一起分享刚摘下的新鲜水果，有福同享、有难同当，油棕园里笑声不断！',
+    '哥哥姐姐耐心教年幼的弟妹怎么分清熟果和青果，越小的孩子也学会帮忙啦！',
+    '爸妈看着你们手牵手互相照顾，笑着说：“兄弟姐妹同心，黄土也能变成金！”'
+  ];
+
+  function doSiblingHarmony() {
+    if (busy || (state.harmonyCount || 0) >= 3) return;
+    if (!spend(150)) return;
+    state.harmonyCount = (state.harmonyCount || 0) + 1;
+    state.reputation = (state.reputation || 20) + 15;
+    sfxFanfare();
+    earnBadge('harmony');
+    const story = HARMONY_STORIES[(state.harmonyCount - 1) % HARMONY_STORIES.length];
+    toast(`🤲 ${story} 果量永久 +${state.harmonyCount * 6}%，名声 +15！`, 'good');
+    checkInsiderTipUnlock();
+    saveState(); renderUI();
+  }
+
+  function doBuyInsurance() {
+    if (busy || state.hasInsurance) return;
+    if (!spend(800)) return;
+    state.hasInsurance = true;
+    sfxFanfare();
+    showModal({
+      icon: '🛡️',
+      title: '成功投保「果园与健康安心保」！',
+      body: '以后不管遇到<b>大风暴损毁果园</b>，还是<b>生病住院看医生</b>，保险公司都会帮你全额赔付，守住辛苦赚来的钱！',
+      tip: '聪明的小园主既会赚钱，也会提前给未来买一把安全伞。'
+    });
+    earnBadge('insurance');
+    saveState(); renderUI();
+  }
+
+  function doBuyFinance() {
+    if (busy || (state.financeCount || 0) >= 5) return;
+    if (!spend(1500)) return;
+    state.financeCount = (state.financeCount || 0) + 1;
+    sfxCoin();
+    toast(`💹 金融投资成功（第 ${state.financeCount} 份）！每月稳收 +RM ${state.financeCount * 180}！`, 'good');
+    earnBadge('finance');
+    saveState(); renderUI();
+  }
+
+  function doBuyCandy() {
+    if (busy) return;
+    if (!spend(80)) return;
+    const p = getPlot();
+    state.candyCount = (state.candyCount || 0) + 1;
+    p.health = Math.max(20, p.health - 14);
+    sfxOops();
+    if (state.candyCount >= 2) {
+      const dent = Math.min(state.cash, 150);
+      state.cash -= dent;
+      showModal({
+        icon: '🦷',
+        title: '糖果吃太多蛀牙啦！',
+        body: `忍不住又买了甜滋滋的糖果，结果牙疼看牙医又花了 <b>RM ${dent}</b>，而且<b>健康下降 14%</b>！`,
+        tip: '健康是最宝贵的财富，糖果偶尔解馋就好，别天天吃哦。'
+      });
+    } else {
+      toast('🍬 吃糖很开心，但健康下降 14% 啦，小心蛀牙！', 'warn');
+    }
+    saveState(); renderUI();
+  }
+
+  function doBuyToy() {
+    if (busy) return;
+    if (!spend(220)) return;
+    const p = getPlot();
+    state.toyCount = (state.toyCount || 0) + 1;
+    p.weed = Math.min(100, p.weed + 28);
+    p.health = Math.max(20, p.health - 8);
+    p.spots.forEach(sp => { sp.weedAmt = 1; });
+    sfxOops();
+    showModal({
+      icon: '🧸',
+      title: '光顾着玩玩具，果园长满杂草啦！',
+      body: '花 <b>RM 220</b> 买了新玩具天天玩，结果忘了巡芭除草——<b>杂草暴增 28%</b>，小树健康也掉了一点！',
+      tip: '先完成工作和照顾油棕树，再适度奖励自己玩一会儿。'
+    });
+    saveState(); renderUI();
+  }
+
+  function doBuyLuxuryCar() {
+    if (busy || state.hasLuxuryCar) return;
+    if (!spend(3800)) return;
+    state.hasLuxuryCar = true;
+    const roadY = H * 0.84;
+    const car = { type: 'sportscar', x: -90, y: roadY };
+    actors.push(car);
+    sfxHorn();
+    addFloatText(W * 0.5, H * 0.45, '买豪华名车 -RM 3,800!', '#fca5a5');
+    moveActor(car, W + 100, roadY, 6.2, () => {
+      actors = actors.filter(a => a !== car);
+      showModal({
+        icon: '🏎️',
+        title: '名车虽帅，但它是「会吃钱的怪兽」！',
+        body: '你一次花掉了 <b>RM 3,800</b> 买豪华名车，而且从下个月开始，<b>每个月都要白交供车/油费/维修费 RM 280</b>，车本身也不会帮你生出一颗油棕果！',
+        tip: '大财商秘密：先买能帮你赚钱的「资产」（油棕芭、读书、金融理财），少买一直吃钱的「负债」（豪华名车）。'
+      });
+      saveState(); renderUI();
+    });
+  }
+
+  // LIFE & EXPANSION ACTIONS (娶老婆 / 生小孩 / 买新芭重布局)
+  function doMarry() {
+    if (busy || state.married) return;
+    if (!spend(2200)) return;
+    state.married = true;
+    sfxFanfare();
+    if (typeof confetti === 'function') confetti({ particleCount: 85, spread: 70, origin: { y: 0.6 } });
+    toast('💍 恭喜迎娶贤惠老婆！以后农资和工具都省 10%！', 'good');
+    earnBadge('marry');
+    saveState(); renderUI();
+  }
+
+  function doHaveKid() {
+    if (busy || !state.married || state.kids >= 4) return;
+    if (!spend(1600)) return;
+    state.kids += 1;
+    sfxFanfare();
+    if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
+    toast(`👶 喜得第 ${state.kids} 个可爱宝宝！快看草地上多了一个小朋友！`, 'good');
+    earnBadge('kids');
+    saveState(); renderUI();
+  }
+
+  function getPlotBPrice() {
+    return state.hasInsiderTip ? 2300 : 2800;
+  }
+  function openBuyLandModal() {
+    const plotB = state.plots[1];
+    if (busy || plotB.unlocked) return;
+    const pHtml = state.hasInsiderTip ? `<s style="color:#94a3b8;font-size:10px;">RM 2,800</s> RM 2,300` : `RM 2,800`;
+    showModal({
+      icon: '🗺️',
+      title: '买多一段新青芭（B段新芭）！',
+      body: `价格 <b>${pHtml}</b>${state.hasInsiderTip ? '（贵人信息差立省 RM 500！）' : ''}。买下后你可以选择新芭的种植布局，重新派推土机开芭、挖洞、放底肥、种新油棕！`,
+      tip: '平地选 30尺标准排法，斜坡地选梯田布局更有层次感！',
+      choices: [
+        {
+          cls: 'station-btn best',
+          html: `<div class="st-top"><span>⛰️ 斜坡梯田布局（推荐体验）</span><span class="st-price">${pHtml}</span></div><div class="st-desc">错落梯田排法，防雨水冲刷，画面超有油棕园感觉！</div>`,
+          onClick: () => buyNewPlot('terrace')
+        },
+        {
+          cls: 'station-btn',
+          html: `<div class="st-top"><span>📐 30尺标准平地布局</span><span class="st-price">${pHtml}</span></div><div class="st-desc">整整齐齐两排，方便推土机与工人作业！</div>`,
+          onClick: () => buyNewPlot('flat')
+        },
+        { label: '先等等再买', btnClass: 'btn-3d blue', onClick: null }
+      ]
+    });
+  }
+
+  function buyNewPlot(layout) {
+    if (!spend(getPlotBPrice())) return;
+    const plotB = state.plots[1];
+    plotB.unlocked = true;
+    plotB.layout = layout;
+    state.activePlotId = 'B';
+    state.tab = 'work';
+    sfxFanfare();
+    if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+    toast('🎉 买下 B段新青芭！快派推土机重新开荒吧！', 'good');
+    earnBadge('expand');
+    saveState(); renderUI();
+  }
+
+  function nextMonth() {
+    if (busy) return;
+    state.month += 1;
+    state.isRain = Math.random() < 0.30;
+    state.basePrice = 740 + Math.round(Math.random() * 180);
+
+    state.plots.filter(p => p.unlocked).forEach(p => {
+      p.didFert = false;
+      p.didWeed = false;
+      if (overallStage(p) === 4) {
+        p.spots.forEach(s => { s.age += 1; s.weedAmt = 1; });
+        const weedAdd = (state.isRain ? 22 : 14) - (hasTool('mower') ? 6 : 0);
+        p.weed = Math.min(100, p.weed + Math.max(5, weedAdd));
+        p.food = Math.max(0, p.food - (maxAge(p) >= 5 ? 16 : 12));
+        if (p.food < 25 || p.weed > 70) p.health = Math.max(30, p.health - 12);
+        else p.health = Math.min(100, p.health + 6);
+        if (p.water) p.food = Math.min(100, p.food + 6); // 水源芭养分保持更好！
+        if (maxAge(p) >= 5) {
+          const studyBonus = 1 + (state.studyLevel || 0) * 0.2;
+          const aiBonus = 1 + (state.aiLevel || 0) * 0.35;
+          const waterBonus = p.water ? 1.25 : 1.0;
+          const teamBonus = 1 + Math.min(3, state.workerTreat || 0) * 0.08;
+          const siblingBonus = 1 + Math.min(3, state.harmonyCount || 0) * 0.06;
+          const y = +(0.95 * (p.health / 100) * (0.55 + p.food / 180) * studyBonus * aiBonus * waterBonus * teamBonus * siblingBonus).toFixed(2);
+          p.ripeFruit = Math.min(8.0, +(p.ripeFruit + y).toFixed(2));
+          p.spots.forEach(s => { s.ripe = true; });
+        }
+      }
+    });
+
+    const cur = getPlot();
+    if (overallStage(cur) === 4) {
+      cur.spots.forEach((_, i) => {
+        const pos = getSpotPos(i, cur);
+        spawnParticles(pos.x, pos.y - 12, ['#86efac', '#fef08a'], 5, { speed: 1.6, size: 3 });
+      });
+    }
+    // Passive income from financial investments
+    let monthlyNote = '';
+    if ((state.financeCount || 0) > 0) {
+      const div = Math.round(state.financeCount * 180 * (1 + (state.aiLevel || 0) * 0.5));
+      state.cash += div;
+      monthlyNote += ` · 理财分红 +RM ${div}`;
+    }
+    // Monthly maintenance drain from luxury car (liability!)
+    if (state.hasLuxuryCar) {
+      const upkeep = 280;
+      state.cash = Math.max(0, state.cash - upkeep);
+      monthlyNote += ` · 养车开销 -RM ${upkeep}`;
+    }
+
+    if (getInsiderTier() >= 3) {
+      const tipMsg = state.isRain ? '雨季宜施有机肥，防冲刷！' : (state.basePrice >= 860 ? `果价走高 RM ${state.basePrice}，快割果卖好价！` : '晴天好作业，抓紧除草施肥！');
+      monthlyNote += ` · 贵人内幕：${tipMsg}`;
+    }
+    sfxPlant();
+    toast(`进入第 ${state.month} 个月（${state.isRain ? '🌧 下大雨' : '☀️ 大晴天'}）${monthlyNote}`);
+
+    // Story Event H: 兄弟姐妹和睦考验（家和万事兴！）
+    if (!state.didHarmonyEv && state.month >= 4 && overallStage(state.plots[0]) >= 3) {
+      state.didHarmonyEv = true;
+      showModal({
+        icon: '🤲',
+        title: '家和万事兴：兄弟姐妹吵架了怎么办？',
+        body: '今天干活时，兄弟姐妹因为“谁干得多、谁拿得多”吵了起来，大家闹情绪不肯互相帮忙，地上的散果也没人捡……你会怎么选？',
+        tip: '家和万事兴！兄弟姐妹互相体谅、齐心合力，家里才会越来越兴旺。',
+        choices: [
+          {
+            label: '🤝 主动道歉、分工合作，一起捡果子！',
+            btnClass: 'btn-3d',
+            onClick: () => {
+              state.cash += 250;
+              state.reputation = (state.reputation || 20) + 20;
+              state.harmonyCount = Math.min(3, (state.harmonyCount || 0) + 1);
+              sfxFanfare();
+              earnBadge('harmony');
+              toast('🤲 齐心协力捡回散果赚了 RM 250！果量永久提升，名声 +20！', 'good');
+              checkInsiderTipUnlock();
+              saveState(); renderUI();
+            }
+          },
+          {
+            label: '😤 各干各的，不理对方！',
+            btnClass: 'btn-3d red',
+            onClick: () => {
+              state.cash = Math.max(0, state.cash - 150);
+              state.reputation = Math.max(0, (state.reputation || 20) - 10);
+              state.plots[0].weed = Math.min(100, state.plots[0].weed + 15);
+              sfxOops();
+              toast('😔 互相赌气结果散果烂在地上亏了 RM 150，名声 -10。', 'bad');
+              saveState(); renderUI();
+            }
+          }
+        ]
+      });
+    }
+    // Story Event A: 诚信考验（拒绝混卖青果 → 涨口碑名声！）
+    else if (!state.didIntegrityEv && state.month >= 5 && overallStage(state.plots[0]) === 4) {
+      state.didIntegrityEv = true;
+      showModal({
+        icon: '🤝',
+        title: '诚信考验：有人教你赚快钱！',
+        body: '隔壁一个果贩偷偷找你：“把还没熟的青果混进红果里一起卖，可以多赚 <b>RM 300</b>，没人会发现的！”你会怎么做？',
+        tip: '名声一旦坏了很难补回来；老实做人，贵人才愿意把好机会介绍给你。',
+        choices: [
+          {
+            label: '🙅 坚决拒绝！只卖熟透的好果子',
+            btnClass: 'btn-3d',
+            onClick: () => {
+              state.reputation = (state.reputation || 20) + 25;
+              sfxFanfare();
+              toast('👏 做得太棒了！坚守诚信，名声 +25！', 'good');
+              checkInsiderTipUnlock();
+              saveState(); renderUI();
+            }
+          },
+          {
+            label: '😅 偷偷答应，先赚 RM 300 再说',
+            btnClass: 'btn-3d blue',
+            onClick: () => {
+              state.cash = Math.max(0, state.cash - 250);
+              state.reputation = Math.max(0, (state.reputation || 20) - 15);
+              sfxOops();
+              toast('😱 被果厂发现退货还罚 RM 250，名声 -15！', 'bad');
+              saveState(); renderUI();
+            }
+          }
+        ]
+      });
+    }
+    // Story Event B: 延迟满足暖心回顾
+    else if (!state.didDelayedEv && state.month >= 7 && ((state.studyLevel || 0) > 0 || (state.aiLevel || 0) > 0) && (state.candyCount || 0) === 0) {
+      state.didDelayedEv = true;
+      state.cash += 200;
+      sfxCoin();
+      showModal({
+        icon: '🌱',
+        title: '「先苦后甜」的小收获！',
+        body: '还记得你之前忍住没乱买糖果，把钱拿去<b>学习提升自己</b>吗？老前辈很欣赏你的自律，特别送你 <b>RM 200</b> 成长奖励金！',
+        tip: '延迟满足的力量：今天的忍耐和学习，都会变成未来更丰厚的回报！'
+      });
+    }
+    // Random unexpected storm/sickness story to showcase Insurance!
+    if (state.month >= 3 && Math.random() < 0.22) {
+      const isStorm = Math.random() < 0.55;
+      const loss = isStorm ? 500 : 450;
+      if (state.hasInsurance) {
+        sfxFanfare();
+        showModal({
+          icon: '🛡️',
+          title: isStorm ? '大风暴吹断树枝！幸好有保险！' : '突然发烧看医生！幸好有保险！',
+          body: isStorm
+            ? `这个月刮起大风暴，本来要花 <b>RM ${loss}</b> 修理果园，但<b>保险公司全部帮你赔付了</b>！`
+            : `不小心感冒发烧住院，本来要花 <b>RM ${loss}</b> 医药费，但<b>保险公司全额帮你买单了</b>！`,
+          tip: '这就是投资保险的好处：平时花小钱保护自己，关键时刻保住血汗钱！'
+        });
+      } else {
+        state.cash = Math.max(0, state.cash - loss);
+        sfxOops();
+        showModal({
+          icon: isStorm ? '⛈️' : '🤒',
+          title: isStorm ? '大风暴吹倒树枝！' : '突然生病要看医生！',
+          body: isStorm
+            ? `强风刮伤果园设施，只好自己掏出 <b>RM ${loss}</b> 修理……`
+            : `身体不舒服住院看医生，只好自己掏出 <b>RM ${loss}</b> 医药费……`,
+          tip: '还没买保险？快去「🏡 成长理财」买一份保险，下次就能让保险公司赔付啦！'
+        });
+      }
+    }
+
+    saveState(); renderUI();
+  }
+
+  function sfxHorn() {
+    if (state.muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      [0, 0.14].forEach(offset => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(340, now + offset);
+        osc.frequency.linearRampToValueAtTime(310, now + offset + 0.1);
+        g.gain.setValueAtTime(0.06, now + offset);
+        g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.11);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now + offset); osc.stop(now + offset + 0.11);
+      });
+    } catch {}
+  }
+
+  const HOUSE_LINES = [
+    '家和万事兴！❤️',
+    '兄弟姐妹齐心协力！',
+    '饮水思源，感恩爸妈！',
+    '屋子暖暖的，心也暖暖的！'
+  ];
+
+  canvas.addEventListener('click', (e) => {
+    if (busy) return;
+    const p = getPlot();
+    const rect = canvas.getBoundingClientRect();
+    const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+    const sc = Math.min(1, Math.min(W / 620, H / 350));
+    const roadY = H * 0.84;
+
+    // 1. Tap the enlarged cottage / family / siblings!
+    if (cx < 200 * sc && cy < H * 0.36 && cy > H * 0.04) {
+      houseBounce = 18;
+      sfxFanfare();
+      spawnParticles(76 * sc, H * 0.22, ['#f472b6', '#fbbf24', '#4ade80'], 14, { speed: 2.6, size: 4 });
+      const msg = HOUSE_LINES[Math.floor(Math.random() * HOUSE_LINES.length)];
+      addFloatText(90 * sc, H * 0.14, msg, '#fef08a');
+      return;
+    }
+
+    // 2. Tap the parked oil palm lorry on the road!
+    const lorryX = 82 * sc, lorryY = roadY - 12;
+    const hasMovingLorry = actors.some(a => a.type === 'lorry');
+    if (!hasMovingLorry && Math.abs(cx - lorryX) < 56 * sc && Math.abs(cy - lorryY) < 34 * sc) {
+      lorryBounce = 18;
+      sfxHorn();
+      spawnParticles(lorryX - 38 * sc, roadY + 2, ['#e2e8f0', '#cbd5e1', '#fbbf24'], 9, { speed: 2.2, size: 4 });
+      const honkMsg = p.ripeFruit >= 0.4 ? '嘀嘀！果熟啦，快点卖果出发！' : '嘀嘀！油棕罗里随时待命！';
+      addFloatText(lorryX + 10 * sc, roadY - 40, honkMsg, '#fef08a');
+      return;
+    }
+
+    // 3. Tap any oil palm tree / plot spot!
+    for (let i = 0; i < 6; i++) {
+      const pos = getSpotPos(i, p);
+      if (Math.hypot(cx - pos.x, cy - pos.y) < 52) {
+        const st = overallStage(p);
+        if (st === 0) runBulldozerSequence();
+        else if (st === 1) runDigAndBasalSequence();
+        else if (st === 3) runPlantSequence();
+        else if (p.weed >= 45 && !p.didWeed) runWeedingSequence();
+        else {
+          p.spots[i].shake = 16;
+          spawnParticles(pos.x, pos.y - 16, ['#4ade80', '#fde047', '#fb923c'], 11, { speed: 2.4, size: 3.8 });
+          if (st >= 4) {
+            fallingFruits.push({ x: pos.x + (Math.random() - 0.5) * 18, y: pos.y - 26, vy: -3.2, groundY: pos.y + 10, life: 55 });
+            if (p.ripeFruit >= 0.4 && Math.random() < 0.35) {
+              addFloatText(pos.x, pos.y - 34, '咚！好大一串红果！', '#fed7aa');
+            } else if (tick - lastBonusTick > 240 && Math.random() < 0.45) {
+              lastBonusTick = tick;
+              state.cash += 10;
+              sfxCoin();
+              addFloatText(pos.x, pos.y - 34, '幸运散果 +RM 10!', '#fef08a');
+              saveState(); renderUI();
+              return;
+            }
+          }
+          sfxPlant();
+        }
+        return;
+      }
+    }
+  });
+
+  // =========================================================
+  // DRAWING ENGINE
+  // =========================================================
+  function drawScene() {
+    tick++;
+    ctx.clearRect(0, 0, W, H);
+    const p = getPlot();
+    const s = Math.min(1, Math.min(W / 620, H / 350));
+
+    // Sky
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.28);
+    if (state.isRain) { sky.addColorStop(0, '#7ca2c7'); sky.addColorStop(1, '#b8cfe0'); }
+    else { sky.addColorStop(0, '#72c8ff'); sky.addColorStop(1, '#d3f3ff'); }
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H * 0.28);
+
+    if (!state.isRain) {
+      const sx = W - 44, sy = 30;
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.3)';
+      ctx.beginPath(); ctx.arc(sx, sy, 23 + Math.sin(tick * 0.05) * 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI * 2); ctx.fill();
+    }
+    clouds.forEach(c => {
+      c.x += c.v; if (c.x > W + 60) c.x = -60;
+      ctx.fillStyle = state.isRain ? '#94a3b8' : 'rgba(255,255,255,0.92)';
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 12 * c.s, 0, Math.PI * 2);
+      ctx.arc(c.x + 12 * c.s, c.y - 4 * c.s, 14 * c.s, 0, Math.PI * 2);
+      ctx.arc(c.x + 25 * c.s, c.y, 11 * c.s, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Hills
+    ctx.fillStyle = state.isRain ? '#5c8a62' : '#73b865';
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.26);
+    ctx.quadraticCurveTo(W * 0.25, H * 0.14, W * 0.52, H * 0.24);
+    ctx.quadraticCurveTo(W * 0.78, H * 0.15, W, H * 0.25);
+    ctx.lineTo(W, H * 0.32); ctx.lineTo(0, H * 0.32); ctx.closePath(); ctx.fill();
+
+    // Ground
+    const grd = ctx.createLinearGradient(0, H * 0.24, 0, H);
+    grd.addColorStop(0, p.layout === 'terrace' ? '#7cbd5b' : '#85c462');
+    grd.addColorStop(1, '#6aa84a');
+    ctx.fillStyle = grd; ctx.fillRect(0, H * 0.24, W, H * 0.76);
+
+    // Terrace contour bands if terrace layout!
+    if (p.layout === 'terrace') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 4;
+      [0.44, 0.68].forEach(ry => {
+        ctx.beginPath(); ctx.moveTo(0, H * ry); ctx.quadraticCurveTo(W * 0.5, H * (ry - 0.04), W, H * ry); ctx.stroke();
+      });
+    }
+
+    // Extra irrigation stream if Plot C has water source!
+    if (p.water) {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.52);
+      ctx.quadraticCurveTo(W * 0.5, H * 0.44, W, H * 0.54);
+      ctx.lineTo(W, H * 0.58);
+      ctx.quadraticCurveTo(W * 0.5, H * 0.48, 0, H * 0.56);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // Enlarged Family House + Wife + Kids + Siblings on top-left!
+    drawFamilyCorner(76 * s, H * 0.27, s);
+
+    // Road
+    const roadY = H * 0.84;
+    ctx.fillStyle = state.isRain ? '#7a593f' : '#b88e64';
+    ctx.fillRect(0, roadY - 14, W, 30);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.setLineDash([10, 10]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, roadY); ctx.lineTo(W, roadY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Fruit Station Signboard on right!
+    drawStationSign(W - 56 * s, roadY - 16, s);
+
+    // Interactive parked oil palm lorry on left side of road!
+    if (!actors.some(a => a.type === 'lorry')) {
+      drawIdleLorry(82 * s, roadY - 4, s);
+    }
+
+    // Stream & Culvert Bridge
+    const sx = W * 0.5;
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(sx - 14, H * 0.75);
+    ctx.quadraticCurveTo(sx + 5, H * 0.85, sx - 10, H);
+    ctx.lineTo(sx + 18, H);
+    ctx.quadraticCurveTo(sx + 30, H * 0.85, sx + 12, H * 0.75);
+    ctx.closePath(); ctx.fill();
+    if (hasTool('bridge')) {
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(sx - 22, roadY - 16, 48, 34);
+      ctx.fillStyle = '#64748b'; ctx.fillRect(sx - 22, roadY - 18, 48, 4); ctx.fillRect(sx - 22, roadY + 15, 48, 4);
+    }
+
+    for (let i = 0; i < 6; i++) drawSpot(p, p.spots[i], getSpotPos(i, p), s);
+    actors.forEach(a => { updateActor(a); drawActor(a, s); });
+
+    // Falling fruit bunches
+    for (let i = fallingFruits.length - 1; i >= 0; i--) {
+      const f = fallingFruits[i];
+      f.y += f.vy; f.vy += 0.35;
+      if (f.y > f.groundY) { f.y = f.groundY; f.vy *= -0.45; }
+      f.life--;
+      if (f.life <= 0) { fallingFruits.splice(i, 1); continue; }
+      ctx.fillStyle = '#ea580c'; ctx.beginPath(); ctx.arc(f.x, f.y, 6.5 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fed7aa'; ctx.beginPath(); ctx.arc(f.x - 2 * s, f.y - 2 * s, 2 * s, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx; pt.y += pt.vy; pt.vy += pt.g; pt.life -= pt.decay;
+      if (pt.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (state.isRain) {
+      ctx.strokeStyle = 'rgba(219, 234, 254, 0.72)'; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      raindrops.forEach(r => {
+        r.y += r.v; r.x -= 1.4;
+        if (r.y > H) { r.y = -10; r.x = Math.random() * (W + 50); }
+        ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 2.5, r.y + r.l);
+      });
+      ctx.stroke();
+    }
+
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const ft = floatTexts[i];
+      ft.y -= 0.7; ft.life -= 0.019;
+      if (ft.life <= 0) { floatTexts.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+      ctx.font = '900 12.5px "Inter", sans-serif'; ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(20, 40, 24, 0.85)'; ctx.lineWidth = 3;
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    rafId = requestAnimationFrame(drawScene);
+  }
+
+  function drawIdleLorry(x, y, s) {
+    if (lorryBounce > 0) lorryBounce--;
+    const hop = lorryBounce > 0 ? Math.abs(Math.sin(lorryBounce * 0.7)) * 5 : 0;
+    ctx.save();
+    ctx.translate(x, y - hop);
+    ctx.scale(s * 1.15, s * 1.15);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath(); ctx.ellipse(0, 10 + hop * 0.6, 38, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Cargo bed
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath(); ctx.roundRect(-34, -18, 44, 22, 3); ctx.fill();
+    ctx.strokeStyle = '#14532d'; ctx.lineWidth = 1.6; ctx.stroke();
+
+    // Small pile of orange palm fruit if ripe!
+    if (getPlot().ripeFruit >= 0.4) {
+      [-24, -14, -4, -18, -8].forEach((fx, idx) => {
+        ctx.fillStyle = idx % 2 === 0 ? '#ea580c' : '#f97316';
+        ctx.beginPath(); ctx.arc(fx, -18 - (idx >= 3 ? 6 : 1), 5.5, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    // Cab
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.roundRect(10, -16, 22, 20, 4); ctx.fill();
+    ctx.strokeStyle = '#a16207'; ctx.lineWidth = 1.5; ctx.stroke();
+    // Window
+    ctx.fillStyle = '#e0f2fe';
+    ctx.beginPath(); ctx.roundRect(16, -13, 13, 9, 2); ctx.fill();
+    // Headlight
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(31, -2, 2.5, 0, Math.PI * 2); ctx.fill();
+
+    // Wheels
+    [-20, 20].forEach(wx => {
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(wx, 5, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(wx, 5, 3, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Subtle tap hint label
+    ctx.font = '800 8px sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.textAlign = 'center';
+    ctx.fillText('点我按喇叭', -2, -25);
+    ctx.restore();
+  }
+
+  function drawFamilyCorner(x, y, s) {
+    // Smooth animation toward overgrown/collapsed state
+    if (state.neglected) state.neglectGrowth = Math.min(1, (state.neglectGrowth || 0) + 0.035);
+    else state.neglectGrowth = Math.max(0, (state.neglectGrowth || 0) - 0.08);
+    const ng = state.neglectGrowth || 0;
+    if (houseBounce > 0) houseBounce--;
+    const hb = houseBounce > 0 ? Math.abs(Math.sin(houseBounce * 0.65)) * 3.5 : 0;
+
+    // 1.62x bigger so cottage & family/siblings stand out clearly!
+    ctx.save(); ctx.translate(x, y - hb); ctx.scale(s * 1.62, s * 1.62);
+
+    // Warm ground patch under cottage
+    ctx.fillStyle = 'rgba(34, 197, 94, 0.28)';
+    ctx.beginPath(); ctx.ellipse(4, 5, 42, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Cozy plantation cottage (collapses & tilts when neglected!)
+    ctx.fillStyle = '#fef3c7';
+    ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(-22, -20, 38, 24, 2); ctx.fill(); ctx.stroke();
+    // Door
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath(); ctx.roundRect(-14, -10, 10, 14, 2); ctx.fill();
+    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(-6, -3, 1.2, 0, Math.PI * 2); ctx.fill();
+    // Glowing warm window with panes
+    ctx.fillStyle = ng > 0.3 ? '#64748b' : '#fef08a';
+    ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1;
+    ctx.fillRect(1, -13, 10, 9); ctx.strokeRect(1, -13, 10, 9);
+    ctx.beginPath(); ctx.moveTo(6, -13); ctx.lineTo(6, -4); ctx.moveTo(1, -8.5); ctx.lineTo(11, -8.5); ctx.stroke();
+
+    // Chimney + gentle smoke when happy!
+    if (ng < 0.2) {
+      ctx.fillStyle = '#9a3412';
+      ctx.fillRect(6, -34, 6, 10);
+      const puff = (tick * 0.4) % 16;
+      ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 0.7 - puff / 22)})`;
+      ctx.beginPath(); ctx.arc(9 + Math.sin(tick * 0.08) * 2, -37 - puff, 3 + puff * 0.14, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Roof + ridge beam (tilts & falls sideways when ng > 0)
+    ctx.save();
+    ctx.translate(-3, -20);
+    ctx.rotate(ng * 0.48);
+    ctx.translate(0, ng * 9);
+    ctx.fillStyle = '#b45309';
+    ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(0, -15); ctx.lineTo(24, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#5c2d0c';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(-21, -1.5); ctx.lineTo(21, -1.5); ctx.stroke();
+    if (ng > 0.25) {
+      ctx.save();
+      ctx.translate(8, -2);
+      ctx.rotate(ng * 0.72);
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(14, 0); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Tall wild weeds rising HIGHER than the house when neglected!
+    if (ng > 0.02) {
+      const sway = Math.sin(tick * 0.09) * 3.5;
+      const maxH = 54 * ng;
+      [-24, -17, -10, -2, 6, 13, 20].forEach((wx, idx) => {
+        const bh = maxH * (0.78 + (idx % 3) * 0.16);
+        ctx.strokeStyle = idx % 2 === 0 ? '#3f6212' : '#4d7c0f';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(wx, 6);
+        ctx.quadraticCurveTo(wx + sway * 0.6, 6 - bh * 0.55, wx + sway + (idx % 2 === 0 ? -4 : 4), 6 - bh);
+        ctx.stroke();
+      });
+      if (ng > 0.6) {
+        ctx.font = '900 9px sans-serif';
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = 'rgba(20,40,24,0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.textAlign = 'center';
+        ctx.strokeText('荒废了!', -2, -52);
+        ctx.fillText('荒废了!', -2, -52);
+      }
+    }
+
+    // Siblings/Family standing clearly beside the cottage!
+    let px = 22;
+    if (state.married) {
+      const bob = Math.sin(tick * 0.08) * 1.4;
+      ctx.fillStyle = '#ec4899'; ctx.beginPath(); ctx.roundRect(px, -11 + bob, 11, 15, 4); ctx.fill();
+      ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(px + 5.5, -16 + bob, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '10px sans-serif'; ctx.fillText('❤️', px + 1, -24 + bob);
+      px += 14;
+    }
+    const kidColors = ['#3b82f6', '#f59e0b', '#10b981', '#a855f7'];
+    const showKids = state.kids > 0 ? state.kids : Math.min(3, (state.harmonyCount || 0));
+    for (let k = 0; k < showKids; k++) {
+      const hop = Math.abs(Math.sin(tick * 0.12 + k * 1.4)) * 3.5;
+      ctx.fillStyle = kidColors[k % kidColors.length];
+      ctx.beginPath(); ctx.roundRect(px, -7 - hop, 9, 11, 3); ctx.fill();
+      ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(px + 4.5, -11.5 - hop, 4.5, 0, Math.PI * 2); ctx.fill();
+      px += 11.5;
+    }
+    ctx.restore();
+  }
+
+  function drawStationSign(x, y, s) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    // Station building
+    ctx.fillStyle = '#f8fafc'; ctx.fillRect(-30, -24, 62, 28);
+    ctx.fillStyle = state.stationSign === '四眼仔油棕' ? '#16a34a' : '#dc2626';
+    ctx.beginPath(); ctx.moveTo(-34, -24); ctx.lineTo(1, -38); ctx.lineTo(36, -24); ctx.closePath(); ctx.fill();
+    // Proud Signboard!
+    ctx.fillStyle = state.stationSign === '四眼仔油棕' ? '#fef08a' : '#fee2e2';
+    ctx.strokeStyle = state.stationSign === '四眼仔油棕' ? '#15803d' : '#b91c1c';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-36, -54, 74, 20, 5); ctx.fill(); ctx.stroke();
+    ctx.font = '900 10px "Inter", sans-serif';
+    ctx.fillStyle = state.stationSign === '四眼仔油棕' ? '#14532d' : '#991b1b';
+    ctx.textAlign = 'center';
+    ctx.fillText(state.stationSign, 1, -41);
+    ctx.font = '800 8.5px sans-serif';
+    ctx.fillStyle = '#334155';
+    ctx.fillText(state.stationSign === '四眼仔油棕' ? '公道·服务最好' : '卖果站', 1, -7);
+    ctx.restore();
+  }
+
+  function drawSpot(p, sp, pos, s) {
+    const shakeX = sp.shake > 0 ? Math.sin(tick * 1.4) * (sp.shake * 0.35) : 0;
+    if (sp.shake > 0) sp.shake--;
+    ctx.save(); ctx.translate(pos.x + shakeX, pos.y); ctx.scale(s, s);
+
+    ctx.fillStyle = sp.stage === 0 ? '#5c9443' : (sp.stage < 4 ? '#9e6c44' : '#73b353');
+    ctx.beginPath(); ctx.ellipse(0, 12, 32, 13, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Visible weeds per spot!
+    if (sp.stage === 4 && p.weed >= 30 && sp.weedAmt !== 0) {
+      const sway = Math.sin(tick * 0.08 + sp.id) * 2.5;
+      ctx.strokeStyle = '#3f6212'; ctx.lineWidth = 2.4;
+      [-22, -14, 15, 22].forEach(dx => {
+        ctx.beginPath(); ctx.moveTo(dx, 15); ctx.lineTo(dx + sway, 3); ctx.stroke();
+      });
+    }
+
+    if (sp.stage === 0) {
+      const sway = Math.sin(tick * 0.04 + sp.id) * 1.5;
+      ctx.fillStyle = '#6b4423'; ctx.fillRect(-5, -10, 10, 24);
+      ctx.fillStyle = '#1f5e2c'; ctx.beginPath(); ctx.arc(-11 + sway, -9, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2d7a36'; ctx.beginPath(); ctx.arc(11 + sway, -9, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3d9444'; ctx.beginPath(); ctx.arc(sway, -20, 18, 0, Math.PI * 2); ctx.fill();
+    } else if (sp.stage === 1) {
+      ctx.fillStyle = '#855632'; ctx.beginPath(); ctx.ellipse(0, 10, 21, 8, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (sp.stage === 2 || sp.stage === 3) {
+      ctx.fillStyle = '#4f2f17'; ctx.beginPath(); ctx.ellipse(0, 10, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
+      if (sp.stage === 3) {
+        ctx.fillStyle = '#e0a958';
+        [-5, 0, 6, -2, 3].forEach((dx, k) => { ctx.beginPath(); ctx.arc(dx, 9 + (k % 2) * 2.5, 2.7, 0, Math.PI * 2); ctx.fill(); });
+      }
+    } else {
+      const sway = Math.sin(tick * 0.05 + sp.id) * 2.2;
+      const leafCol = p.food < 35 ? '#c7ba32' : '#1f8f45';
+      const leafDark = p.food < 35 ? '#9e9320' : '#156931';
+      if (sp.age < 2) {
+        drawFrond(0, 10, -16 + sway, -16, leafCol, 4.5);
+        drawFrond(0, 10, 16 + sway, -16, leafDark, 4.5);
+        drawFrond(0, 10, sway, -22, '#34c759', 4);
+      } else if (sp.age < 5) {
+        ctx.fillStyle = '#7c4d2b'; ctx.fillRect(-4.5, -4, 9, 18);
+        drawFrond(0, -2, -28 + sway, -9, leafDark, 5.5);
+        drawFrond(0, -2, 28 + sway, -9, leafDark, 5.5);
+        drawFrond(0, -4, -22 + sway, -25, leafCol, 6);
+        drawFrond(0, -4, 22 + sway, -25, leafCol, 6);
+        drawFrond(0, -4, sway, -30, '#2ec45c', 5.5);
+      } else {
+        ctx.fillStyle = '#7c4d2b';
+        ctx.beginPath(); ctx.moveTo(-6, 14); ctx.lineTo(-3.5, -20); ctx.lineTo(3.5, -20); ctx.lineTo(6, 14); ctx.closePath(); ctx.fill();
+        drawFrond(0, -18, -34 + sway, -7, leafDark, 6.5);
+        drawFrond(0, -18, 34 + sway, -7, leafDark, 6.5);
+        drawFrond(0, -20, -27 + sway, -29, leafCol, 7);
+        drawFrond(0, -20, 27 + sway, -29, leafCol, 7);
+        drawFrond(0, -20, sway, -36, '#2ec45c', 6.5);
+        if (sp.ripe && p.ripeFruit >= 0.4) {
+          ctx.fillStyle = '#ea580c'; ctx.beginPath(); ctx.arc(-7, -13, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(7, -13, 6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawFrond(x, y, dx, dy, color, width) {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + dx * 0.5, y + dy - 7, x + dx, y + dy); ctx.stroke();
+  }
+
+  function updateActor(a) {
+    if (a.tx !== undefined) {
+      const dx = a.tx - a.x, dy = a.ty - a.y, dist = Math.hypot(dx, dy);
+      if (dist <= a.speed) {
+        a.x = a.tx; a.y = a.ty;
+        const cb = a.onArrive; a.tx = undefined; a.ty = undefined; a.onArrive = null;
+        if (cb) cb();
+      } else {
+        a.x += (dx / dist) * a.speed; a.y += (dy / dist) * a.speed;
+        a.bob = (a.bob || 0) + 0.25;
+      }
+    }
+    if (a.workTimer > 0) a.workTimer--;
+    if (a.digging) a.armPhase = (a.armPhase || 0) + 0.22;
+  }
+
+  function drawActor(a, s) {
+    ctx.save(); ctx.translate(a.x, a.y); ctx.scale(s, s);
+    if (a.type === 'bulldozer') {
+      const bounce = a.workTimer > 0 ? Math.sin(tick * 1.2) * 2.5 : Math.sin(tick * 0.4) * 1;
+      ctx.translate(0, bounce);
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(-22, 4, 42, 12, 5); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.roundRect(-18, -13, 35, 19, 4); ctx.fill();
+      ctx.fillStyle = '#eab308'; ctx.fillRect(-15, -26, 18, 14);
+      ctx.fillStyle = '#bae6fd'; ctx.fillRect(-12, -23, 12, 9);
+      ctx.fillStyle = '#64748b'; ctx.fillRect(16, -7, 9, 22);
+      ctx.fillStyle = '#94a3b8'; ctx.fillRect(24, -11, 5, 26);
+    } else if (a.type === 'excavator') {
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(-20, 4, 40, 11, 5); ctx.fill();
+      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.roundRect(-16, -16, 28, 20, 4); ctx.fill();
+      ctx.fillStyle = '#bae6fd'; ctx.fillRect(-9, -13, 14, 10);
+      const swing = a.digging ? Math.sin(a.armPhase) * 0.45 : -0.2;
+      ctx.save(); ctx.translate(9, -9); ctx.rotate(swing);
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(20, -15); ctx.lineTo(33, 10); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(35, 13, 6.5, 0, Math.PI); ctx.fill();
+      ctx.restore();
+    } else if (a.type === 'worker') {
+      const hop = a.action === 'walk' ? Math.abs(Math.sin(a.bob || 0)) * 4.5 : 0;
+      ctx.translate(0, -hop);
+      ctx.fillStyle = a.shirt || '#22a055'; ctx.beginPath(); ctx.roundRect(-7, -9, 14, 16, 4); ctx.fill();
+      ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(0, -15, 6.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#eab308'; ctx.beginPath(); ctx.ellipse(0, -20, 12, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -21, 6, Math.PI, 0); ctx.fill();
+
+      // Animated Action Arms & Tools!
+      if (a.action === 'fert') {
+        const armSwing = Math.sin(tick * 0.45) * 10;
+        ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(5, -5); ctx.lineTo(17, -9 + armSwing); ctx.stroke();
+        ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.ellipse(-7, -2, 5.5, 7, -0.2, 0, Math.PI * 2); ctx.fill();
+      } else if (a.action === 'weed') {
+        const sweep = Math.sin(tick * 0.5) * 14;
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(5, -3); ctx.lineTo(20 + sweep * 0.4, 8); ctx.stroke();
+        // Spinning mower blade!
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath(); ctx.ellipse(22 + sweep * 0.4, 9, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (a.action === 'chop') {
+        // Raising long harvesting pole/sickle to chop high fruit!
+        const chopAng = Math.sin(tick * 0.55) * 0.45;
+        ctx.save(); ctx.translate(6, -5); ctx.rotate(chopAng);
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(14, -26); ctx.stroke();
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(17, -25, 6, Math.PI * 0.8, Math.PI * 1.9); ctx.stroke();
+        ctx.restore();
+      } else if (a.carry === 'sack') {
+        ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.ellipse(9, -3, 5.5, 7, 0.2, 0, Math.PI * 2); ctx.fill();
+      } else if (a.carry === 'seedling') {
+        ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(9, -11); ctx.moveTo(9, -7); ctx.lineTo(14, -12); ctx.stroke();
+      } else if (a.carry === 'mower') {
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(6, -2); ctx.lineTo(17, 7); ctx.stroke();
+      } else if (a.carry === 'sickle') {
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(8, 2); ctx.lineTo(15, -16); ctx.stroke();
+      }
+    } else if (a.type === 'sportscar') {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.roundRect(-30, -14, 60, 14, 6); ctx.fill();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.moveTo(-16, -14); ctx.lineTo(-6, -24); ctx.lineTo(14, -24); ctx.lineTo(22, -14); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#bae6fd'; ctx.fillRect(-4, -21, 16, 7);
+      ctx.fillStyle = '#1e293b';
+      [-18, 18].forEach(wx => { ctx.beginPath(); ctx.arc(wx, 1, 6.5, 0, Math.PI * 2); ctx.fill(); });
+    } else if (a.type === 'lorry') {
+      const wiggle = a.stuck ? Math.sin(tick * 0.9) * 3 : Math.sin(tick * 0.35) * 0.7;
+      ctx.translate(wiggle, 0);
+      ctx.fillStyle = '#1d4ed8'; ctx.beginPath(); ctx.roundRect(-38, -23, 44, 23, 4); ctx.fill();
+      for (let k = 0; k < (a.load || 0); k++) {
+        ctx.fillStyle = k % 2 === 0 ? '#ea580c' : '#dc2626';
+        ctx.beginPath(); ctx.arc(-31 + k * 6.8, -23, 5.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.roundRect(6, -21, 22, 21, 4); ctx.fill();
+      ctx.fillStyle = '#bae6fd'; ctx.fillRect(13, -18, 11, 9);
+      ctx.fillStyle = '#1e293b';
+      [-25, 14].forEach(wx => {
+        ctx.beginPath(); ctx.arc(wx, 2, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(wx, 2, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1e293b';
+      });
+    }
+    ctx.restore();
+  }
+
+  // =========================================================
+  // UI RENDERING
+  // =========================================================
+  function getMentorText() {
+    const p = getPlot();
+    if (busy) return '机器和工人们正在卖力干活，快看画面里的动作！';
+    const st = overallStage(p);
+    if (st === 0) return p.id === 'A' ? '开局你有 RM 1,000！选先推芭、先买车，还是先结婚？想清楚再点哦！' : `${p.name}：点「🚜 推土机开芭」，看推土机推平青芭！`;
+    if (st === 1) return `${p.name}：点「🏗️ 挖洞 + 撒底肥」，看挖泥机和工人合作！`;
+    if (st === 3) return `${p.name}：点「🌱 大家一起种油棕」，看 3 位工人合力种苗！`;
+    if (p.ripeFruit >= 0.4) return '红果熟透啦！点「⚖️ 选果站割果卖钱」，认准四眼仔油棕最高价！';
+    if (state.isRain && !p.didFert) return '正在下大雨🌧！化肥会被冲走，选「🟤 有机肥」最聪明！';
+    if (p.weed >= 45 && !p.didWeed) return '杂草长高啦🌿，快派工人挥割草机除草！';
+    if (!p.didFert && p.food < 75) return '快派工人扬手撒肥料，小树才长得快！';
+    if (state.cash >= 2200 && !state.married) return '存够钱啦！去「🏡 成家买芭」娶老婆、生小孩、再买新芭！';
+    if (maxAge(p) < 5) return `干得好！再点 ${5 - maxAge(p)} 次「进入下个月」就能割红果卖钱！`;
+    return '照顾得很棒！点「进入下个月」继续等待丰收！';
+  }
+
+  function renderUI() {
+    const p = getPlot();
+    document.querySelector('.brand h1').textContent = state.playerName ? `${state.playerName}的油棕园` : '小小油棕园主';
+    document.getElementById('hudMonth').textContent = `第 ${state.month} 月`;
+    const wp = document.getElementById('hudWeather');
+    wp.textContent = state.isRain ? '🌧 大雨' : '☀️ 晴天';
+    wp.className = 'pill ' + (state.isRain ? 'rain' : 'sun');
+    document.getElementById('hudFamily').textContent = !state.married ? '👤 单身园主' : (state.kids === 0 ? '💑 幸福夫妻' : `👨‍👩‍👧‍👦 夫妻+${state.kids}娃`);
+    document.getElementById('hudCash').textContent = `RM ${state.cash.toLocaleString()}`;
+    document.getElementById('hudRep').textContent = state.reputation ?? 20;
+    document.getElementById('hudBadges').textContent = `${state.badges.length}/${BADGES.length}`;
+    document.getElementById('btnMute').textContent = state.muted ? '🔇' : '🔊';
+    document.getElementById('mentorText').textContent = getMentorText();
+
+    // Plot switcher
+    const ps = document.getElementById('plotSwitch');
+    ps.innerHTML = state.plots.map(pl => `
+      <button class="plot-pill ${pl.id === state.activePlotId ? 'active' : ''} ${!pl.unlocked ? 'locked' : ''}" data-pid="${pl.id}">
+        ${pl.unlocked ? (pl.ripeFruit >= 0.4 ? '🟠 ' : '🌴 ') : '🔒 '}${pl.name}
+      </button>
+    `).join('');
+    ps.querySelectorAll('[data-pid]').forEach(b => b.addEventListener('click', () => {
+      if (busy) return;
+      const target = state.plots.find(x => x.id === b.dataset.pid);
+      if (!target.unlocked) { state.tab = 'life'; renderUI(); return; }
+      state.activePlotId = target.id;
+      renderUI();
+    }));
+
+    document.getElementById('valHealth').textContent = `${p.health}%`;
+    document.getElementById('barHealth').style.width = `${p.health}%`;
+    document.getElementById('valFood').textContent = `${p.food}%`;
+    document.getElementById('barFood').style.width = `${p.food}%`;
+    document.getElementById('valWeed').textContent = `${p.weed}%`;
+    document.getElementById('barWeed').style.width = `${p.weed}%`;
+    document.getElementById('btnNextMonth').disabled = busy;
+
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+    const body = document.getElementById('panelBody');
+    if (state.tab === 'work') renderWorkTab(body, p);
+    else if (state.tab === 'shop') renderShopTab(body);
+    else if (state.tab === 'life') renderLifeTab(body);
+    else renderBadgesTab(body);
+    checkChallenges();
+    checkMillionaire();
+  }
+
+  function renderWorkTab(el, p) {
+    const st = overallStage(p);
+    let html = '<div class="act-list">';
+    if (st === 0) {
+      html += `<div class="act-card focus"><div><div class="act-title">🚜 1. 推土机开芭（先投资！）</div><div class="act-desc">推土机把 6 处青芭推平，准备种油棕赚钱</div></div><button class="act-btn" id="bClear" ${busy ? 'disabled' : ''}>RM ${discount(200)}</button></div>`;
+      if (p.id === 'A') {
+        html += `<div class="act-card"><div><div class="act-title">🚗 先买跑车炫耀</div><div class="act-desc">把启动金拿去买帅气小红跑车开一圈！</div></div><button class="act-btn amber" id="bTrapCar" ${busy ? 'disabled' : ''}>RM 500</button></div>`;
+        html += `<div class="act-card pink"><div><div class="act-title">💍 先急着结婚摆酒</div><div class="act-desc">还没开芭赚钱，先把钱拿去结婚摆酒！</div></div><button class="act-btn pink" id="bTrapMarry" ${busy ? 'disabled' : ''}>RM 500</button></div>`;
+      }
+    } else if (st === 1) {
+      html += `<div class="act-card focus"><div><div class="act-title">🏗️ 2. 挖洞 + 撒鸡粪底肥</div><div class="act-desc">挖泥机挖洞，工人扛麻袋放底肥</div></div><button class="act-btn" id="bDig" ${busy ? 'disabled' : ''}>RM ${discount(150)}</button></div>`;
+    } else if (st === 3) {
+      html += `<div class="act-card focus"><div><div class="act-title">🌱 3. 大家一起种油棕</div><div class="act-desc">3 位工人搬苗种树并浇水定根</div></div><button class="act-btn" id="bPlant" ${busy ? 'disabled' : ''}>RM ${discount(250)}</button></div>`;
+    } else {
+      if (p.ripeFruit >= 0.4) {
+        html += `<div class="act-card amber"><div><div class="act-title">⚖️ 选果站割果卖钱（${p.ripeFruit.toFixed(1)}吨）</div><div class="act-desc">别只看报价高，小心吃秤头和偷果！</div></div><button class="act-btn amber" id="bHarvest" ${busy ? 'disabled' : ''}>选果站！</button></div>`;
+      }
+      const wCost = discount(hasTool('mower') ? 40 : 80);
+      html += `<div class="act-card ${p.weed >= 45 && !p.didWeed ? 'focus' : ''}"><div><div class="act-title">🌿 派工人除草</div><div class="act-desc">${p.didWeed ? '本月已除草完毕' : '工人挥割草机割干净杂草'}</div></div><button class="act-btn ${p.didWeed ? 'done' : ''}" id="bWeed" ${busy || p.didWeed ? 'disabled' : ''}>${p.didWeed ? '已完成' : 'RM ' + wCost}</button></div>`;
+      html += `<div style="font-size:11px;font-weight:900;margin-top:2px;">🧪 派工人扬手撒肥料（每月 1 次）：</div>
+        <div class="fert-grid">
+          <button class="fert-btn ${!state.isRain && maxAge(p) < 5 && !p.didFert ? 'best' : ''}" data-f="grow" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟢</span><span class="fert-n">长高肥</span><span class="fert-s">幼树最爱</span><span class="fert-c">RM ${discount(110)}</span></button>
+          <button class="fert-btn ${!state.isRain && maxAge(p) >= 5 && !p.didFert ? 'best' : ''}" data-f="fruit" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟠</span><span class="fert-n">结果肥</span><span class="fert-s">果子更大</span><span class="fert-c">RM ${discount(130)}</span></button>
+          <button class="fert-btn ${state.isRain && !p.didFert ? 'best' : ''}" data-f="organic" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟤</span><span class="fert-n">有机肥</span><span class="fert-s">雨天不冲走</span><span class="fert-c">RM ${discount(100)}</span></button>
+        </div>`;
+    }
+    const pct = Math.min(100, (state.cash / 1000000) * 100).toFixed(2);
+    html += `</div><div class="goal-mini">👑 百万富翁目标：<b>RM ${state.cash.toLocaleString()} / RM 1,000,000</b>（${pct}%） · 四眼仔油棕：报价虽低但秤准名声好！</div>`;
+    el.innerHTML = html;
+    el.querySelector('#bClear')?.addEventListener('click', runBulldozerSequence);
+    el.querySelector('#bTrapCar')?.addEventListener('click', runBuyCarTrap);
+    el.querySelector('#bTrapMarry')?.addEventListener('click', runMarryTooEarlyTrap);
+    el.querySelector('#bDig')?.addEventListener('click', runDigAndBasalSequence);
+    el.querySelector('#bPlant')?.addEventListener('click', runPlantSequence);
+    el.querySelector('#bHarvest')?.addEventListener('click', openStationModal);
+    el.querySelector('#bWeed')?.addEventListener('click', runWeedingSequence);
+    el.querySelectorAll('[data-f]').forEach(btn => btn.addEventListener('click', () => runFertilizeSequence(btn.dataset.f)));
+  }
+
+  function renderShopTab(el) {
+    el.innerHTML = `<div class="shop-grid">${TOOLS.map(t => {
+      const own = hasTool(t.id);
+      const pr = discount(t.price);
+      return `<div class="shop-card ${own ? 'owned' : ''}">
+        <div><div class="shop-t">${t.icon} ${t.name}</div><div class="shop-d">${t.desc}</div></div>
+        <button class="shop-b ${own ? 'owned' : ''}" data-t="${t.id}" ${own || busy ? 'disabled' : ''}>${own ? '✅ 已拥有' : 'RM ' + pr}</button>
+      </div>`;
+    }).join('')}</div>`;
+    el.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
+      const t = TOOLS.find(x => x.id === b.dataset.t);
+      if (!t || hasTool(t.id) || !spend(discount(t.price))) return;
+      state.tools.push(t.id); sfxFanfare(); toast(`买到 ${t.icon} ${t.name}！`, 'good');
+      saveState(); renderUI();
+    }));
+  }
+
+  function renderLifeTab(el) {
+    const plotB = state.plots[1];
+    const studyLv = state.studyLevel || 0;
+    const studyCost = discount(600 + studyLv * 200);
+    const finCount = state.financeCount || 0;
+
+    el.innerHTML = `<div class="act-list">
+      <div style="font-size:11px;font-weight:900;color:var(--green-dark);">🌟 好选择（提高产量、保护家庭、钱生钱）</div>
+      <div class="act-card focus">
+        <div>
+          <div class="act-title">📚 读书学习 Lv.${studyLv}/3</div>
+          <div class="act-desc">学好油棕知识！果子产量永久 <b>+${studyLv * 20}%</b>（升一级再 +20%）</div>
+        </div>
+        <button class="act-btn ${studyLv >= 3 ? 'done' : ''}" id="bStudy" ${studyLv >= 3 || busy ? 'disabled' : ''}>${studyLv >= 3 ? '已毕业' : 'RM ' + studyCost}</button>
+      </div>
+      <div class="act-card ai-card">
+        <div>
+          <div class="act-title">🤖 学习 AI 智慧升级 Lv.${state.aiLevel || 0}/3</div>
+          <div class="act-desc">果量 <b>+${(state.aiLevel || 0) * 35}%</b>、分红 <b>+${(state.aiLevel || 0) * 50}%</b>！学完还送 <b>AI 投资顾问</b> 助你冲 100 万！</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <button class="act-btn ai-btn" id="bLearnAI" ${(state.aiLevel || 0) >= 3 || busy ? 'disabled' : ''}>${(state.aiLevel || 0) >= 3 ? '已满级' : 'RM ' + discount(1200 + (state.aiLevel || 0) * 600)}</button>
+          ${(state.aiLevel || 0) > 0 ? `<button class="act-btn" style="font-size:10px;padding:3px 6px;" id="bAskAI">问 AI 建议</button>` : ''}
+        </div>
+      </div>
+      <div class="act-card ${!plotB.unlocked ? 'amber' : ''}">
+        <div>
+          <div class="act-title">🗺️ 继续再生产：买 B段新芭</div>
+          <div class="act-desc">${plotB.unlocked ? `已扩建（${plotB.layout === 'terrace' ? '斜坡梯田' : '30尺平地'}），点左上角切换管理！` : '买多一段青芭重新布局，赚双倍油棕果！'}</div>
+        </div>
+        <button class="act-btn ${plotB.unlocked ? 'done' : 'amber'}" id="bLand" ${plotB.unlocked || busy ? 'disabled' : ''}>${plotB.unlocked ? '已扩建' : `RM ${getPlotBPrice().toLocaleString()}`}</button>
+      </div>
+      <div class="act-card ${!state.plots[2].unlocked && plotB.unlocked ? 'amber' : ''}">
+        <div>
+          <div class="act-title">💧 扩建第 3 园子：${state.plots[2].unlocked ? state.plots[2].name : 'C段大芭'}</div>
+          <div class="act-desc">${state.plots[2].unlocked ? `已拥有（${state.plots[2].water ? '有水源+25%产量' : state.plots[2].layout === 'terrace' ? '斜坡梯田' : '平坦园地'}），左上角切换！` : '可选水源黄金芭(贵)、平地芭、或陡坡芭(便宜)！'}</div>
+        </div>
+        <button class="act-btn ${state.plots[2].unlocked ? 'done' : 'amber'}" id="bLandC" ${state.plots[2].unlocked || busy ? 'disabled' : ''}>${state.plots[2].unlocked ? '已拥有' : '选园地'}</button>
+      </div>
+      <div class="act-card ${!state.hasInsurance ? 'focus' : ''}">
+        <div>
+          <div class="act-title">🛡️ 投资保险 ${state.hasInsurance ? '（守护中 ✅）' : ''}</div>
+          <div class="act-desc">遇大风暴损毁或生病住院时，保险公司全额帮你赔付！</div>
+        </div>
+        <button class="act-btn ${state.hasInsurance ? 'done' : ''}" id="bIns" ${state.hasInsurance || busy ? 'disabled' : ''}>${state.hasInsurance ? '已投保' : 'RM 800'}</button>
+      </div>
+      <div class="act-card">
+        <div>
+          <div class="act-title">💹 投资金融服务（${finCount}/5 份）</div>
+          <div class="act-desc">扩大产业版图！每份每月固定分红 <b>+RM 180</b>（目前 +RM ${finCount * 180}/月）</div>
+        </div>
+        <button class="act-btn ${finCount >= 5 ? 'done' : ''}" id="bFin" ${finCount >= 5 || busy ? 'disabled' : ''}>${finCount >= 5 ? '已满额' : 'RM 1,500'}</button>
+      </div>
+
+      <div style="font-size:11px;font-weight:900;color:#b45309;margin-top:4px;">🍭 诱惑消费（小心健康与养车开销！）</div>
+      <div class="act-card">
+        <div>
+          <div class="act-title">🍬 买糖果零食（已吃 ${state.candyCount || 0} 次）</div>
+          <div class="act-desc">甜甜的开心，但<b>健康 -14%</b>，吃多会蛀牙看医生！</div>
+        </div>
+        <button class="act-btn amber" id="bCandy" ${busy ? 'disabled' : ''}>RM 80</button>
+      </div>
+      <div class="act-card">
+        <div>
+          <div class="act-title">🧸 买玩具游戏</div>
+          <div class="act-desc">光玩不干活，<b>杂草暴增 +28%</b>，小树健康 -8%！</div>
+        </div>
+        <button class="act-btn amber" id="bToy" ${busy ? 'disabled' : ''}>RM 220</button>
+      </div>
+      <div class="act-card" style="border-color:#fca5a5;background:#fef2f2;">
+        <div>
+          <div class="act-title">🏎️ 买豪华名车 ${state.hasLuxuryCar ? '（每月 -RM 280）' : ''}</div>
+          <div class="act-desc">超贵又<b>不产果</b>，买了后每月还要白交 RM 280 养车费！</div>
+        </div>
+        <button class="act-btn ${state.hasLuxuryCar ? 'done' : ''}" style="${state.hasLuxuryCar ? '' : 'background:#dc2626;box-shadow:0 2.5px 0 #991b1b;'}" id="bLuxCar" ${state.hasLuxuryCar || busy ? 'disabled' : ''}>${state.hasLuxuryCar ? '已拥有' : 'RM 3,800'}</button>
+      </div>
+
+      <div style="font-size:11px;font-weight:900;color:#15803d;margin-top:4px;">🙏 饮水思源 & 贵人信息差（目前名声 ${state.reputation || 20}）</div>
+      <div style="background:linear-gradient(135deg,#f0fdf4,#fefce8);border:1.5px solid #86efac;border-radius:11px;padding:7px 9px;font-size:10.5px;line-height:1.45;">
+        <div style="height:6px;background:#dcfce7;border-radius:99px;overflow:hidden;margin-bottom:5px;">
+          <div style="height:100%;width:${Math.min(100, Math.round(((state.reputation || 20) / 90) * 100))}%;background:linear-gradient(90deg,#22c55e,#eab308);transition:width 0.3s;"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <span style="color:${getInsiderTier() >= 1 ? '#15803d' : '#64748b'};font-weight:${getInsiderTier() >= 1 ? '800' : '600'};">${getInsiderTier() >= 1 ? '✅' : '🔒'} 45分 · 熟客内部价：农资/工具 <b>85 折</b></span>
+          <span style="color:${getInsiderTier() >= 2 ? '#15803d' : '#64748b'};font-weight:${getInsiderTier() >= 2 ? '800' : '600'};">${getInsiderTier() >= 2 ? '✅' : '🔒'} 60分 · 贵人信息差：<b>B段省 RM 500 · C段水源芭省 RM 2,300</b></span>
+          <span style="color:${getInsiderTier() >= 3 ? '#b45309' : '#64748b'};font-weight:${getInsiderTier() >= 3 ? '800' : '600'};">${getInsiderTier() >= 3 ? '✅' : '🔒'} 90分 · 德高望重：四眼仔 <b>VIP +10%</b> + 每月内幕提醒</span>
+        </div>
+      </div>
+      <div class="act-card focus">
+        <div>
+          <div class="act-title">🙏 孝顺父母、探望公公婆婆（${state.filialCount || 0} 次）</div>
+          <div class="act-desc">买补品、包红包感恩长辈！名声 <b>+25</b>，攒好人脉拿信息差！</div>
+        </div>
+        <button class="act-btn" id="bFilial" ${busy ? 'disabled' : ''}>RM 300</button>
+      </div>
+      <div class="act-card focus">
+        <div>
+          <div class="act-title">🤲 兄弟姐妹齐心互助（${state.harmonyCount || 0}/3）</div>
+          <div class="act-desc">家和万事兴！有福同享，果量永久 <b>+${(state.harmonyCount || 0) * 6}%</b>，名声 +15</div>
+        </div>
+        <button class="act-btn ${(state.harmonyCount || 0) >= 3 ? 'done' : ''}" id="bHarmony" ${(state.harmonyCount || 0) >= 3 || busy ? 'disabled' : ''}>${(state.harmonyCount || 0) >= 3 ? '超同心' : 'RM 150'}</button>
+      </div>
+      <div class="act-card">
+        <div>
+          <div class="act-title">☕ 请工人喝茶 / 发奖金（${state.workerTreat || 0}/3）</div>
+          <div class="act-desc">照顾身边人！果量永久 <b>+${(state.workerTreat || 0) * 8}%</b>，名声 +12</div>
+        </div>
+        <button class="act-btn ${(state.workerTreat || 0) >= 3 ? 'done' : ''}" id="bTreat" ${(state.workerTreat || 0) >= 3 || busy ? 'disabled' : ''}>${(state.workerTreat || 0) >= 3 ? '超团结' : 'RM 260'}</button>
+      </div>
+      <div class="act-card">
+        <div>
+          <div class="act-title">🛣️ 帮村里修好路</div>
+          <div class="act-desc">回馈乡里！口碑名声 <b>+25</b>，全村人都敬重你！</div>
+        </div>
+        <button class="act-btn" id="bRoad" ${busy ? 'disabled' : ''}>RM 500</button>
+      </div>
+
+      <div class="act-card">
+        <div>
+          <div class="act-title">🎬 真实油棕园砍果实拍</div>
+          <div class="act-desc">随时重看爸爸拍的真实油棕园丰收画面！</div>
+        </div>
+        <button class="act-btn" id="bWatchRealVid" style="background:#0ea5e9;box-shadow:0 3px 0 #0369a1;">观看</button>
+      </div>
+
+      <div style="font-size:11px;font-weight:900;color:#be185d;margin-top:4px;">🏡 幸福家庭</div>
+      <div class="act-card ${!state.married ? 'pink' : ''}">
+        <div>
+          <div class="act-title">💍 娶老婆成家 ${state.married ? '（已幸福成家 ❤️）' : ''}</div>
+          <div class="act-desc">小屋旁迎来贤内助，以后农资工具全部省 10%！</div>
+        </div>
+        <button class="act-btn ${state.married ? 'done' : 'pink'}" id="bMarry" ${state.married || busy ? 'disabled' : ''}>${state.married ? '已娶妻' : 'RM 2,200'}</button>
+      </div>
+      <div class="act-card">
+        <div>
+          <div class="act-title">👶 生可爱小孩（${state.kids}/4 个娃）</div>
+          <div class="act-desc">${state.married ? '草地上多一个小朋友，一起体验油棕园生活！' : '先娶老婆，就可以生可爱宝宝啦！'}</div>
+        </div>
+        <button class="act-btn ${state.kids >= 4 ? 'done' : ''}" id="bKid" ${!state.married || state.kids >= 4 || busy ? 'disabled' : ''}>${state.kids >= 4 ? '儿女满堂' : 'RM 1,600'}</button>
+      </div>
+    </div>`;
+
+    el.querySelector('#bStudy')?.addEventListener('click', doStudy);
+    el.querySelector('#bLearnAI')?.addEventListener('click', doLearnAI);
+    el.querySelector('#bAskAI')?.addEventListener('click', openAIAdvisorModal);
+    el.querySelector('#bLandC')?.addEventListener('click', openBuyPlotCModal);
+    el.querySelector('#bLand')?.addEventListener('click', openBuyLandModal);
+    el.querySelector('#bIns')?.addEventListener('click', doBuyInsurance);
+    el.querySelector('#bFin')?.addEventListener('click', doBuyFinance);
+    el.querySelector('#bCandy')?.addEventListener('click', doBuyCandy);
+    el.querySelector('#bToy')?.addEventListener('click', doBuyToy);
+    el.querySelector('#bLuxCar')?.addEventListener('click', doBuyLuxuryCar);
+    el.querySelector('#bFilial')?.addEventListener('click', doFilialPiety);
+    el.querySelector('#bHarmony')?.addEventListener('click', doSiblingHarmony);
+    el.querySelector('#bTreat')?.addEventListener('click', doTreatWorkers);
+    el.querySelector('#bRoad')?.addEventListener('click', doFixVillageRoad);
+    el.querySelector('#bWatchRealVid')?.addEventListener('click', openFirstHarvestVideoModal);
+    el.querySelector('#bMarry')?.addEventListener('click', doMarry);
+    el.querySelector('#bKid')?.addEventListener('click', doHaveKid);
+  }
+
+  function renderBadgesTab(el) {
+    const chHtml = `
+      <div style="font-size:11px;font-weight:900;color:#b45309;margin-bottom:5px;">🎯 成长小目标（游戏内奖励 RM 100）</div>
+      <div class="act-list" style="margin-bottom:10px;">
+        <div class="act-card ${state.doneCh1 ? 'focus' : 'amber'}">
+          <div>
+            <div class="act-title">⏰ 第 12 个月前存够 RM 2,000</div>
+            <div class="act-desc">目前：第 ${state.month} 月 · RM ${state.cash.toLocaleString()}</div>
+          </div>
+          <span class="act-btn ${state.doneCh1 ? 'done' : 'amber'}" style="cursor:default;">${state.doneCh1 ? '✅ +RM100' : '奖 RM100'}</span>
+        </div>
+        <div class="act-card ${state.doneCh2 ? 'focus' : 'amber'}">
+          <div>
+            <div class="act-title">👓 在四眼仔油棕站卖果 2 次</div>
+            <div class="act-desc">进度：${state.siyanSales || 0} / 2 次</div>
+          </div>
+          <span class="act-btn ${state.doneCh2 ? 'done' : 'amber'}" style="cursor:default;">${state.doneCh2 ? '✅ +RM100' : '奖 RM100'}</span>
+        </div>
+      </div>
+      <div style="font-size:11px;font-weight:900;color:var(--green-dark);margin-bottom:5px;">⭐ 成就徽章（${state.badges.length}/${BADGES.length}）</div>
+    `;
+    el.innerHTML = chHtml + `<div class="badges-grid">${BADGES.map(b => {
+      const got = state.badges.includes(b.id);
+      return `<div class="badge ${got ? 'got' : ''}"><span>${b.icon}</span><div>${b.name}</div><div class="badge-tip">${got ? b.lesson : '完成任务解锁'}</div></div>`;
+    }).join('')}</div>`;
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => { state.tab = btn.dataset.tab; renderUI(); });
+  });
+  document.getElementById('btnNextMonth').addEventListener('click', nextMonth);
+  document.getElementById('btnSave').addEventListener('click', () => saveState(true));
+  document.getElementById('btnSwitch').addEventListener('click', () => {
+    if (busy) return;
+    saveState();
+    promptNameSelect();
+  });
+  document.getElementById('btnDadDash').addEventListener('click', () => {
+    if (busy) return;
+    saveState();
+    openDadDashboardModal(false);
+  });
+  document.getElementById('btnSettings').addEventListener('click', () => {
+    if (busy) return;
+    saveState();
+    openNameSettingsModal(false);
+  });
+  document.getElementById('btnShare').addEventListener('click', () => {
+    shareGameLink();
+  });
+  document.getElementById('btnMute').addEventListener('click', () => { state.muted = !state.muted; saveState(); renderUI(); });
+  document.getElementById('btnReset').addEventListener('click', () => {
+    if (busy) return;
+    showModal({
+      icon: '🔄', title: '重新开始开荒吗？', body: '回到第 1 个月的青芭重新玩一次！',
+      choices: [
+        { label: '确定重新开始', btnClass: 'btn-3d', onClick: () => { state = freshState(); actors = []; particles = []; floatTexts = []; fallingFruits = []; saveState(); renderUI(); promptNameSelect(); } },
+        { label: '取消', btnClass: 'btn-3d blue', onClick: null }
+      ]
+    });
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      document.execCommand('copy');
+      toast('📤 已复制游戏链接！快发给朋友一起玩吧！', 'good');
+    } catch {
+      toast('请手动复制浏览器地址栏链接分享哦！', 'warn');
+    }
+    document.body.removeChild(ta);
+  }
+
+  function shareGameLink() {
+    if (window.opgShare) { window.opgShare(shareUrlNow); return; }
+    shareUrlNow(window.location.href);
+  }
+
+  function shareUrlNow(url) {
+    if (navigator.share && /^https?:/i.test(url)) {
+      navigator.share({
+        title: '小小油棕园主',
+        text: '一起来玩《小小油棕园主》，学投资理财、懂感恩孝顺、挑战百万富翁！还可以自定义孩子名字哦！',
+        url
+      }).catch(() => {});
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(
+        () => toast('📤 已复制游戏链接！发给朋友打开后也能自定义名字独立玩！', 'good'),
+        () => fallbackCopy(url)
+      );
+    } else {
+      fallbackCopy(url);
+    }
+  }
+
+  function openNameSettingsModal(returnToLogin = true) {
+    const list = getPlayerList();
+    document.getElementById('mIcon').textContent = '⚙️';
+    document.getElementById('mTitle').textContent = '自定义玩家名字';
+    document.getElementById('mBody').innerHTML = '可以改成你自己孩子或家人的名字！改名后原本的进度会安全保留，不会丢失。';
+    document.getElementById('mTip').style.display = 'none';
+    const cWrap = document.getElementById('mChoices');
+    cWrap.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px;text-align:left;">${list.map(x => `
+      <label style="display:flex;align-items:center;gap:5px;background:#f8fbf5;border:1.5px solid #dce5d7;border-radius:10px;padding:5px 7px;font-size:12px;">
+        <span style="font-size:16px;">${x.ico}</span>
+        <input type="text" maxlength="10" data-edit-id="${x.id}" value="${escapeHtml(x.n)}" placeholder="${escapeHtml(x.n)}"
+          style="width:100%;min-width:0;border:none;background:transparent;font-weight:800;font-size:12px;color:#1b4332;outline:none;">
+      </label>`).join('')}</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-3d" id="btnSaveNames" style="flex:1.4;">💾 保存名字</button>
+        <button class="btn-3d blue" id="btnResetNames" style="flex:1;">↩️ 恢复默认</button>
+        <button class="btn-3d" id="btnCancelNames" style="flex:0.8;background:#6b7280;box-shadow:0 3px 0 #374151;">取消</button>
+      </div>`;
+
+    document.getElementById('btnSaveNames').addEventListener('click', () => {
+      const next = {};
+      cWrap.querySelectorAll('[data-edit-id]').forEach(inp => {
+        const val = inp.value.trim();
+        if (val) next[inp.dataset.editId] = val;
+      });
+      try { localStorage.setItem(CUSTOM_NAMES_KEY, JSON.stringify(next)); } catch {}
+      const updated = getPlayerList();
+      const curSlot = updated.find(p => p.id === state.slotId);
+      if (curSlot && state.playerName) {
+        state.playerName = curSlot.n;
+        saveState(false);
+      }
+      toast('✅ 玩家名字已保存！存档进度完整保留！', 'good');
+      renderUI();
+      if (returnToLogin) promptNameSelect();
+      else document.getElementById('modalBg').classList.remove('open');
+    });
+
+    document.getElementById('btnResetNames').addEventListener('click', () => {
+      try { localStorage.removeItem(CUSTOM_NAMES_KEY); } catch {}
+      const curSlot = DEFAULT_PLAYERS.find(p => p.id === state.slotId);
+      if (curSlot && state.playerName) {
+        state.playerName = curSlot.n;
+        saveState(false);
+      }
+      toast('已恢复默认名字！', 'good');
+      renderUI();
+      openNameSettingsModal(returnToLogin);
+    });
+
+    document.getElementById('btnCancelNames').addEventListener('click', () => {
+      if (returnToLogin) promptNameSelect();
+      else document.getElementById('modalBg').classList.remove('open');
+    });
+
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  const DAD_IMPORTS_KEY = 'kid_oil_palm_dad_imports_v1';
+
+  function loadDadImports() {
+    try {
+      const raw = localStorage.getItem(DAD_IMPORTS_KEY);
+      if (raw) return JSON.parse(raw) || {};
+    } catch {}
+    return {};
+  }
+
+  function estimateMonthlyIncome(d) {
+    const plots = Array.isArray(d.plots) ? d.plots.filter(p => p.unlocked) : [];
+    const studyBonus = 1 + (d.studyLevel || 0) * 0.2;
+    const aiBonus = 1 + (d.aiLevel || 0) * 0.35;
+    const teamBonus = 1 + Math.min(3, d.workerTreat || 0) * 0.08;
+    const sibBonus = 1 + Math.min(3, d.harmonyCount || 0) * 0.06;
+    const priceBase = Math.max(700, d.basePrice || 820);
+    let farmInc = 0;
+    plots.forEach(p => {
+      const waterBonus = p.water ? 1.25 : 1;
+      farmInc += 0.95 * 0.85 * studyBonus * aiBonus * waterBonus * teamBonus * sibBonus * priceBase;
+    });
+    const finDiv = (d.financeCount || 0) * 180 * (1 + (d.aiLevel || 0) * 0.5);
+    const upkeep = d.hasLuxuryCar ? 280 : 0;
+    return Math.max(0, Math.round(farmInc * 0.55 + finDiv - upkeep));
+  }
+
+  function estimateMonthsToMillion(d) {
+    const cash = d.cash || 0;
+    if (cash >= 1000000) return 0;
+    const inc = estimateMonthlyIncome(d);
+    if (inc <= 0) return Infinity;
+    return Math.ceil((1000000 - cash) / inc);
+  }
+
+  function encodeProgressCode(d) {
+    const payload = {
+      slotId: d.slotId || 'p7',
+      n: d.playerName || '小园主',
+      cash: Math.round(d.cash || 0),
+      month: d.month || 1,
+      rep: d.reputation ?? 20,
+      ai: d.aiLevel || 0,
+      st: d.studyLevel || 0,
+      fin: d.financeCount || 0,
+      plots: Array.isArray(d.plots) ? d.plots.filter(p => p.unlocked).length : 1,
+      wt: d.workerTreat || 0,
+      hm: d.harmonyCount || 0,
+      car: d.hasLuxuryCar ? 1 : 0,
+      ts: Date.now()
+    };
+    return 'OPG:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  }
+
+  function openImportCodeModal(returnToLogin = false) {
+    document.getElementById('mIcon').textContent = '📥';
+    document.getElementById('mTitle').textContent = '导入孩子进度码';
+    document.getElementById('mBody').innerHTML = `
+      <div style="font-size:11.5px;color:#334155;margin-bottom:6px;text-align:left;">
+        把孩子从 WhatsApp 发来的进度码（以 <b>OPG:</b> 开头）粘贴在下方：
+      </div>
+      <textarea id="impCodeArea" rows="3" placeholder="在这里粘贴 OPG:... 进度码"
+        style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px;font-size:11.5px;font-family:monospace;"></textarea>
+    `;
+    document.getElementById('mTip').style.display = 'none';
+    const cWrap = document.getElementById('mChoices');
+    cWrap.innerHTML = `<div style="display:flex;gap:8px;">
+      <button class="btn-3d" id="btnDoImpCode" style="flex:1.3;">✅ 确认导入</button>
+      <button class="btn-3d blue" id="btnBackDadDash" style="flex:1;">↩️ 返回后台</button>
+    </div>`;
+    document.getElementById('btnDoImpCode').addEventListener('click', () => {
+      const clean = (document.getElementById('impCodeArea').value || '').trim();
+      if (!clean.startsWith('OPG:')) { toast('格式不对哦，请粘贴完整以 OPG: 开头的进度码！', 'bad'); return; }
+      try {
+        const obj = JSON.parse(decodeURIComponent(escape(atob(clean.slice(4)))));
+        if (!obj || !obj.slotId) throw new Error('bad');
+        const next = loadDadImports();
+        next[obj.slotId] = obj;
+        localStorage.setItem(DAD_IMPORTS_KEY, JSON.stringify(next));
+        toast(`✅ 已导入「${obj.n || obj.slotId}」进度（RM ${Math.round(obj.cash || 0).toLocaleString()}）！`, 'good');
+        openDadDashboardModal(returnToLogin);
+      } catch {
+        toast('进度码无法解析，请确认没有漏复制字符！', 'bad');
+      }
+    });
+    document.getElementById('btnBackDadDash').addEventListener('click', () => openDadDashboardModal(returnToLogin));
+  }
+
+  function openDadDashboardModal(returnToLogin = false) {
+    const list = getPlayerList();
+    const imports = loadDadImports();
+
+    const rows = list.map(x => {
+      const local = getSlotData(x.id, x.n);
+      const imp = imports[x.id];
+      let d = null;
+      let srcTag = '';
+      if (local && imp) {
+        if ((imp.month || 0) > (local.month || 0) || ((imp.month || 0) === (local.month || 0) && (imp.cash || 0) > (local.cash || 0))) {
+          d = {
+            playerName: imp.n || x.n,
+            cash: imp.cash || 0,
+            month: imp.month || 1,
+            reputation: imp.rep ?? 20,
+            aiLevel: imp.ai || 0,
+            studyLevel: imp.st || 0,
+            financeCount: imp.fin || 0,
+            plots: Array.from({ length: imp.plots || 1 }, () => ({ unlocked: true, water: false })),
+            workerTreat: imp.wt || 0,
+            harmonyCount: imp.hm || 0,
+            hasLuxuryCar: !!imp.car
+          };
+          srcTag = '📥导入';
+        } else {
+          d = local; srcTag = '本机';
+        }
+      } else if (local) {
+        d = local; srcTag = '本机';
+      } else if (imp) {
+        d = {
+          playerName: imp.n || x.n,
+          cash: imp.cash || 0,
+          month: imp.month || 1,
+          reputation: imp.rep ?? 20,
+          aiLevel: imp.ai || 0,
+          studyLevel: imp.st || 0,
+          financeCount: imp.fin || 0,
+          plots: Array.from({ length: imp.plots || 1 }, () => ({ unlocked: true, water: false })),
+          workerTreat: imp.wt || 0,
+          harmonyCount: imp.hm || 0,
+          hasLuxuryCar: !!imp.car
+        };
+        srcTag = '📥导入';
+      }
+      if (!d) return null;
+      const pct = Math.min(100, (d.cash / 1000000) * 100);
+      const estInc = estimateMonthlyIncome(d);
+      const estM = estimateMonthsToMillion(d);
+      const plotCnt = Array.isArray(d.plots) ? d.plots.filter(p => p.unlocked).length : 1;
+      return { id: x.id, ico: x.ico, n: d.playerName || x.n, d, pct, estInc, estM, plotCnt, srcTag };
+    }).filter(Boolean);
+
+    // Sort: highest cash first (tie-break: fewer estimated months)
+    rows.sort((a, b) => (b.d.cash - a.d.cash) || (a.estM - b.estM));
+
+    // Predict who is MOST likely to hit RM 1,000,000 first (among non-winners)
+    const contenders = rows.filter(r => r.d.cash < 1000000).sort((a, b) => a.estM - b.estM);
+    const winner = rows.find(r => r.d.cash >= 1000000);
+    const topPick = contenders[0] || null;
+
+    let bannerHtml = '';
+    if (winner) {
+      bannerHtml = `<div style="background:linear-gradient(135deg,#fef08a,#fde68a);border:2px solid #eab308;border-radius:11px;padding:7px 9px;margin-bottom:8px;font-size:11.5px;color:#78350f;text-align:center;">
+        🏆 <b>${escapeHtml(winner.n)}</b> 已经率先成为百万富翁啦！
+      </div>`;
+    } else if (topPick) {
+      const mTxt = Number.isFinite(topPick.estM) ? `预计约 <b>${topPick.estM} 个月</b>` : '正在起步';
+      bannerHtml = `<div style="background:linear-gradient(135deg,#ecfdf5,#fefce8);border:2px solid #22c55e;border-radius:11px;padding:7px 9px;margin-bottom:8px;font-size:11.5px;color:#14532d;text-align:center;">
+        🚀 最可能第一个冲上 100 万：<b>${topPick.ico} ${escapeHtml(topPick.n)}</b>（${mTxt} · 月均预估 +RM ${topPick.estInc.toLocaleString()}）
+      </div>`;
+    }
+
+    const listHtml = rows.length === 0
+      ? `<div style="padding:14px;color:#64748b;font-size:12px;">目前还没有任何玩家进度哦！先让孩子们登录开玩，或导入孩子发来的进度码。</div>`
+      : rows.map((r, idx) => {
+          const isTop = !winner && topPick && r.id === topPick.id;
+          const mLabel = r.d.cash >= 1000000 ? '🎉 已通关' : (Number.isFinite(r.estM) ? `约 ${r.estM} 月冲刺` : '起步中');
+          return `<div style="background:${isTop ? '#fefce8' : '#f8fbf5'};border:1.5px solid ${isTop ? '#facc15' : '#dce5d7'};border-radius:10px;padding:6px 8px;margin-bottom:6px;text-align:left;font-size:11px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span><b>${idx + 1}. ${r.ico} ${escapeHtml(r.n)}</b> <span style="color:#64748b;font-size:10px;">(第${r.d.month}月 · ${r.srcTag})</span></span>
+              <span style="font-weight:900;color:#b45309;font-size:12px;">RM ${Math.round(r.d.cash).toLocaleString()}</span>
+            </div>
+            <div style="height:5px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:4px 0;">
+              <div style="height:100%;width:${Math.max(2, r.pct)}%;background:linear-gradient(90deg,#16a34a,#f59e0b);"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:#475569;">
+              <span>🤝名声${r.d.reputation ?? 20} · 🤖AI${r.d.aiLevel || 0} · 📚学${r.d.studyLevel || 0} · 🗺️${r.plotCnt}园</span>
+              <span style="font-weight:800;color:${isTop ? '#15803d' : '#64748b'};">${mLabel}</span>
+            </div>
+          </div>`;
+        }).join('');
+
+    document.getElementById('mIcon').textContent = '📊';
+    document.getElementById('mTitle').textContent = '爸爸后台：全员进度 & 百万预测';
+    document.getElementById('mBody').innerHTML = `${bannerHtml}<div style="max-height:38vh;overflow-y:auto;padding-right:2px;">${listHtml}</div>
+      <div style="margin-top:7px;font-size:10px;color:#64748b;background:#f1f5f9;border-radius:8px;padding:5px 7px;text-align:left;">
+        💡 <b>跨手机同步</b>：孩子点下方「复制进度码」发到 WhatsApp，爸爸点「导入进度码」粘贴即可汇总不同手机上的最新进度！
+      </div>`;
+    document.getElementById('mTip').style.display = 'none';
+    const cWrap = document.getElementById('mChoices');
+    cWrap.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn-3d blue" id="btnCopyProg" style="flex:1;padding:7px 8px;font-size:11.5px;">📤 复制当前进度码</button>
+      <button class="btn-3d" id="btnImportProg" style="flex:1;padding:7px 8px;font-size:11.5px;background:#0d9488;box-shadow:0 3px 0 #0f766e;">📥 导入孩子进度码</button>
+      <button class="btn-3d" id="btnCloseDadDash" style="flex:0.7;padding:7px 8px;font-size:11.5px;background:#6b7280;box-shadow:0 3px 0 #374151;">关闭</button>
+    </div>`;
+
+    document.getElementById('btnCopyProg').addEventListener('click', () => {
+      if (!state.playerName) { toast('请先登录一个账号再复制进度码哦！', 'warn'); return; }
+      const code = encodeProgressCode(state);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(
+          () => toast(`📤 已复制「${state.playerName}」的进度码！发给爸爸就能导入！`, 'good'),
+          () => fallbackCopy(code)
+        );
+      } else {
+        fallbackCopy(code);
+      }
+    });
+
+    document.getElementById('btnImportProg').addEventListener('click', () => {
+      openImportCodeModal(returnToLogin);
+    });
+
+    document.getElementById('btnCloseDadDash').addEventListener('click', () => {
+      if (returnToLogin) promptNameSelect();
+      else document.getElementById('modalBg').classList.remove('open');
+    });
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  function promptNameSelect() {
+    const list = getPlayerList();
+    document.getElementById('mIcon').textContent = '🌴';
+    document.getElementById('mTitle').textContent = '小园主登录（自动独立存档）';
+    document.getElementById('mBody').innerHTML = '选择你的名字登录！每个人都有独立进度，点击下方 ⚙️ 可以改成自己孩子的名字：';
+    document.getElementById('mTip').style.display = 'none';
+    const cWrap = document.getElementById('mChoices');
+    cWrap.innerHTML = `<div class="name-grid">${list.map(x => {
+      const saved = getSlotData(x.id, x.n);
+      const meta = saved ? `存档：第${saved.month}月 · RM ${saved.cash.toLocaleString()}` : '新开局';
+      return `<button class="login-slot ${saved ? 'has-save' : ''}" data-pid="${x.id}">
+        <span class="l-ico">${x.ico}</span>
+        <span class="l-name">${escapeHtml(x.n)}</span>
+        <span class="l-meta">${meta}</span>
+      </button>`;
+    }).join('')}</div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button class="btn-3d" id="btnOpenDadDash" style="flex:1;padding:7px 8px;font-size:11.5px;background:#d97706;box-shadow:0 3px 0 #92400e;">📊 爸爸后台</button>
+      <button class="btn-3d blue" id="btnOpenNameSet" style="flex:1;padding:7px 8px;font-size:11.5px;">⚙️ 改名字</button>
+      <button class="btn-3d" id="btnLoginShare" style="flex:1;padding:7px 8px;font-size:11.5px;background:#0d9488;box-shadow:0 3px 0 #0f766e;">📤 分享</button>
+    </div>`;
+
+    const board = list.map(x => ({ ...x, d: getSlotData(x.id, x.n) })).filter(x => x.d).sort((a, b) => b.d.cash - a.d.cash);
+    if (board.length > 0) {
+      const box = document.createElement('div');
+      box.style.cssText = 'margin-top:10px;background:#f8fbf5;border:1.5px solid #dce5d7;border-radius:11px;padding:7px 9px;font-size:11px;text-align:left;';
+      box.innerHTML = `<div style="font-weight:900;color:#165231;margin-bottom:3px;">🏆 家族荣誉榜（按现金排名）</div>` +
+        board.map((x, idx) => `<div style="display:flex;justify-content:space-between;padding:2px 0;"><span>${idx + 1}. ${x.ico} <b>${escapeHtml(x.n)}</b>（名声${x.d.reputation ?? 20}）</span><span style="font-weight:900;color:#92400e;">RM ${x.d.cash.toLocaleString()}</span></div>`).join('');
+      cWrap.appendChild(box);
+    }
+
+    cWrap.querySelectorAll('[data-pid]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pid = btn.dataset.pid;
+        const player = getPlayerList().find(p => p.id === pid) || { id: pid, n: '小园主' };
+        const saved = getSlotData(pid, player.n);
+        if (saved) {
+          state = saved;
+          state.slotId = pid;
+          state.playerName = player.n;
+          toast(`欢迎回来，${player.n}！已读取上次进度（第${state.month}月）`, 'good');
+        } else {
+          state = freshState();
+          state.slotId = pid;
+          state.playerName = player.n;
+          toast(`欢迎你，${player.n}小园主！新油棕园开张啦！`, 'good');
+        }
+        actors = []; particles = []; floatTexts = []; fallingFruits = [];
+        sfxFanfare();
+        document.getElementById('modalBg').classList.remove('open');
+        saveState();
+        renderUI();
+      });
+    });
+    document.getElementById('btnOpenDadDash').addEventListener('click', () => openDadDashboardModal(true));
+    document.getElementById('btnOpenNameSet').addEventListener('click', () => openNameSettingsModal(true));
+    document.getElementById('btnLoginShare').addEventListener('click', () => shareGameLink());
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  window.addEventListener('load', () => {
+    resizeCanvas();
+    renderUI();
+    if (rafId) cancelAnimationFrame(rafId);
+    drawScene();
+    promptNameSelect();
+  });
+})();
+</script>
+</body>
+</html>
