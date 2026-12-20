@@ -255,6 +255,39 @@
   .kid-fx.good { background: #dcfce7; color: #15803d; } .kid-fx.bad { background: #fee2e2; color: #b91c1c; }
   .uncle-says { display: flex; gap: 8px; align-items: flex-start; text-align: left; background: #f0f9ff; border-radius: 12px; padding: 8px 10px; font-size: 14.5px; line-height: 1.6; color: #0c4a6e; }
   .us-face { flex: 0 0 46px; height: 46px; }
+  /* 第 6 段：事件卡、旧账本 */
+  .sc-say { display: flex; gap: 10px; align-items: flex-end; text-align: left; margin: 2px 0 4px; }
+  .sc-face { flex: 0 0 52px; height: 52px; border-radius: 50%; background: #ecfdf5; display: flex; align-items: center; justify-content: center; }
+  .sc-emoji { font-size: 32px; line-height: 1; }
+  .sc-bub { position: relative; flex: 1; background: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 16px 16px 16px 4px; padding: 9px 12px; font-size: 15px; line-height: 1.55; color: #14532d; }
+  .sc-bub b { display: block; font-size: 11.5px; color: #15803d; margin-bottom: 2px; letter-spacing: .5px; }
+  .sc-opt { width: 100%; border: 2px solid #e2e8f0; border-radius: 14px; padding: 11px 12px; background: #fff; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; font-family: inherit; text-align: left; box-shadow: 0 2px 0 #e2e8f0; cursor: pointer; transition: transform .08s, border-color .15s; }
+  .sc-opt:active { transform: translateY(2px); box-shadow: none; }
+  .sc-opt:hover { border-color: var(--green); background: var(--green-soft); }
+  .sc-ot { font-size: 15px; font-weight: 900; color: #1f2937; }
+  .sc-chips { display: flex; flex-wrap: wrap; gap: 4px; } .sc-chips.c { justify-content: center; margin-bottom: 8px; }
+  .sc-chip { font-size: 11.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+  .sc-chip.g { background: #dcfce7; color: #166534; } .sc-chip.b { background: #fee2e2; color: #b91c1c; }
+  .sc-idiom { margin-top: 10px; background: linear-gradient(135deg, #fff7ed, #fef3c7); border: 2px solid #fcd34d; border-radius: 16px; padding: 10px; }
+  .sc-iw { font-size: 28px; font-weight: 900; color: #7c2d12; letter-spacing: 6px; }
+  .sc-ip { font-size: 14px; font-weight: 800; color: #b45309; }
+  .sc-im { font-size: 13.5px; color: #78350f; margin-top: 2px; }
+  .sc-stats { display: grid; gap: 5px; margin: 6px 0 4px; }
+  .sc-st { display: grid; grid-template-columns: auto 1fr 34px; align-items: center; gap: 8px; font-size: 16px; text-align: left; }
+  .sc-st > span { min-width: 92px; } .sc-st small { font-size: 12px; font-weight: 800; color: #475569; }
+  .sc-st i { height: 10px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+  .sc-st em { display: block; height: 100%; background: linear-gradient(90deg, #4ade80, #16a34a); border-radius: 999px; }
+  .sc-st b { font-size: 13px; color: #334155; text-align: right; }
+  .sc-sec { text-align: left; font-size: 12px; font-weight: 900; color: #64748b; margin: 10px 0 4px; letter-spacing: .5px; }
+  .sc-page, .sc-build { display: flex; align-items: center; gap: 10px; text-align: left; background: #f8fafc; border-radius: 12px; padding: 7px 10px; margin-bottom: 5px; }
+  .sc-page > span, .sc-bi { font-size: 22px; }
+  .sc-page > div, .sc-build > div { flex: 1; min-width: 0; }
+  .sc-page b, .sc-build b { display: block; font-size: 13.5px; color: #1f2937; }
+  .sc-page small, .sc-build small { display: block; font-size: 11.5px; color: #64748b; }
+  .sc-page em { font-style: normal; font-size: 12px; font-weight: 900; color: #b45309; background: #fef3c7; border-radius: 8px; padding: 2px 6px; }
+  .sc-page.lock { opacity: .5; }
+  .sc-tag { font-size: 11px; font-weight: 800; color: #475569; background: #e2e8f0; border-radius: 8px; padding: 3px 7px; white-space: nowrap; } .sc-tag.g { background: #dcfce7; color: #166534; }
+  .act-card.sc-card { background: linear-gradient(135deg, #fffbeb, #fef3c7); border-color: #fcd34d; }
   .ai-sec { text-align: left; background: #f5f3ff; border: 1.5px solid #ddd6fe; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
   .ai-h { font-weight: 900; color: #5b21b6; font-size: 14px; margin-bottom: 4px; }
   .ai-row { display: flex; justify-content: space-between; font-size: 13.5px; padding: 2px 0; border-bottom: 1px dashed #e9d5ff; }
@@ -265,7 +298,11 @@
   .py-btn { position: absolute; top: 10px; left: 10px; z-index: 3; background: #fff7ed; border: 2px solid #fdba74; color: #9a3412; font-weight: 900; font-size: 13px; border-radius: 999px; padding: 3px 10px; }
   .py-btn.on { background: #ea580c; border-color: #ea580c; color: #fff; }
   .py-btn.story-py { top: max(12px, env(safe-area-inset-top)); left: auto; right: 112px; font-size: 15px; padding: 8px 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
-  span.py ruby { ruby-position: over; } span.py rt { font-size: 0.55em; color: #b45309; font-weight: 700; }
+  /* 拼音（2026-12-20 改清楚：字距拉开、行距加大、拼音用柔和的灰蓝色，不再挤成一团） */
+  span.py { line-height: 2.35; }
+  span.py ruby { ruby-position: over; ruby-align: center; margin: 0 1.5px; }
+  span.py rt { font-size: 0.62em; color: #475569; font-weight: 500; letter-spacing: 0; font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; padding-bottom: 1px; }
+  .m-h span.py { line-height: 2.1; }
   .cert { background: linear-gradient(135deg,#fde68a,#fef3c7,#fde68a); border-radius: 16px; padding: 7px; box-shadow: 0 6px 18px rgba(180,83,9,0.3); }
   .cert-in { border: 3px double #b45309; border-radius: 12px; padding: 12px 10px; background: #fffbeb; }
   .cert-top { font-size: 19px; font-weight: 900; color: #92400e; letter-spacing: 1px; }
@@ -2439,7 +2476,7 @@
       }
     }
   };
-  const QUIZ_CASH = 10000; // 2026-12-20 四眼仔定：答对奖励 RM 10,000
+  const QUIZ_CASH = 1000; // 2026-12-20 四眼仔改：答对奖励 RM 1,000（原 RM 10,000 太容易）
   function idiomHead(c) {
     const d = IDIOMS[c];
     return `<div class="idiom-word">${d.word}</div><div class="idiom-py">${d.py}</div>`;
@@ -2824,7 +2861,7 @@
             if (paid) { state.aiQuizMonth = state.month; state.cash += QUIZ_CASH; }
             sfxCoin(); saveState(); renderUI();
             if (paid && typeof confetti === 'function') confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 }, zIndex: 120 });
-            toast(paid ? tr('✅ 答对了！自己会思考，才是 AI 时代最厉害的人。+RM 10,000', '✅ Correct! People who think for themselves do best in the AI age. +RM 10,000', '✅ Betul! Orang yang berfikir sendiri paling berjaya dalam zaman AI. +RM 10,000')
+            toast(paid ? tr('✅ 答对了！自己会思考，才是 AI 时代最厉害的人。+RM 1,000', '✅ Correct! People who think for themselves do best in the AI age. +RM 1,000', '✅ Betul! Orang yang berfikir sendiri paling berjaya dalam zaman AI. +RM 1,000')
               : tr('✅ 答对了！这个月的奖励已经拿过啦，下个月再来。', '✅ Correct! You already got this month\'s reward — come back next month.', '✅ Betul! Ganjaran bulan ini sudah diambil — datang lagi bulan depan.'), 'good');
           } else {
             sfxOops();
@@ -2875,7 +2912,7 @@
   }
   function addPinyin(root) {
     if (!root || !window.pinyinPro || !pyOn) return;
-    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (/[\u4e00-\u9fff]/.test(n.nodeValue) && !n.parentNode.closest('ruby,.py,svg,script,style,button.py-btn')) ? 1 : 2 });
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (/[\u4e00-\u9fff]/.test(n.nodeValue) && !n.parentNode.closest('ruby,.py,svg,script,style,button.py-btn,.idiom-word,.sc-iw,.sc-idiom,.sc-page em')) ? 1 : 2 });
     const list = []; while (walk.nextNode()) list.push(walk.currentNode);
     list.forEach(n => {
       const span = document.createElement('span'); span.className = 'py'; span.dataset.t = n.nodeValue;
@@ -2947,12 +2984,381 @@
         ['这个园以后交给你了。记得：先投资、讲信用、孝顺、照顾身边的人。', 'This farm is yours now. Remember: invest first, keep your word, care for your parents, and look after the people around you.', 'Ladang ini milik kamu sekarang. Ingat: labur dahulu, tepati janji, berbakti kepada ibu bapa, dan jaga orang di sekeliling.'],
         ['伯伯有一张证书要送给你！', 'I have a certificate for you!', 'Pak Cik ada sijil untuk kamu!']
       ],
-      onDone: () => { state.finaleSeen = true; saveState(); showCertificate(() => openIdiomStory(6, true)); }
+      onDone: () => { state.finaleSeen = true; saveState(); showStoryEnding(() => showCertificate(() => openIdiomStory(6, true))); }
     });
   }
   // ================= 第 5 段 完 =================
 
 
+
+  // ================= 第 6 段（2026-12-20）：伯伯的旧账本 · 工人村子认证 · 扩建与家族 =================
+  // 新内容只写华文 + English（选 Melayu 时显示 English）。全部存在 state.story，旧存档的字段一个都不改。
+  const L2 = a => (Array.isArray(a) ? (LANG === 'zh' ? a[0] : a[1]) : a);
+  function SS() {
+    if (!state.story || typeof state.story !== 'object') {
+      state.story = { v: 1, st: { uncle: 3, worker: 5, comm: 5, cert: 0, legacy: 3 }, seen: [], pick: {}, flags: [], fx: [], builds: [], wage: 0, last: 0, peak: state.cash || 0, retry: 0, kid: null, ending: null };
+    }
+    const s = state.story;
+    s.st = s.st || {}; ['uncle', 'worker', 'comm', 'cert', 'legacy'].forEach(k => { if (typeof s.st[k] !== 'number') s.st[k] = k === 'cert' ? 0 : (k === 'uncle' || k === 'legacy' ? 3 : 5); });
+    ['seen', 'flags', 'fx', 'builds'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+    s.pick = s.pick || {};
+    return s;
+  }
+  const sHas = f => SS().flags.includes(f);
+  const sSeen = id => SS().seen.includes(id);
+  const lineB = s => s.seen.includes('A4') || s.peak >= 80000;
+  const lineC = s => s.peak >= 500000;
+  const STAT_INFO = {
+    uncle: ['💛', ['伯伯信任', 'Uncle\'s trust']],
+    worker: ['⛑️', ['工人信任', 'Workers\' trust']],
+    comm: ['🏘️', ['村子声誉', 'Village name']],
+    cert: ['📜', ['认证进度', 'Certification']],
+    legacy: ['🌱', ['家族传承', 'Family legacy']]
+  };
+  const BUILDS = [
+    { id: 'mill', ico: '🏭', n: ['小榨油厂', 'Small oil mill'], cost: 200000, mo: 6, inc: 8000, need: () => true, needTxt: ['', ''], fx: ['每月 +RM 8,000', '+RM 8,000 / month'] },
+    { id: 'bio', ico: '⚡', n: ['空果串发电', 'Biomass power'], cost: 150000, mo: 4, inc: 4000, need: s => s.builds.some(b => b.id === 'mill' && b.done), needTxt: ['先建榨油厂', 'Build the mill first'], fx: ['每月 +RM 4,000 · 认证 +10', '+RM 4,000 / month · cert +10'] },
+    { id: 'bee', ico: '🐝', n: ['养蜂授粉', 'Bees for pollination'], cost: 20000, mo: 1, inc: 800, need: s => s.flags.includes('bee_ok') || s.st.comm >= 5, needTxt: ['村子声誉 5 格', 'Village name 5'], fx: ['每月 +RM 800 · 果子 +3%', '+RM 800 / month · fruit +3%'] },
+    { id: 'tour', ico: '🎒', n: ['园子开放日', 'Farm open days'], cost: 50000, mo: 3, inc: 3000, need: s => s.st.comm >= 6, needTxt: ['村子声誉 6 格', 'Village name 6'], fx: ['每月 +RM 3,000（雨天没人来）', '+RM 3,000 / month (none on rainy days)'] }
+  ];
+  const IDIOM = {
+    A1: ['未雨绸缪', 'wèi yǔ chóu móu', ['下雨前先修好门窗：事情要提早准备。', 'Fix the windows before the rain: prepare early.']],
+    A2: ['货真价实', 'huò zhēn jià shí', ['货是真的，价钱也实在。', 'Real goods at an honest price.']],
+    A3: ['其乐融融', 'qí lè róng róng', ['一家人开开心心在一起。', 'A happy family, all together.']],
+    A4: ['言而有信', 'yán ér yǒu xìn', ['说到就要做到。', 'Do what you say you will do.']],
+    A5: ['有始有终', 'yǒu shǐ yǒu zhōng', ['做事有开头，也要有结尾。', 'Finish what you start.']]
+  };
+  // 事件卡：when(s) 条件；o 选项（t 文字、fx 效果、r 结果一句话）
+  const CARDS = [
+    { id: 'A1', line: 'A', ico: '☀️', who: 'uncle', when: s => state.month >= 2,
+      t: ['旧账本 1：干旱那年', 'Old notebook 1: The dry year'],
+      say: ['那年三个月没下雨，我连肥料都省了……树饿到瘦巴巴。你呢？', 'No rain for three months, so I skipped fertilizer too… the trees went hungry. And you?'],
+      o: [
+        { k: 'follow', t: ['照伯伯：省下肥料钱', 'Like Uncle: save the fertilizer money'], fx: { cash: 300, uncle: 1, yield: [-10, 3] }, r: ['省了钱，但树三个月少结果。', 'Money saved, but less fruit for 3 months.'] },
+        { k: 'reverse', t: ['照常下肥，再挖个小水塘', 'Fertilize anyway and dig a pond'], fx: { cash: -500, flag: 'tip_pond' }, r: ['旱季到了，树还是精神饱满！', 'The dry season came — the trees stayed strong!'] },
+        { k: 'middle', t: ['只给老树下肥', 'Feed only the old trees'], fx: { cash: -200, uncle: 2, yield: [-5, 3] }, r: ['伯伯点头：好势，会想办法。', 'Uncle nods: good, you think things through.'] }
+      ] },
+    { id: 'A2', line: 'A', ico: '⚖️', who: 'uncle', when: s => s.peak >= 10000,
+      t: ['旧账本 2：被压价的那车果', 'Old notebook 2: The cheap sale'],
+      say: ['外地来的收购佬说我的果不熟，压低价钱。后来村里人说：要找秤准、讲信用的站。', 'An out-of-town buyer said my fruit wasn\'t ripe and paid less. The village said: sell where the scale is honest.'],
+      o: [
+        { k: 'follow', t: ['照伯伯：忍气卖掉', 'Like Uncle: just sell'], fx: { cash: -500, uncle: 1 }, r: ['钱少了，心里闷闷的。', 'Less money, and a heavy heart.'] },
+        { k: 'reverse', t: ['先学会看熟果，再找诚实的站', 'Learn to spot ripe fruit, then find an honest station'], fx: { cash: -300, flag: 'tip_ripe' }, r: ['以后再也不怕被压价！', 'Nobody can trick you now!'] },
+        { k: 'middle', t: ['卖一半，留一半等等看', 'Sell half, keep half'], fx: { cash: -200, uncle: 2, flag: 'tip_ripe' }, r: ['不急不慌，好势。', 'Calm and careful — good.'] }
+      ] },
+    { id: 'A3', line: 'A', ico: '🏠', who: 'uncle', when: s => state.month >= (state.married ? 4 : 6),
+      t: ['旧账本 3：吵架的那晚', 'Old notebook 3: The quarrel'],
+      say: ['我以前天天忙到很晚，伯母一个人吃饭，那晚我们吵架了。', 'I used to work late every night. Auntie ate alone, and one night we quarrelled.'],
+      o: [
+        { k: 'follow', t: ['照伯伯：晚上也加班', 'Like Uncle: work late too'], fx: { cash: 800, health: -10, legacy: -2 }, r: ['多赚了钱，可是好累。', 'More money, but so tired.'] },
+        { k: 'reverse', t: ['每晚回家吃饭', 'Home for dinner every night'], fx: { cash: -100, health: 10, legacy: 2 }, r: ['饭桌上有说有笑！', 'Laughter at the dinner table!'] },
+        { k: 'middle', t: ['星期天全家去 mamak', 'Sunday mamak with the family'], fx: { cash: -50, health: 5, legacy: 1, uncle: 1 }, r: ['一杯拉茶，大家都开心。', 'One teh tarik, and everyone is happy.'] }
+      ] },
+    { id: 'A4', line: 'A', ico: '⛑️', who: 'uncle', when: s => s.peak >= 50000,
+      t: ['旧账本 4：好工人走了', 'Old notebook 4: Good workers left'],
+      say: ['Pak Adi 他们离家很远来帮我。我工钱迟发，他们就走了。', 'Pak Adi and friends came a long way to help me. I paid late, so they left.'],
+      o: [
+        { k: 'follow', t: ['照伯伯：工钱迟几天发', 'Like Uncle: pay a few days late'], fx: { worker: -2 }, r: ['工人们不太开心。', 'The workers are unhappy.'] },
+        { k: 'reverse', t: ['准时发，还修好宿舍', 'Pay on time and fix their house'], fx: { cash: -3000, worker: 3, cert: 10, uncle: 1 }, r: ['大家干劲十足！', 'Everyone works happily!'] },
+        { k: 'middle', t: ['准时发，宿舍明年修', 'Pay on time, fix the house next year'], fx: { worker: 1, cert: 5 }, r: ['说到做到，大家放心。', 'You kept your word.'] }
+      ] },
+    { id: 'B1', line: 'B', ico: '💬', who: 'adi', when: s => lineB(s),
+      t: ['工人想加工钱', 'The workers ask for a raise'],
+      say: ['老板，米和油都涨价了。我们只想多一点，寄钱回家。', 'Boss, rice and oil cost more. We just hope for a little more to send home.'],
+      o: [
+        { k: 'cheap', t: ['不加，请大家喝饮料', 'No raise — buy everyone drinks'], fx: { cash: -50, worker: -2 }, r: ['大家笑得有点勉强。', 'The smiles look a bit forced.'] },
+        { k: 'rule', t: ['照规定工资，准时发', 'Fair pay, always on time'], fx: { wage: 300, worker: 2, cert: 10 }, r: ['每月多付 RM 300，大家安心。', 'RM 300 more a month — everyone feels safe.'] },
+        { k: 'together', t: ['加一点，收成好再发奖金', 'A little more, plus a bonus in good months'], fx: { wage: 500, worker: 3, cert: 10, yieldK: 5 }, r: ['大家更卖力，果子多了 5%！', 'Everyone works harder — 5% more fruit!'] }
+      ] },
+    { id: 'B2', line: 'B', ico: '🧺', who: 'uncle', when: s => lineB(s) && s.st.worker <= 3,
+      t: ['收割的人不够', 'Not enough harvesters'],
+      say: ['哎哟喂，果子熟了没人割，要烂掉啦！', 'Aiyo, the fruit is ripe and nobody is cutting it!'],
+      o: [
+        { k: 'self', t: ['自己下园割', 'Cut it yourself'], fx: { health: -15 }, r: ['果子保住了，腰好酸。', 'Fruit saved — but your back hurts.'] },
+        { k: 'temp', t: ['请临时工', 'Hire extra help'], fx: { cash: -2000 }, r: ['花钱解决了。', 'Money solved it.'] },
+        { k: 'care', t: ['修宿舍，问大家缺什么', 'Fix their house and ask what they need'], fx: { cash: -3000, worker: 3, cert: 5 }, r: ['大家又回来帮忙了！', 'The workers are back!'] }
+      ] },
+    { id: 'B3', line: 'B', ico: '💧', who: 'head', when: s => s.seen.includes('B1') && state.month >= (s.pick.B1m || 0) + 2,
+      t: ['小溪变浑了', 'The stream turned muddy'],
+      say: ['园主啊，溪水有肥料味，小孩都不敢下去玩了。我们一起想办法？', 'The stream smells of fertilizer — the kids won\'t play there. Shall we fix it together?'],
+      o: [
+        { k: 'cheap', t: ['说不是我们的', 'Say it isn\'t ours'], fx: { comm: -3 }, r: ['村里人不太高兴。', 'The village is not happy.'] },
+        { k: 'rule', t: ['溪边留一条不下肥的绿带', 'Keep a no-fertilizer green strip by the stream'], fx: { comm: 2, cert: 10, yield: [-3, 99] }, r: ['溪水慢慢变清了。', 'The water slowly turns clear.'] },
+        { k: 'together', t: ['请村民和 Pak Bah 一起种树护溪', 'Plant trees with the villagers and Pak Bah'], fx: { cash: -1500, comm: 3, cert: 10, flag: 'bee_ok' }, r: ['Pak Bah 教大家种本地树，蝴蝶和蜜蜂都来了！', 'Pak Bah shows everyone local trees — butterflies and bees arrive!'] }
+      ] },
+    { id: 'A5', line: 'A', ico: '📜', who: 'uncle', when: s => s.peak >= 150000 && s.seen.includes('B1'),
+      t: ['旧账本 5：伯伯的心愿', 'Old notebook 5: Uncle\'s wish'],
+      say: ['我这辈子就差一张认证。不是要给人看，是想证明小园子也能做得对。你……要帮我吗？', 'All my life I was one certificate short. Just to prove a small farm can do it right. Will you help me?'],
+      o: [
+        { k: 'wish', t: ['替伯伯完成心愿', 'Make Uncle\'s wish come true'], fx: { cert: 20, flag: 'wish' }, r: ['伯伯眼睛红红的：好势，好势。', 'Uncle\'s eyes are wet: good, good.'] },
+        { k: 'later', t: ['先专心赚钱', 'Focus on money first'], fx: {}, r: ['伯伯说：没关系，慢慢来，比较快。', 'Uncle: That\'s OK. Slow is fast.'] },
+        { k: 'ask', t: ['把账本还给伯伯，问他意见', 'Give the notebook back and ask his advice'], fx: { uncle: 3, cert: 10, flag: 'wish' }, r: ['伯伯教你：每天把记录写好。', 'Uncle\'s tip: write your records every day.'] }
+      ] },
+    { id: 'B4', line: 'B', ico: '🧑‍💼', who: 'officer', when: s => s.st.cert >= 30 && s.st.cert < 100 && state.month >= (s.retry || 0),
+      t: ['认证官员来了', 'The inspector is here'],
+      say: ['我来看三样：施肥记录、安全装备、工人合约。', 'I will check three things: farm records, safety gear and work contracts.'],
+      o: [
+        { k: 'rush', t: ['赶快补文件', 'Rush the paperwork'], fx: { exam: 'luck' }, r: ['', ''] },
+        { k: 'honest', t: ['老老实实给他看', 'Show everything honestly'], fx: { exam: 'honest' }, r: ['', ''] },
+        { k: 'wait', t: ['请他三个月后再来', 'Ask him to come back in 3 months'], fx: { cert: 15, exam: 'later' }, r: ['有时间好好准备了。', 'Now there\'s time to prepare.'] }
+      ] },
+    { id: 'B5', line: 'B', ico: '🤝', who: 'buyer', when: s => s.st.cert >= 100,
+      t: ['有证书，收购商来谈', 'Buyers like your certificate'],
+      say: ['你的园子有认证，我们愿意每个月多给一点。', 'Your farm is certified — we\'ll pay a little more each month.'],
+      o: [
+        { k: 'sign', t: ['签长期合约', 'Sign a long contract'], fx: { flag: 'premium' }, r: ['以后每月 +RM 1,000！', '+RM 1,000 every month from now on!'] },
+        { k: 'free', t: ['继续散卖', 'Keep selling freely'], fx: {}, r: ['价钱照市场跳。', 'Prices go up and down with the market.'] }
+      ] },
+    { id: 'B6', line: 'B', ico: '🏫', who: 'head', when: s => s.st.comm >= 6,
+      t: ['村里小学要修屋顶', 'The village school roof leaks'],
+      say: ['下雨天教室漏水，园主可以帮帮忙吗？', 'The classroom leaks when it rains. Can you help?'],
+      o: [
+        { k: 'pay', t: ['出钱修', 'Pay for it'], fx: { cash: -5000, comm: 2 }, r: ['小朋友们写了谢谢卡！', 'The kids made you a thank-you card!'] },
+        { k: 'hands', t: ['带工人去帮手', 'Bring the workers to help'], fx: { comm: 2, worker: 1, yield: [-5, 1] }, r: ['大家一起，一天就修好！', 'Together it took one day!'] },
+        { k: 'no', t: ['这次不帮', 'Not this time'], fx: {}, r: ['村长说：没关系。', 'The village head: That\'s OK.'] }
+      ] },
+    { id: 'C1', line: 'C', ico: '🧒', who: 'uncle', when: s => lineC(s),
+      t: ['小接班人', 'The little successor'],
+      say: [() => state.kids > 0 ? '孩子周末没事做，你想怎样带他？' : '你的侄子很爱来园子玩，你想怎样带他？', () => state.kids > 0 ? 'Your child is free this weekend. How will you guide them?' : 'Your nephew loves visiting the farm. How will you guide him?'],
+      o: [
+        { k: 'farm', t: ['带去园子认识油棕', 'Show them the palms'], fx: { legacy: 2, kid: 'farm' }, r: ['他摸着油棕说：好大棵！', '"So big!" they say, touching a palm.'] },
+        { k: 'study', t: ['专心读书补习', 'Focus on schoolwork'], fx: { kid: 'study' }, r: ['成绩进步了！', 'Grades went up!'] },
+        { k: 'ask', t: ['问他自己想做什么', 'Ask what they want to do'], fx: { legacy: 1, kid: 'ask' }, r: ['他好开心你问他。', 'They\'re glad you asked.'] }
+      ] },
+    { id: 'C2', line: 'C', ico: '✨', who: 'kid', when: s => s.seen.includes('C1') && state.month >= (s.pick.C1m || 0) + 4,
+      t: ['孩子说出梦想', 'A dream is shared'],
+      say: [() => SS().kid && SS().kid.likes ? '我长大想读农业，把园子种得更好！' : '我长大想当医生，帮助生病的人。', () => SS().kid && SS().kid.likes ? 'When I grow up I want to study farming and make the farm better!' : 'When I grow up I want to be a doctor and help sick people.'],
+      o: [
+        { k: 'yes', t: ['支持你！', 'I support you!'], fx: { legacy: 2 }, r: ['他抱住你：谢谢！', 'A big hug: thank you!'] },
+        { k: 'no', t: ['劝他改想法', 'Ask them to change their mind'], fx: { legacy: -2 }, r: ['他低下头，不说话了。', 'They go quiet.'] },
+        { k: 'wait', t: ['先读好书，以后再决定', 'Study well and decide later'], fx: { legacy: 1 }, r: ['他点点头。', 'They nod.'] }
+      ] },
+    { id: 'C3', line: 'C', ico: '🌴', who: 'kid', when: s => s.seen.includes('C2') && s.peak >= 900000,
+      t: ['要不要接手？', 'Take over the farm?'],
+      say: ['你要我接手园子，还是去做我想做的事？', 'Do you want me to take over the farm, or follow my dream?'],
+      o: [
+        { k: 'train', t: ['我来教你接手', 'I\'ll train you to take over'], fx: { heir: 'train' }, r: ['', ''] },
+        { k: 'city', t: ['去城市找工作吧', 'Go find a job in the city'], fx: { heir: 'city' }, r: ['他去城市了，园子以后要卖掉。', 'They move to the city; the farm will be sold one day.'] },
+        { k: 'free', t: ['你自己选，我都支持', 'You choose — I\'ll support you'], fx: { heir: 'free' }, r: ['', ''] }
+      ] }
+  ];
+  const WHO = {
+    uncle: () => ({ face: UNCLE_SVG, name: UNCLE_NAME() }),
+    adi: () => ({ face: '👷🏽', name: 'Pak Adi' }),
+    head: () => ({ face: '👴🏽', name: L2(['村长', 'Village head']) }),
+    officer: () => ({ face: '🧑‍💼', name: L2(['认证官员', 'Inspector']) }),
+    buyer: () => ({ face: '🧑🏻‍💼', name: L2(['收购商', 'Buyer']) }),
+    kid: () => ({ face: '🧒', name: state.kids > 0 ? L2(['孩子', 'Your child']) : L2(['侄子', 'Nephew']) })
+  };
+  const sv = x => (typeof x === 'function' ? x() : x);
+  function clamp10(s) { ['uncle', 'worker', 'comm', 'legacy'].forEach(k => { s.st[k] = Math.max(0, Math.min(10, s.st[k])); }); s.st.cert = Math.max(0, Math.min(100, s.st.cert)); }
+  function fxChips(fx) {
+    const c = [];
+    const pill = (txt, good) => `<span class="sc-chip ${good ? 'g' : 'b'}">${txt}</span>`;
+    if (fx.cash) c.push(pill(`💰 ${fx.cash > 0 ? '+' : '−'}${Math.abs(fx.cash).toLocaleString()}`, fx.cash > 0));
+    if (fx.wage) c.push(pill(`💰 −${fx.wage}${L2(['/月', '/mo'])}`, false));
+    if (fx.health) c.push(pill(`❤️ ${fx.health > 0 ? '+' : ''}${fx.health}`, fx.health > 0));
+    if (fx.yield) c.push(pill(`🌴 ${fx.yield[0]}%`, false));
+    if (fx.yieldK) c.push(pill(`🌴 +${fx.yieldK}%`, true));
+    Object.keys(STAT_INFO).forEach(k => { if (fx[k]) c.push(pill(`${STAT_INFO[k][0]} ${fx[k] > 0 ? '+' : ''}${fx[k]}${k === 'cert' ? '%' : ''}`, fx[k] > 0)); });
+    return c.join('');
+  }
+  function applyStoryFx(fx) {
+    const s = SS(), p = getPlot();
+    if (fx.cash) state.cash = Math.max(0, state.cash + fx.cash);
+    if (fx.health) p.health = Math.max(20, Math.min(100, p.health + fx.health));
+    if (fx.wage) s.wage = Math.max(s.wage || 0, fx.wage);
+    if (fx.yield) s.fx.push({ y: fx.yield[0], m: fx.yield[1] });
+    if (fx.yieldK) s.flags.push('team_bonus');
+    if (fx.flag && !s.flags.includes(fx.flag)) s.flags.push(fx.flag);
+    Object.keys(STAT_INFO).forEach(k => { if (fx[k]) s.st[k] += fx[k]; });
+    clamp10(s);
+  }
+  // 产量加成（在原来的产量公式里乘上去）
+  function storyYield() {
+    if (!state.story) return 1;
+    const s = SS();
+    let m = 1;
+    s.fx.forEach(e => { m *= 1 + e.y / 100; });
+    if (s.flags.includes('team_bonus')) m *= 1.05;
+    if (s.builds.some(b => b.id === 'bee' && b.done)) m *= 1.03;
+    return m;
+  }
+  function speakerHtml(who, line) {
+    const w = WHO[who]();
+    const face = w.face.startsWith('<svg') ? w.face : `<span class="sc-emoji">${w.face}</span>`;
+    return `<div class="sc-say"><div class="sc-face">${face}</div><div class="sc-bub"><b>${w.name}</b>${line}</div></div>`;
+  }
+  function idiomHtml(id) {
+    const d = IDIOM[id]; if (!d) return '';
+    return `<div class="sc-idiom"><div class="sc-iw">${d[0]}</div><div class="sc-ip">${d[1]}</div><div class="sc-im">${L2(d[2])}</div></div>`;
+  }
+  function openStoryCard(c) {
+    const s = SS();
+    showModal({
+      icon: c.ico,
+      title: L2(c.t),
+      body: speakerHtml(c.who, L2([sv(c.say[0]), sv(c.say[1])])),
+      choices: c.o.map(o => ({
+        cls: 'sc-opt', html: `<span class="sc-ot">${L2(o.t)}</span>${fxChips(o.fx) ? `<span class="sc-chips">${fxChips(o.fx)}</span>` : ''}`,
+        onClick: () => pickStory(c, o)
+      }))
+    });
+  }
+  function pickStory(c, o) {
+    const s = SS();
+    s.pick[c.id] = o.k; s.pick[c.id + 'm'] = state.month;
+    applyStoryFx(o.fx);
+    let res = L2(o.r), good = true, extra = '';
+    if (o.fx.exam) {
+      if (o.fx.exam === 'later') { s.retry = state.month + 3; s.seen = s.seen.filter(x => x !== 'B4'); }
+      else {
+        const pass = o.fx.exam === 'luck' ? Math.random() < 0.5 : (s.st.cert >= 60 && s.st.worker >= 6);
+        if (pass) {
+          s.st.cert = 100;
+          if (s.flags.includes('wish')) { s.st.uncle = Math.min(10, s.st.uncle + 2); s.flags.push('wish_done'); }
+          res = L2(['🎉 通过了！你拿到可持续认证！', '🎉 Passed! Your farm is certified!']);
+          extra = s.flags.includes('wish_done') ? speakerHtml('uncle', L2(['我的心愿……你替我完成了。', 'My wish… you made it come true.'])) : '';
+          if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 }, zIndex: 120 });
+        } else {
+          good = false; s.st.cert = Math.min(99, s.st.cert + 10); s.retry = state.month + 3; s.seen = s.seen.filter(x => x !== 'B4');
+          res = L2(['差一点点！三个月后可以再约。', 'So close! You can try again in 3 months.']);
+          extra = speakerHtml('uncle', L2(['没关系，记录每天写好，下次一定行。', 'It\'s OK. Keep your records every day — next time you\'ll pass.']));
+        }
+      }
+    }
+    if (o.fx.kid) {
+      s.kid = s.kid || {};
+      s.kid.likes = o.fx.kid === 'farm' ? true : o.fx.kid === 'study' ? false : s.st.legacy >= 5;
+    }
+    if (o.fx.heir) {
+      s.kid = s.kid || {};
+      const likes = !!s.kid.likes;
+      if (o.fx.heir === 'train') { s.kid.willing = likes; s.st.legacy = Math.min(10, s.st.legacy + 1); res = likes ? L2(['他好开心：我会好好顾园子！', 'They beam: I\'ll take good care of the farm!']) : L2(['他答应了，可是不太开心……', 'They agree, but don\'t look happy…']); good = likes; }
+      else if (o.fx.heir === 'free') { s.kid.willing = s.st.legacy >= 6; res = s.kid.willing ? L2(['他想了想：我想接手！', 'They think it over: I want to take over!']) : L2(['他去追梦了，但常常回家。', 'They follow their dream, and visit often.']); }
+      else s.kid.willing = false;
+    }
+    if (o.fx.cash < 0 || o.fx.health < 0) good = good && Object.keys(o.fx).some(k => STAT_INFO[k] && o.fx[k] > 0);
+    good ? sfxFanfare() : sfxOops();
+    saveState(); renderUI();
+    showModal({
+      icon: good ? '🌟' : '🤔',
+      title: res,
+      body: `${fxChips(o.fx) ? `<div class="sc-chips c">${fxChips(o.fx)}</div>` : ''}${extra}${idiomHtml(c.id)}`,
+      choices: [{ label: L2(['好！', 'OK!']), btnClass: 'btn-3d', onClick: null }]
+    });
+  }
+  // 每月：工钱、长期影响倒数、扩建、记最高现金
+  function storyMonth() {
+    const s = SS();
+    s.peak = Math.max(s.peak || 0, state.cash);
+    let note = '';
+    if (s.wage) { state.cash = Math.max(0, state.cash - s.wage); note += L2([` · 工钱 −RM ${s.wage}`, ` · Wages −RM ${s.wage}`]); }
+    s.fx = s.fx.map(e => ({ y: e.y, m: e.m - 1 })).filter(e => e.m > 0);
+    let inc = 0;
+    s.builds.forEach(b => {
+      const B = BUILDS.find(x => x.id === b.id); if (!B) return;
+      if (!b.done) { if (state.month >= b.at + B.mo) { b.done = true; if (b.id === 'bio') s.st.cert = Math.min(100, s.st.cert + 10); if (b.id === 'bee' || b.id === 'tour') s.st.comm = Math.min(10, s.st.comm + 1); toast(`${B.ico} ${L2(B.n)} ${L2(['建好啦！', 'is ready!'])}`, 'good'); } return; }
+      if (b.id === 'tour' && state.isRain) return;
+      if (b.id === 'mill' && Math.random() < 0.08) { toast(L2(['🏭 榨油厂机器坏了，这个月停工', '🏭 The mill broke down this month']), 'warn'); return; }
+      inc += B.inc;
+    });
+    if (s.flags.includes('premium')) inc += 1000;
+    if (inc) { state.cash += inc; note += L2([` · 扩建收入 +RM ${inc.toLocaleString()}`, ` · Business +RM ${inc.toLocaleString()}`]); }
+    if (note) setTimeout(() => toast(note.replace(/^ · /, ''), ''), 2600);
+  }
+  // 每 2 个月最多一张事件卡；有卡就不出孩子小故事
+  function maybeStoryCard() {
+    const s = SS();
+    if (state.month - (s.last || 0) < 2) return false;
+    const c = CARDS.find(x => !s.seen.includes(x.id) && x.when(s));
+    if (!c) return false;
+    setTimeout(() => {
+      if (story || busy || document.getElementById('modalBg').classList.contains('open')) return;
+      s.seen.push(c.id); s.last = state.month; saveState();
+      openStoryCard(c);
+    }, 900);
+    return true;
+  }
+  // 结局（到百万时判定）
+  const ENDINGS = {
+    lonely: { ico: '🏚️', n: ['孤独富豪', 'The Lonely Rich'], id: ['孤掌难鸣', 'gū zhǎng nán míng', ['一只手拍不响：一个人做不成大事。', 'One hand can\'t clap: nobody succeeds alone.']], say: ['钱很多了，好势。可是生日那天，谁陪你吃蛋糕呢？钱可以再赚，朋友很难找。', 'Lots of money — good. But on your birthday, who eats cake with you? Money comes back; friends are hard to find.'] },
+    legacy: { ico: '🌳', n: ['家族传承', 'Family Legacy'], id: ['薪火相传', 'xīn huǒ xiāng chuán', ['火一代传一代，不会熄灭。', 'The fire passes on, generation after generation.']], say: ['园子有人接手了。一代传一代，伯伯放心了。', 'The farm has a successor. One generation to the next — I can rest easy.'] },
+    certified: { ico: '📜', n: ['认证园主', 'Certified Planter'], id: ['精益求精', 'jīng yì qiú jīng', ['已经很好，还要做得更好。', 'Good already, and still getting better.']], say: ['有证书，有好工人，你的园子是村里的榜样！', 'Certified, with happy workers — your farm is the village\'s example!'] },
+    community: { ico: '🏘️', n: ['社区园主', 'Village Planter'], id: ['众志成城', 'zhòng zhì chéng chéng', ['大家一条心，力量像城墙一样坚固。', 'When everyone pulls together, they are as strong as a wall.']], say: ['你带着全村一起变好，大家都叫你好园主！', 'You helped the whole village grow — everyone calls you a good planter!'] },
+    millionaire: { ico: '👑', n: ['百万园主', 'Millionaire Planter'], id: ['白手起家', 'bái shǒu qǐ jiā', ['从什么都没有，靠自己打拼成功。', 'Starting with nothing, you built it yourself.']], say: ['从 RM 1,000 到一百万，你靠自己做到了！', 'From RM 1,000 to a million — you did it yourself!'] }
+  };
+  function judgeEnding() {
+    const s = SS(), t = s.st;
+    if (t.worker <= 2 && t.comm <= 2 && t.legacy <= 2) return 'lonely';
+    if (t.legacy >= 8 && s.kid && s.kid.willing) return 'legacy';
+    if (t.cert >= 100 && t.worker >= 6) return 'certified';
+    if (t.comm >= 8) return 'community';
+    return 'millionaire';
+  }
+  function showStoryEnding(then) {
+    const s = SS();
+    const key = s.ending || judgeEnding(); s.ending = key; saveState();
+    const E = ENDINGS[key];
+    const hidden = s.st.uncle >= 10 && s.flags.includes('wish_done');
+    const idi = `<div class="sc-idiom"><div class="sc-iw">${E.id[0]}</div><div class="sc-ip">${E.id[1]}</div><div class="sc-im">${L2(E.id[2])}</div></div>`;
+    const done = () => {
+      if (!hidden) { if (then) then(); return; }
+      showModal({ icon: '😊', title: L2(['隐藏结局：伯伯的微笑', 'Secret ending: Uncle\'s smile']),
+        body: speakerHtml('uncle', L2(['这本账本最后一页，我留空了。现在，轮到你写了。', 'I left the last page of this notebook blank. Now it\'s your turn to write.'])) + `<div class="sc-idiom"><div class="sc-iw">饮水思源</div><div class="sc-ip">yǐn shuǐ sī yuán</div><div class="sc-im">${L2(['喝水时想起水从哪里来：不忘本。', 'Remember where the water comes from.'])}</div></div>`,
+        choices: [{ label: L2(['谢谢伯伯！', 'Thank you, Uncle!']), btnClass: 'btn-3d', onClick: then || null }] });
+    };
+    showModal({
+      icon: E.ico, title: L2(['你的结局：', 'Your ending: ']) + L2(E.n),
+      body: speakerHtml('uncle', L2(E.say)) + statsHtml() + idi,
+      choices: key === 'lonely'
+        ? [{ label: L2(['继续', 'Continue']), btnClass: 'btn-3d', onClick: done }, { label: L2(['🔄 再玩一次', '🔄 Play again']), btnClass: 'btn-3d blue', onClick: () => { resetGameKeepPlayer(); saveState(); renderUI(); promptNameSelect(); } }]
+        : [{ label: L2(['太好了！', 'Wonderful!']), btnClass: 'btn-3d', onClick: done }]
+    });
+  }
+  function statsHtml() {
+    const s = SS();
+    const show = ['uncle'].concat(lineB(s) ? ['worker', 'comm', 'cert'] : []).concat(lineC(s) || s.st.legacy !== 3 ? ['legacy'] : []);
+    return `<div class="sc-stats">${show.map(k => { const v = s.st[k], pct = k === 'cert' ? v : v * 10; return `<div class="sc-st"><span>${STAT_INFO[k][0]} <small>${L2(STAT_INFO[k][1])}</small></span><i><em style="width:${pct}%"></em></i><b>${k === 'cert' ? v + '%' : v}</b></div>`; }).join('')}</div>`;
+  }
+  // 成长理财页的「伯伯的账本」：数值 + 翻过的账本 + 扩建
+  function openStoryBook() {
+    const s = SS();
+    const pages = CARDS.filter(c => c.line === 'A').map((c, i) => {
+      const got = s.seen.includes(c.id), o = got && c.o.find(x => x.k === s.pick[c.id]);
+      return `<div class="sc-page ${got ? '' : 'lock'}"><span>${got ? c.ico : '🔒'}</span><div><b>${got ? L2(c.t).replace(/^.*?[：:]\s*/, '') : L2(['第 ' + (i + 1) + ' 页', 'Page ' + (i + 1)])}</b>${o ? `<small>${L2(o.t)}</small>` : ''}</div>${got && IDIOM[c.id] ? `<em>${IDIOM[c.id][0]}</em>` : ''}</div>`;
+    }).join('');
+    let builds = '';
+    if (lineC(s)) {
+      builds = `<div class="sc-sec">${L2(['🏗️ 扩建', '🏗️ Expansion'])}</div>` + BUILDS.map(B => {
+        const b = s.builds.find(x => x.id === B.id), ok = B.need(s);
+        const st = b ? (b.done ? `<span class="sc-tag g">${L2(['运作中', 'Running'])}</span>` : `<span class="sc-tag">${L2(['还要', '']) + Math.max(1, b.at + B.mo - state.month) + L2([' 个月', ' mo left'])}</span>`)
+          : ok ? `<button class="act-btn amber" data-build="${B.id}">RM ${B.cost.toLocaleString()}</button>` : `<span class="sc-tag">${L2(B.needTxt)}</span>`;
+        return `<div class="sc-build"><span class="sc-bi">${B.ico}</span><div><b>${L2(B.n)}</b><small>${L2(B.fx)} · ${B.mo}${L2([' 个月建好', ' mo to build'])}</small></div>${st}</div>`;
+      }).join('');
+    }
+    showModal({
+      icon: '📒', title: L2(['伯伯的旧账本', 'Uncle\'s old notebook']),
+      body: statsHtml() + `<div class="sc-sec">${L2(['📖 账本', '📖 Pages'])}</div>${pages}${builds}`,
+      choices: [{ label: L2(['关闭', 'Close']), btnClass: 'btn-3d', onClick: null }]
+    });
+    document.querySelectorAll('#mBody [data-build]').forEach(btn => btn.addEventListener('click', () => {
+      const B = BUILDS.find(x => x.id === btn.dataset.build);
+      if (!B || !spend(B.cost)) return;
+      SS().builds.push({ id: B.id, at: state.month, done: false });
+      sfxCoin(); saveState(); renderUI();
+      toast(`${B.ico} ${L2(B.n)} ${L2(['开工了！', 'construction started!'])}`, 'good');
+      openStoryBook();
+    }));
+  }
+  function storyBookCard() {
+    if (state.month < 2) return '';
+    const s = SS();
+    const n = CARDS.filter(c => c.line === 'A' && s.seen.includes(c.id)).length;
+    const icons = ['uncle'].concat(lineB(s) ? ['worker', 'comm', 'cert'] : []).map(k => `${STAT_INFO[k][0]}${k === 'cert' ? s.st[k] + '%' : s.st[k]}`).join(' ');
+    return `<div class="act-card sc-card"><div><div class="act-title">📒 ${L2(['伯伯的旧账本', 'Uncle\'s notebook'])} ${n}/5</div><div class="act-desc">${icons}${lineC(s) ? ' · 🏗️ ' + L2(['可以扩建', 'Expand now']) : ''}</div></div><button class="act-btn" id="bStoryBook">${L2(['打开', 'Open'])}</button></div>`;
+  }
+  // ================= 第 6 段 完 =================
 
   let story = null, arrive = null;
   const storyEl = document.getElementById('story');
@@ -4139,7 +4545,7 @@
           const waterBonus = p.water ? 1.25 : 1.0;
           const teamBonus = 1 + Math.min(3, state.workerTreat || 0) * 0.08;
           const siblingBonus = 1 + Math.min(3, state.harmonyCount || 0) * 0.06;
-          const y = +(0.95 * (p.health / 100) * (0.55 + p.food / 180) * studyBonus * aiBonus * waterBonus * teamBonus * siblingBonus).toFixed(2);
+          const y = +(0.95 * (p.health / 100) * (0.55 + p.food / 180) * studyBonus * aiBonus * waterBonus * teamBonus * siblingBonus * storyYield()).toFixed(2);
           p.ripeFruit = Math.min(8.0, +(p.ripeFruit + y).toFixed(2));
           p.spots.forEach(s => { s.ripe = true; });
         }
@@ -4286,8 +4692,9 @@
       }
     }
 
+    storyMonth();
     saveState(); renderUI();
-    if (!maybeKidStory()) maybeAIReport();
+    if (!maybeStoryCard() && !maybeKidStory()) maybeAIReport();
   }
 
   function sfxHorn() {
@@ -4449,6 +4856,7 @@
     const head = (color, txt) => `<div style="font-size:11px;font-weight:900;color:${color};margin-top:4px;">${txt}</div>`;
     const tierRow = (n, pts, txt, gold) => `<span style="color:${tier >= n ? (gold ? '#b45309' : '#15803d') : '#64748b'};font-weight:${tier >= n ? '800' : '600'};">${tier >= n ? '✅' : '🔒'} ${pts}${tr('分', ' pts', ' mata')} · ${txt}</span>`;
     el.innerHTML = `<div class="act-list">
+      ${storyBookCard()}
       ${head('var(--green-dark)', tr('🌟 好选择（提高产量、保护家庭、钱生钱）', '🌟 Good choices (more fruit, a safe family, money that grows)', '🌟 Pilihan baik (lebih buah, keluarga selamat, wang bertambah)'))}
       ${card('focus', tr(`📚 读书学习 Lv.${studyLv}/3`, `📚 Study Lv.${studyLv}/3`, `📚 Belajar Lv.${studyLv}/3`),
         tr(`学好油棕知识！果子产量永久 <b>+${studyLv * 20}%</b>（升一级再 +20%）`, `Learn about oil palms! Yield <b>+${studyLv * 20}%</b> for good (+20% per level)`, `Belajar tentang sawit! Hasil <b>+${studyLv * 20}%</b> selamanya (+20% setiap tahap)`),
@@ -4524,6 +4932,7 @@
         `<button class="act-btn ${state.kids >= 4 ? 'done' : ''}" id="bKid" ${!state.married || state.kids >= 4 || busy ? 'disabled' : ''}>${state.kids >= 4 ? tr('儿女满堂', 'Full house', 'Rumah penuh') : 'RM 1,600'}</button>`)}
     </div>`;
 
+    el.querySelector('#bStoryBook')?.addEventListener('click', openStoryBook);
     el.querySelector('#bStudy')?.addEventListener('click', doStudy);
     el.querySelector('#bLearnAI')?.addEventListener('click', doLearnAI);
     el.querySelector('#bAskAI')?.addEventListener('click', () => openAIReport());
