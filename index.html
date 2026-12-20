@@ -281,12 +281,18 @@
   @keyframes geLine { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   .ge-end { opacity: 0; animation: geLine .8s ease-out forwards; display: grid; gap: 10px; margin-top: 16px; }
   .ge-fin { font-size: 15px; font-weight: 900; color: #a16207; letter-spacing: 3px; }
+  .sm-ask { margin-top: 10px; font-size: 14.5px; font-weight: 900; color: #1e40af; background: #eff6ff; border-radius: 12px; padding: 8px 10px; }
+  .sm-flags { text-align: left; background: #fff7ed; border: 2px solid #fed7aa; border-radius: 14px; padding: 9px 12px; font-size: 14px; line-height: 1.6; color: #7c2d12; margin-top: 6px; }
+  .sm-fh { font-weight: 900; margin-bottom: 3px; }
+  .sm-best { margin-top: 8px; text-align: left; background: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 12px; padding: 8px 12px; font-size: 14px; font-weight: 800; color: #166534; }
+  .sm-score { margin-top: 8px; font-size: 12.5px; font-weight: 800; color: #64748b; }
   /* 第 6 段：事件卡、旧账本 */
   .sc-say { display: flex; gap: 10px; align-items: flex-end; text-align: left; margin: 2px 0 4px; }
   .sc-face { flex: 0 0 52px; height: 52px; border-radius: 50%; background: #ecfdf5; display: flex; align-items: center; justify-content: center; }
   .sc-emoji { font-size: 32px; line-height: 1; }
   .sc-bub { position: relative; flex: 1; background: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 16px 16px 16px 4px; padding: 9px 12px; font-size: 15px; line-height: 1.55; color: #14532d; }
-  .sc-bub b { display: block; font-size: 11.5px; color: #15803d; margin-bottom: 2px; letter-spacing: .5px; }
+  .sc-bub > b:first-child { display: block; font-size: 11.5px; color: #15803d; margin-bottom: 2px; letter-spacing: .5px; }
+  .sc-bub b { color: #b45309; }
   .sc-opt { width: 100%; border: 2px solid #e2e8f0; border-radius: 14px; padding: 11px 12px; background: #fff; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; font-family: inherit; text-align: left; box-shadow: 0 2px 0 #e2e8f0; cursor: pointer; transition: transform .08s, border-color .15s; }
   .sc-opt:active { transform: translateY(2px); box-shadow: none; }
   .sc-opt:hover { border-color: var(--green); background: var(--green-soft); }
@@ -1248,6 +1254,19 @@
 
   // ---- 2026-12-20 四眼仔定：钱到 RM 10,000,000 → 千万富翁大结局，游戏结束；要玩就重新开始或用新身份 ----
   const GRAND_AT = 10000000;
+  // 2026-12-20 四眼仔定：到千万的记录永久保留（含日期时间），重新开始也不会删掉
+  const HALL_KEY = 'kid_oil_palm_hall_v1';
+  function hallList() { try { const a = JSON.parse(localStorage.getItem(HALL_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } }
+  function fmtWhen(iso) {
+    try { const d = new Date(iso); const o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(p => o[p.type] = p.value);
+      return LANG === 'zh' ? `${o.year}年${+o.month}月${+o.day}日 ${o.hour}:${o.minute}` : `${o.day}/${o.month}/${o.year} ${o.hour}:${o.minute}`; } catch { return ''; }
+  }
+  function hallAdd() {
+    const list = hallList();
+    if (list.some(h => h.id === state.slotId && h.at === state.grandEndAt)) return;
+    list.push({ id: state.slotId, n: state.playerName, at: state.grandEndAt, m: state.month, cash: Math.floor(state.cash), kids: state.kids || 0 });
+    try { localStorage.setItem(HALL_KEY, JSON.stringify(list)); } catch {}
+  }
   let grandWaiting = false;
   function grandSceneSvg() {
     const kids = Math.min(state.kids || 0, 5);
@@ -1334,7 +1353,8 @@
       'Live it fully, and feel every moment. Uncle is proud of you!'
     ];
     const chips = [
-      `📅 ${L2([`第 ${state.month} 个月`, `Month ${state.month}`])}`,
+      state.grandEndAt ? `🗓️ ${fmtWhen(state.grandEndAt)} ${L2(['达成', 'achieved'])}` : '',
+      `📅 ${L2([`第 ${state.grandEndMonth || state.month} 个月`, `Month ${state.grandEndMonth || state.month}`])}`,
       `💰 RM ${Math.floor(state.cash).toLocaleString()}`,
       `🏢 ${L2(['套房', 'A home'])}`,
       `🚗 ${state.hasLuxuryCar ? L2(['豪华名车', 'Luxury car']) : L2(['家用车', 'Family car'])}`,
@@ -1373,7 +1393,7 @@
     ov.querySelector('#geNew').addEventListener('click', () => { close(); promptNameSelect(); setTimeout(startNewPlayer, 300); });
   }
   function checkGrandEnding() {
-    if (state.cash >= GRAND_AT && !state.grandEndDone && state.playerName) { state.grandEndDone = true; saveState(); }
+    if (state.cash >= GRAND_AT && !state.grandEndDone && state.playerName) { state.grandEndDone = true; state.grandEndAt = new Date().toISOString(); state.grandEndMonth = state.month; saveState(); hallAdd(); }
     if (!state.grandEndDone || grandWaiting) return;
     const ov = document.getElementById('grandEnd');
     if (ov && ov.classList.contains('open')) return;
@@ -5226,8 +5246,10 @@
       if (p.trap === 'title' && !p.titleQ && state.month > (p.boughtAt || 0)) { p.titleQ = true; x.q.push({ k: 'title', id: p.id, price: p.cost }); }
     });
     if (x.after && state.month >= x.after.m) { x.q.push(Object.assign({ k: 'scamAfter' }, x.after)); x.after = null; }
+    invMonth();
   }
   function showLandNews(n) {
+    if (n.k === 'inv' || n.k === 'invNo') return showInvNews(n);
     const p = state.plots.find(q => q.id === n.id);
     if (n.k === 'scamAfter') {
       landLesson('📰', L2(['村里的大新闻！', 'Big village news!']), L2([`上个月买你园子的那个陌生人，转手卖给了发展商，拿了 <b>${rmF(n.price)}</b>！原来那一带真的要开工业区。你只拿到一点点……`, `The stranger who bought your land sold it to a developer for <b>${rmF(n.price)}</b>! The industrial zone was real. You got only a tiny part…`]) + landBox(L2(['👴 伯伯：他说“不值钱”又急着买、叫你不要讲——这就是记号。下次先去土地局问问。', '👴 Uncle: he said "worthless" yet hurried you and asked for secrecy — those were the warning signs. Next time, check at the Land Office first.']), '#f1f5f9', '#cbd5e1'), ['三思而后行', 'sān sī ér hòu xíng', ['想三次再去做，不要冲动。', 'Think three times before you act.']], false);
@@ -5273,7 +5295,12 @@
     x.shop = state.month;
     if (state.cash >= 30) state.cash -= 30;
     sfxCoin();
-    if (state.month >= 3 && Math.random() < 0.7 && maybeLandDeal(true)) { renderUI(); return; }
+    // 2026-12-20：巴刹里除了园地买卖，还有诈骗套路和“赚大钱”投资项目（每次都换）
+    const r = Math.random(), xx = LX();
+    if (xx.q.length && maybeLandDeal(true)) { renderUI(); return; }
+    if (state.month >= 3 && r < 0.3 && maybeLandDeal(true)) { renderUI(); return; }
+    if (r < 0.62) { openScam(pickScam()); saveState(); renderUI(); return; }
+    if (r < 0.9 && state.cash >= 2000 && !xx.inv) { openInvestPitch(); saveState(); renderUI(); return; }
     const lines = [['🥬 买了菜（RM 30），卖菜阿姨多送你一把葱 😊', '🥬 Bought food (RM 30). The vegetable auntie gave you free spring onions 😊'], ['🐟 买了鱼和菜（RM 30），今天巴刹很热闹！', '🐟 Bought fish and vegetables (RM 30). The market is busy today!'], ['🍌 买了菜（RM 30），还帮老婆婆提袋子 👍', '🍌 Bought food (RM 30) and helped an old lady carry her bag 👍']];
     toast(L2(lines[Math.floor(Math.random() * lines.length)]), 'good');
     saveState(); renderUI();
@@ -5286,6 +5313,229 @@
     const lg = x.log.slice(-3).reverse().map(l => `${L2(['第', 'M'])}${l.m}${L2(['月', ''])} ${l.t === 'sell' ? L2(['卖', 'sold']) : l.t === 'buy' ? L2(['买', 'bought']) : L2(['被骗', 'cheated'])} ${l.id} ${rmF(l.price)}`).join(' · ');
     const done = x.shop === state.month;
     return `<div class="act-card focus"><div><div class="act-title">🏞️ ${L2(['我的园地 · 买卖', 'My land · buy & sell'])}</div><div class="act-desc">${rows}<div style="margin-top:4px;">${L2(['去巴刹买菜，有时会遇到人来问买园、卖园。有的是好机会，有的是坑人的，想清楚值不值得！', 'At the market you may meet people who want to buy or sell land. Some are great chances, some are tricks — think it through!'])}</div>${lg ? `<div style="margin-top:3px;color:#64748b;font-size:10.5px;">📒 ${lg}</div>` : ''}</div></div><button class="act-btn" id="bMarket" ${done || busy ? 'disabled' : ''}>${done ? L2(['这个月去过了', 'Been this month']) : L2(['🛒 去巴刹买菜', '🛒 Go to market'])}</button></div>`;
+  }
+
+  // ---------- 2026-12-20 四眼仔定：巴刹里的诈骗套路（不先给提示，让孩子自己想；选完才揭晓破绽）----------
+  // kind: good = 最好的做法；ok = 没被骗但还可以更好；bad = 上当。amt = 会损失/得到的钱（按现金比例，最少 base）
+  const SCAMS = [
+    { id: 'prize', scam: true, ico: '📱', who: ['手机短信', 'A text message'],
+      say: ['“恭喜！你在巴刹幸运抽奖中了<b>一辆新车</b>！请先转 {amt} 手续费到这个户口，车子明天送到你家。”', '"Congratulations! You won a <b>new car</b> in the market lucky draw! Transfer a {amt} handling fee to this account and the car arrives tomorrow."'],
+      base: 500, pct: 3,
+      o: [{ k: 'bad', t: ['太好了！马上转钱', 'Great! Pay now'] }, { k: 'good', t: ['我根本没参加抽奖，删掉', 'I never joined a draw — delete it'] }, { k: 'ok', t: ['回短信问问看', 'Reply and ask'] }],
+      flags: [['你没参加，怎么会中奖？', 'You never entered — how could you win?'], ['真的奖品不会叫你先付钱', 'Real prizes never ask you to pay first'], ['回复会让骗子知道这个号码有人用', 'Replying tells scammers your number is active']] },
+    { id: 'police', scam: true, ico: '☎️', who: ['自称警察的电话', 'A caller who says he is police'],
+      say: ['“我是警察。你的银行户口卷入<b>洗钱案</b>！马上把钱转去这个<b>安全户口</b>，不要告诉家人，不然会被抓！”', '"This is the police. Your bank account is in a <b>money-laundering case</b>! Move your money to this <b>safe account</b> now and don\'t tell your family, or you\'ll be arrested!"'],
+      base: 2000, pct: 20,
+      o: [{ k: 'bad', t: ['好怕！照他讲的转钱', 'Scared! Transfer as told'] }, { k: 'good', t: ['挂电话，自己打去警察局问', 'Hang up and call the police station yourself'] }, { k: 'ok', t: ['跟他吵一吵再挂', 'Argue, then hang up'] }],
+      flags: [['真的警察不会叫你转钱', 'Real police never ask you to transfer money'], ['“安全户口”根本不存在', 'There is no such thing as a "safe account"'], ['叫你不要告诉家人，就是骗子', '"Don\'t tell your family" = scammer']] },
+    { id: 'cousin', scam: true, ico: '💬', who: ['WhatsApp 新号码', 'A new WhatsApp number'],
+      say: ['“我是你表哥啦，换了新号码。我急需 {amt}，今天就要，明天还你。不要打电话，我在开会。”', '"It\'s your cousin — I changed my number. I urgently need {amt} today, I\'ll pay you back tomorrow. Don\'t call, I\'m in a meeting."'],
+      base: 800, pct: 5,
+      o: [{ k: 'bad', t: ['亲戚嘛，马上转', 'He\'s family — send it now'] }, { k: 'good', t: ['打表哥的旧号码问清楚', 'Call cousin\'s old number to check'] }, { k: 'ok', t: ['不理他', 'Ignore it'] }],
+      flags: [['换号码又急着要钱', 'New number + urgent money'], ['“不要打电话”是怕你查', '"Don\'t call" means they fear being checked'], ['打旧号码一问就知道真假', 'One call to the old number tells the truth']] },
+    { id: 'invest', scam: true, ico: '📈', who: ['穿西装的“投资专家”', 'A suited "investment expert"'],
+      say: ['“放 {amt} 进我的计划，<b>每个月保证赚 30%</b>，一点风险都没有！名额只剩三个，今天不签就没了。”', '"Put {amt} into my plan and earn a <b>guaranteed 30% every month</b>, zero risk! Only three spots left — sign today or miss out."'],
+      base: 3000, pct: 15,
+      o: [{ k: 'bad', t: ['赚那么多，签！', 'Such profit — sign!'] }, { k: 'good', t: ['不签，回家查他有没有执照', 'Don\'t sign — check his licence at home'] }, { k: 'ok', t: ['先放一点点试试', 'Try a little first'], lose: 0.3 }],
+      flags: [['“保证赚”又“没有风险”= 骗', '"Guaranteed" + "no risk" = scam'], ['一个月 30% 太夸张，银行一年才几巴仙', '30% a month is crazy — banks give a few % a year'], ['催你今天签，不让你想', 'Rushing you so you can\'t think']] },
+    { id: 'phone', scam: true, ico: '📦', who: ['网上卖手机的人', 'An online phone seller'],
+      say: ['“全新最新款手机，<b>只卖 RM 300</b>！先付一半订金 RM 150，我才寄货。”（外面卖 RM 5,000）', '"Brand-new latest phone for <b>only RM 300</b>! Pay a RM 150 deposit first, then I ship." (It costs RM 5,000 in shops)'],
+      base: 150, pct: 0, fixed: true,
+      o: [{ k: 'bad', t: ['好便宜！付订金', 'So cheap! Pay the deposit'] }, { k: 'good', t: ['便宜到不正常，不买', 'Too cheap to be real — skip'] }],
+      flags: [['价钱便宜到离谱', 'The price is ridiculously low'], ['先付钱才寄货，钱付了人就消失', 'Pay first, then the seller vanishes']] },
+    { id: 'gold', scam: true, ico: '💍', who: ['巴刹门口的陌生人', 'A stranger at the market gate'],
+      say: ['“我捡到一条<b>金链</b>，急着用钱，便宜卖你 {amt} 就好，外面值十倍！”', '"I found a <b>gold chain</b> and need cash fast. Yours for {amt} — it\'s worth ten times more!"'],
+      base: 600, pct: 2,
+      o: [{ k: 'bad', t: ['赚到了！买', 'What a deal — buy it'] }, { k: 'good', t: ['捡到的东西应该交警察，不买', 'Found things go to the police — no'] }],
+      flags: [['真金不会便宜十倍卖给陌生人', 'Real gold isn\'t sold at a tenth of its price to strangers'], ['“捡到的”来路不明', '"Found" means unknown origin']] },
+    { id: 'screenshot', scam: true, ico: '🧾', who: ['来买你油棕果的老板', 'A boss buying your palm fruit'],
+      say: ['他拿手机给你看一张<b>转账截图</b>：“钱已经转给你了，{amt}，我先把果载走啦！”', 'He shows you a <b>transfer screenshot</b>: "I\'ve paid you {amt} already — I\'ll load the fruit now!"'],
+      base: 1000, pct: 4,
+      o: [{ k: 'bad', t: ['有截图，让他载走', 'There\'s a screenshot — let him load'] }, { k: 'good', t: ['打开自己的银行 app，看到钱才放货', 'Check your own bank app first'] }],
+      flags: [['截图可以假造', 'Screenshots can be faked'], ['要看自己的户口真的有钱进来', 'Only your own account shows real money']] },
+    { id: 'qr', scam: true, ico: '🔳', who: ['巴刹付钱的 QR 码', 'A payment QR code at a stall'],
+      say: ['你要付菜钱，发现档口的 QR 码<b>贴了一张新的在旧的上面</b>，有点歪。', 'You go to pay and notice the stall\'s QR code has <b>a new sticker stuck over the old one</b>, a bit crooked.'],
+      base: 30, pct: 0, fixed: true,
+      o: [{ k: 'bad', t: ['照扫照付', 'Scan and pay anyway'] }, { k: 'good', t: ['问老板，付现金或扫他手机上的', 'Ask the owner; pay cash or scan his phone'] }],
+      flags: [['QR 码被换掉，钱会跑去骗子户口', 'A swapped QR sends money to the scammer'], ['付钱前看清楚收款人名字', 'Check the receiver\'s name before paying']] },
+    // ---- 不是骗局（要孩子自己分辨，不是每个人都是坏人）----
+    { id: 'wallet', scam: false, ico: '👛', who: ['你在地上看到一个钱包', 'You spot a wallet on the ground'],
+      say: ['钱包里有 RM 200 和一张身份证，是卖鱼的 Mak Cik Siti 的。', 'Inside are RM 200 and an IC — it belongs to Mak Cik Siti from the fish stall.'],
+      base: 0, pct: 0, fixed: true,
+      o: [{ k: 'good', t: ['拿去还给 Mak Cik Siti', 'Return it to Mak Cik Siti'], gain: 50, rep: 5 }, { k: 'bad', t: ['没人看到，钱拿走', 'Nobody saw — keep the money'], gain: 200, rep: -10 }],
+      flags: [['这一次不是骗局！', 'This one is not a scam!'], ['捡到东西要还，这叫诚实', 'Returning what you find is honesty']] },
+    { id: 'change', scam: false, ico: '🪙', who: ['卖菜阿姨', 'The vegetable auntie'],
+      say: ['阿姨很忙，找钱时<b>多给了你 RM 50</b>，她自己没发现。', 'The busy auntie <b>gives you RM 50 too much</b> in change and doesn\'t notice.'],
+      base: 0, pct: 0, fixed: true,
+      o: [{ k: 'good', t: ['告诉阿姨，还给她', 'Tell her and give it back'], rep: 5 }, { k: 'bad', t: ['偷偷收起来', 'Quietly keep it'], gain: 50, rep: -8 }],
+      flags: [['这一次不是骗局！', 'This one is not a scam!'], ['不是自己的钱，不要拿', 'Money that isn\'t yours isn\'t yours to keep']] },
+    { id: 'agent', scam: false, ico: '🪪', who: ['保险公司的代理', 'An insurance agent'],
+      say: ['她给你看<b>执照和公司名片</b>，慢慢解释保险，说：“你回家跟家人商量，想好了再打给我，不用急。”', 'She shows her <b>licence and company card</b>, explains slowly and says: "Talk it over with your family and call me when you\'re ready — no rush."'],
+      base: 0, pct: 0, fixed: true,
+      o: [{ k: 'good', t: ['收下名片，回家想清楚', 'Take her card and think at home'] }, { k: 'ok', t: ['一定是骗子，骂她走', 'Must be a scam — shoo her away'], rep: -2 }],
+      flags: [['这一次不是骗局！', 'This one is not a scam!'], ['有执照、不催你、叫你问家人——这是正派的人', 'Licensed, no rush, tells you to ask family — that\'s honest'], ['不是每个陌生人都是坏人，要会分辨', 'Not every stranger is bad — learn to tell the difference']] }
+  ];
+  function scamAmt(c) { return c.fixed ? c.base : Math.max(c.base, Math.round(state.cash * c.pct / 100 / 10) * 10); }
+  function pickScam() {
+    const x = LX();
+    if (!Array.isArray(x.sc)) x.sc = [];
+    let pool = SCAMS.filter(c => !x.sc.includes(c.id));
+    if (!pool.length) { x.sc = []; pool = SCAMS.slice(); }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  function openScam(c) {
+    const amt = scamAmt(c);
+    const say = L2(c.say).replace(/\{amt\}/g, `<b>${rmF(amt)}</b>`);
+    showModal({
+      icon: c.ico,
+      title: L2(['🛒 去巴刹买菜……', '🛒 At the market…']),
+      body: `<div class="sc-say"><div class="sc-face"><span class="sc-emoji">${c.ico}</span></div><div class="sc-bub"><b>${L2(c.who)}</b>${say}</div></div><div class="sm-ask">🤔 ${L2(['你自己想一想：你会怎么做？', 'Think for yourself: what will you do?'])}</div>`,
+      choices: c.o.map(o => ({ cls: 'sc-opt', html: `<span class="sc-ot">${L2(o.t)}</span>`, onClick: () => doScam(c, o, amt) }))
+    });
+  }
+  function doScam(c, o, amt) {
+    const x = LX();
+    if (!Array.isArray(x.sc)) x.sc = [];
+    x.sc.push(c.id);
+    x.smOk = (x.smOk || 0) + (o.k === 'good' ? 1 : 0);
+    x.smBad = (x.smBad || 0) + (o.k === 'bad' ? 1 : 0);
+    let money = 0;
+    if (c.scam && o.k === 'bad') money = -amt;
+    if (c.scam && o.lose) money = -Math.round(amt * o.lose);
+    if (o.gain) money += o.gain;
+    if (money) state.cash = Math.max(0, state.cash + money);
+    if (o.rep) state.reputation = Math.max(0, (state.reputation || 20) + o.rep);
+    const good = o.k === 'good';
+    const head = c.scam
+      ? (o.k === 'bad' ? L2(['😱 上当了！这是骗局', '😱 You got scammed!']) : good ? L2(['🛡️ 识破了！这是骗局', '🛡️ You saw through the scam!']) : L2(['😐 没被骗，但还可以更好', '😐 Not scammed — but you could do better']))
+      : (good ? L2(['🌟 做得好！', '🌟 Well done!']) : L2(['🤔 想一想……', '🤔 Think again…']));
+    const best = c.o.find(z => z.k === 'good');
+    const chips = [];
+    if (money) chips.push(`<span class="sc-chip ${money > 0 ? 'g' : 'b'}">💰 ${money > 0 ? '+' : '−'}${rmF(Math.abs(money)).replace('RM ', 'RM ')}</span>`);
+    if (o.rep) chips.push(`<span class="sc-chip ${o.rep > 0 ? 'g' : 'b'}">🤝 ${o.rep > 0 ? '+' : ''}${o.rep}</span>`);
+    good ? sfxFanfare() : sfxOops();
+    saveState(); renderUI();
+    showModal({
+      icon: c.scam ? (good ? '🛡️' : o.k === 'bad' ? '🚨' : '🔎') : (good ? '😊' : '🤔'),
+      title: head,
+      body: (chips.length ? `<div class="sc-chips c">${chips.join('')}</div>` : '') +
+        `<div class="sm-flags"><div class="sm-fh">${c.scam ? L2(['🚩 骗子的破绽', '🚩 The red flags']) : L2(['💡 想一想', '💡 Think about it'])}</div>${c.flags.map(f => `<div>• ${L2(f)}</div>`).join('')}</div>` +
+        (!good && best ? `<div class="sm-best">✅ ${L2(['最好的做法：', 'Best move: '])}${L2(best.t)}</div>` : '') +
+        `<div class="sm-score">🛡️ ${L2(['识破/做对', 'Got it right'])} ${x.smOk} · 😱 ${L2(['上当', 'Fooled'])} ${x.smBad}</div>`,
+      choices: [{ label: L2(['明白了！', 'Got it!']), btnClass: 'btn-3d', onClick: null }]
+    });
+  }
+
+  // ---------- 2026-12-20 四眼仔定：以利诱骗的投资项目（项目常常换，孩子自己分析；结果下个月才知道）----------
+  const INV_NAME = [
+    ['印尼一万英亩油棕园', '10,000-acre palm estate in Indonesia'], ['猫山王榴莲大园', 'Musang King durian mega-farm'], ['非洲金矿', 'African gold mine'],
+    ['燕窝大楼', 'Bird\'s-nest building'], ['数码货币“棕榈币”', '"PalmCoin" crypto'], ['AI 机器人公司', 'AI robot company'],
+    ['海外石油井', 'Overseas oil well'], ['沉香树种植计划', 'Agarwood plantation scheme'], ['外汇自动交易机器人', 'Forex auto-trading robot'],
+    ['迪拜豪华酒店', 'Dubai luxury hotel'], ['电动车电池工厂', 'EV battery factory'], ['油棕期货内幕', 'Palm oil futures "insider tip"']
+  ];
+  const INV_WHO = [['🤵', ['开名车的“成功人士”', 'A "successful man" in a fancy car']], ['👩‍💼', ['讲话很好听的“理财顾问”', 'A smooth "wealth adviser"']], ['🧑‍💻', ['网上认识的“投资导师”', 'An online "investment mentor"']], ['🎤', ['豪华酒店讲座的讲师', 'A speaker at a luxury hotel seminar']]];
+  const INV_HOOK = [
+    ['已经有 300 个人参加，大家都赚到钱了！（他给你看很多“赚钱截图”）', '300 people have joined and all made money! (He shows lots of "profit screenshots")'],
+    ['有拿督也投资了，你看这张合照。', 'A Datuk invested too — look at this photo.'],
+    ['名额只剩最后两个，今晚 12 点关闭！', 'Only two spots left — closes at midnight tonight!'],
+    ['介绍朋友加入，你还可以多拿 10% 佣金。', 'Bring friends and earn an extra 10% commission.'],
+    ['这是内部消息，不要告诉别人。', 'This is insider information — tell no one.']
+  ];
+  const BANK_OFFERS = [
+    { n: ['银行定期存款', 'Bank fixed deposit'], who: ['🏦', ['银行柜台职员', 'A bank teller']], y: 3, say: ['“定期存款一年大约 3%，钱放在银行，受存款保险保护。要不要放一点？”', '"A fixed deposit pays about 3% a year and your money is protected by deposit insurance. Want to put some in?"'] },
+    { n: ['ASB 单位信托', 'ASB unit trust'], who: ['🏦', ['政府单位信托柜台', 'A government unit-trust counter']], y: 5, say: ['“正式的单位信托，往年一年大约 5%，有赚有亏，看清楚说明书再决定。”', '"An official unit trust — around 5% a year in past years, can go up or down. Read the prospectus before deciding."'] }
+  ];
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  function niceAmt(v) { const p = Math.pow(10, Math.max(3, Math.floor(Math.log10(Math.max(v, 1000))))); return Math.max(1000, Math.round(v / p * 2) / 2 * p); }
+  function openInvestPitch() {
+    const x = LX();
+    if (Math.random() < 0.25) return openBankOffer();
+    const big = state.cash >= 1200000;
+    const min = big ? 1000000 : niceAmt(state.cash * 0.5);
+    const mult = pick([2, 2, 3, 3, 5]);
+    const P = { name: pick(INV_NAME), who: pick(INV_WHO), hook: pick(INV_HOOK), min, mult };
+    const say = L2([`“我们的<b>${P.name[0]}</b>项目，最少投资 <b>${rmF(min)}</b>，<b>下个月</b>保证还你 <b>${rmF(min * mult)}</b>！零风险！”<br>${P.hook[0]}`,
+      `"Our <b>${P.name[1]}</b> project: invest at least <b>${rmF(min)}</b> and <b>next month</b> you are guaranteed <b>${rmF(min * mult)}</b>! Zero risk!"<br>${P.hook[1]}`]);
+    const small = niceAmt(min * 0.1);
+    showModal({
+      icon: P.who[0], title: L2(['🛒 去巴刹买菜，有人跟你讲“赚大钱”', '🛒 At the market, someone pitches "big money"']),
+      body: `<div class="sc-say"><div class="sc-face"><span class="sc-emoji">${P.who[0]}</span></div><div class="sc-bub"><b>${L2(P.who[1])}</b>${say}</div></div>` +
+        `<div class="sm-ask">💰 ${L2(['你现在有', 'You have'])} <b>${rmF(state.cash)}</b> · 🤔 ${L2(['你自己想一想，要不要投？', 'Think for yourself — invest or not?'])}</div>`,
+      choices: [
+        { cls: 'sc-opt', html: `<span class="sc-ot">${L2([`投 ${rmF(min)}`, `Invest ${rmF(min)}`])}</span>`, onClick: () => invGo(P, min) },
+        { cls: 'sc-opt', html: `<span class="sc-ot">${L2([`先投一点点试试（${rmF(small)}）`, `Try a little first (${rmF(small)})`])}</span>`, onClick: () => invGo(P, small, true) },
+        { cls: 'sc-opt', html: `<span class="sc-ot">${L2(['不投，先查他有没有执照', 'No — check his licence first'])}</span>`, onClick: () => invNo(P, true) },
+        { cls: 'sc-opt', html: `<span class="sc-ot">${L2(['不投', 'No thanks'])}</span>`, onClick: () => invNo(P, false) }
+      ]
+    });
+  }
+  function invGo(P, amt, test) {
+    if (state.cash < amt) { toast(L2(['钱不够哦', 'Not enough cash']), 'warn'); return; }
+    state.cash -= amt;
+    LX().inv = { name: P.name, mult: P.mult, amt, hooked: !!P.hooked, at: state.month + 1, stage: test ? 'hook' : 'run' };
+    sfxCoin(); saveState(); renderUI();
+    showModal({ icon: '🤝', title: L2(['钱交出去了', 'Money handed over']),
+      body: L2([`你投了 <b>${rmF(amt)}</b>。他笑着跟你握手：“下个月等好消息！”`, `You invested <b>${rmF(amt)}</b>. He shakes your hand, smiling: "Wait for good news next month!"`]) + `<div class="sm-ask">📅 ${L2(['下个月才知道结果……', 'You\'ll find out next month…'])}</div>`,
+      choices: [{ label: L2(['等着看', 'Wait and see']), btnClass: 'btn-3d', onClick: null }] });
+  }
+  function invNo(P, checked) {
+    const x = LX();
+    x.invNo = { name: P.name, at: state.month + 1, checked };
+    if (checked) state.reputation = (state.reputation || 20) + 2;
+    saveState(); renderUI();
+    showModal({ icon: checked ? '🔎' : '🙅', title: checked ? L2(['你去查了……', 'You checked…']) : L2(['你没有投', 'You didn\'t invest']),
+      body: checked ? L2(['你上网查证监会（SC）和国家银行（BNM）的名单：<b>这家公司没有执照</b>，还在“警告名单”上！', 'You checked the Securities Commission (SC) and Bank Negara (BNM) lists: <b>this company has no licence</b> and is on the warning list!'])
+        : L2(['他有点不高兴地走了。下个月看看会发生什么……', 'He walks off, a bit annoyed. Let\'s see what happens next month…']),
+      choices: [{ label: L2(['好', 'OK']), btnClass: 'btn-3d', onClick: null }] });
+  }
+  function openBankOffer() {
+    const B = pick(BANK_OFFERS), amt = niceAmt(state.cash * 0.3);
+    showModal({ icon: B.who[0], title: L2(['🛒 去巴刹买菜，顺路经过银行', '🛒 On the way to the market, you pass the bank']),
+      body: `<div class="sc-say"><div class="sc-face"><span class="sc-emoji">${B.who[0]}</span></div><div class="sc-bub"><b>${L2(B.who[1])}</b>${L2(B.say)}</div></div><div class="sm-ask">🤔 ${L2(['你自己想一想，要不要放？', 'Think for yourself — put money in or not?'])}</div>`,
+      choices: [
+        { cls: 'sc-opt', html: `<span class="sc-ot">${L2([`放 ${rmF(amt)}，一年后拿回`, `Put in ${rmF(amt)} for a year`])}</span>`, onClick: () => { if (state.cash < amt) return; state.cash -= amt; const x = LX(); x.bank = x.bank || []; x.bank.push({ n: B.n, amt, y: B.y, at: state.month + 12 }); sfxCoin(); saveState(); renderUI(); toast(L2([`🏦 放了 ${rmF(amt)}，12 个月后拿回本金 + 利息`, `🏦 Deposited ${rmF(amt)} — back with interest in 12 months`]), 'good'); } },
+        { cls: 'sc-opt', html: `<span class="sc-ot">${L2(['不用了', 'No thanks'])}</span>`, onClick: null }
+      ] });
+  }
+  // 每个月：投资结果放进新闻队列
+  function invMonth() {
+    const x = LX();
+    if (x.inv && state.month >= x.inv.at) { x.q.push(Object.assign({ k: 'inv' }, x.inv)); x.inv = null; }
+    if (x.invNo && state.month >= x.invNo.at) { x.q.push(Object.assign({ k: 'invNo' }, x.invNo)); x.invNo = null; }
+    if (Array.isArray(x.bank)) {
+      x.bank.filter(b => state.month >= b.at).forEach(b => {
+        const back = Math.round(b.amt * (1 + b.y / 100));
+        state.cash += back;
+        setTimeout(() => toast(L2([`🏦 ${b.n[0]}到期：拿回 ${rmF(back)}（多了 ${rmF(back - b.amt)}）`, `🏦 ${b.n[1]} matured: ${rmF(back)} back (+${rmF(back - b.amt)})`]), 'good'), 3000);
+      });
+      x.bank = x.bank.filter(b => state.month < b.at);
+    }
+  }
+  function showInvNews(n) {
+    const x = LX();
+    const nm = L2(n.name);
+    const flags = `<div class="sm-flags"><div class="sm-fh">🚩 ${L2(['骗子的破绽：以利诱骗', 'Red flags: luring with profit'])}</div>` +
+      [['一个月翻两三倍，世界上没有这种生意', 'Doubling or tripling in a month — no real business does that'], ['“保证赚”“零风险”是骗子最爱讲的话', '"Guaranteed" and "zero risk" are scammers\' favourite words'], ['催你快签、叫你拉朋友、不要告诉别人', 'Rushing you, asking for friends to join, keeping it secret'], ['先查执照：证监会（SC）、国家银行（BNM）', 'Check licences first: SC and Bank Negara']].map(f => `<div>• ${L2(f)}</div>`).join('') + '</div>';
+    if (n.k === 'invNo') {
+      state.reputation = (state.reputation || 20) + 3;
+      x.smOk = (x.smOk || 0) + 1;
+      return landLesson('📰', L2(['村里大新闻！', 'Big village news!']), L2([`<b>${nm}</b>的老板<b>卷款跑路</b>了！投钱的人全部亏光，有人亏了一辈子的积蓄。还好你没有投！🛡️`, `The boss of <b>${nm}</b> <b>ran off with the money</b>! Everyone who invested lost it all. Good thing you didn't! 🛡️`]) + flags, null, true);
+    }
+    if (n.stage === 'hook') {
+      const back = Math.round(n.amt * 1.5);
+      state.cash += back;
+      const all = niceAmt(state.cash * 0.8);
+      sfxCoin(); saveState(); renderUI();
+      return showModal({ icon: '🤑', title: L2(['真的赚到钱了？！', 'Real profit?!']),
+        body: L2([`<b>${nm}</b>真的还你 <b>${rmF(back)}</b>！他说：“你看，没骗你吧？现在<b>投多一点</b>，下个月赚更多！”`, `<b>${nm}</b> really paid you <b>${rmF(back)}</b>! He says: "See? No lies! Now <b>put in more</b> and earn even more next month!"`]) + `<div class="sm-ask">🤔 ${L2(['你自己想一想……', 'Think for yourself…'])}</div>`,
+        choices: [
+          { cls: 'sc-opt', html: `<span class="sc-ot">${L2([`相信他！投 ${rmF(all)}`, `Trust him! Invest ${rmF(all)}`])}</span>`, onClick: () => invGo({ name: n.name, mult: n.mult, hooked: true }, all) },
+          { cls: 'sc-opt', html: `<span class="sc-ot">${L2(['见好就收，不投了', 'Quit while ahead'])}</span>`, onClick: () => { x.invNo = { name: n.name, at: state.month + 1, checked: false }; saveState(); toast(L2(['👍 见好就收！', '👍 Smart — quit while ahead!']), 'good'); } }
+        ] });
+    }
+    x.smBad = (x.smBad || 0) + 1;
+    landLesson('😭', L2(['老板跑路了！', 'The boss ran away!']), L2([`你打电话去，号码已经<b>停用</b>；办公室也搬空了。你投的 <b>${rmF(n.amt)}</b> 全部没有了。`, `You call — the number is <b>disconnected</b>, the office is empty. Your <b>${rmF(n.amt)}</b> is gone.`]) +
+      (n.hooked ? `<div class="sm-best">${L2(['他先让你赚一点点，是为了骗你放更多钱进去。这叫“庞氏骗局”。', 'Letting you win a little first is the trick to make you put in more. This is a "Ponzi scheme".'])}</div>` : '') + flags, null, false);
   }
   // ================= 第 7 段 完 =================
 
@@ -5824,9 +6074,12 @@
 
     const board = list.map(x => ({ ...x, d: getSlotData(x.id, x.n) })).filter(x => x.d).sort((a, b) => b.d.cash - a.d.cash);
     const bEl = document.getElementById('tsBoard');
-    bEl.style.display = board.length > 1 ? 'block' : 'none';
-    bEl.innerHTML = `<div class="ts-board-h">${tr('🏆 家族荣誉榜', '🏆 Family leaderboard', '🏆 Carta keluarga')}</div>` + board.slice(0, 15).map((x, i) =>
+    const hall = hallList().slice().sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    bEl.style.display = board.length > 1 || hall.length ? 'block' : 'none';
+    bEl.innerHTML = board.length <= 1 ? '' : `<div class="ts-board-h">${tr('🏆 家族荣誉榜', '🏆 Family leaderboard', '🏆 Carta keluarga')}</div>` + board.slice(0, 15).map((x, i) =>
       `<div class="ts-board-row"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${x.ico} ${escapeHtml(x.n)}</span><b>RM ${Number(x.d.cash || 0).toLocaleString()}</b></div>`).join('');
+    if (hall.length) bEl.innerHTML += `<div class="ts-board-h"${board.length > 1 ? ' style="margin-top:8px"' : ''}>${L2(['👑 千万富翁纪念榜', '👑 Multi-millionaire hall of fame'])}</div>` + hall.map(h =>
+      `<div class="ts-board-row"><span>👑 ${escapeHtml(h.n || '')}</span><b style="font-size:12px">${fmtWhen(h.at)} · ${L2(['第', 'M'])}${h.m}${L2(['月', ''])}</b></div>`).join('');
 
     document.getElementById('tsMenu').classList.remove('open');
     document.getElementById('modalBg').classList.remove('open');
