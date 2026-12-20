@@ -255,6 +255,32 @@
   .kid-fx.good { background: #dcfce7; color: #15803d; } .kid-fx.bad { background: #fee2e2; color: #b91c1c; }
   .uncle-says { display: flex; gap: 8px; align-items: flex-start; text-align: left; background: #f0f9ff; border-radius: 12px; padding: 8px 10px; font-size: 14.5px; line-height: 1.6; color: #0c4a6e; }
   .us-face { flex: 0 0 46px; height: 46px; }
+  /* 2026-12-20：千万富翁大结局 */
+  .grand-end { position: fixed; inset: 0; z-index: 110; display: none; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: radial-gradient(circle at 50% 0%, #fef3c7 0%, #fcd34d 35%, #f59e0b 70%, #b45309 100%); padding: max(14px, env(safe-area-inset-top)) 12px 28px; }
+  .grand-end.open { display: block; animation: geIn .6s ease-out; }
+  @keyframes geIn { from { opacity: 0; } to { opacity: 1; } }
+  .ge-card { max-width: 440px; margin: 0 auto; background: #fffdf5; border-radius: 26px; padding: 14px 14px 18px; box-shadow: 0 10px 40px rgba(120,53,15,.35); border: 4px solid #fde68a; text-align: center; position: relative; }
+  .ge-crown { font-size: 44px; line-height: 1; margin-top: -4px; animation: geBob 2s ease-in-out infinite; }
+  @keyframes geBob { 50% { transform: translateY(-6px) rotate(-4deg); } }
+  .ge-card h1 { margin: 2px 0 10px; font-size: 25px; font-weight: 900; color: #92400e; letter-spacing: 1px; }
+  .ge-svg { width: 100%; height: auto; display: block; border-radius: 18px; border: 3px solid #fde68a; }
+  .ge-pop { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: gePop .6s cubic-bezier(.3,1.6,.5,1) forwards; }
+  @keyframes gePop { from { opacity: 0; scale: .2; } to { opacity: 1; scale: 1; } }
+  .ge-hero > * { animation: none; }
+  .ge-sun { animation: geSun 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; } @keyframes geSun { 50% { scale: 1.08; } }
+  .ge-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0 6px; }
+  .ge-chips span { background: #fef3c7; color: #78350f; font-weight: 900; font-size: 13.5px; padding: 5px 10px; border-radius: 999px; border: 2px solid #fcd34d; }
+  .ge-talk { display: flex; gap: 10px; align-items: flex-start; text-align: left; margin-top: 10px; }
+  .ge-face { flex: 0 0 54px; height: 54px; border-radius: 50%; background: #ecfdf5; display: flex; align-items: center; justify-content: center; }
+  .ge-face svg { width: 100%; height: 100%; }
+  .ge-lines { flex: 1; background: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 6px 18px 18px 18px; padding: 10px 13px; }
+  .ge-lines p { margin: 0 0 8px; font-size: 16px; line-height: 1.6; color: #14532d; opacity: 0; animation: geLine .7s ease-out forwards; }
+  .ge-lines p:last-child { margin-bottom: 0; }
+  .ge-lines b { color: #b45309; }
+  @keyframes geLine { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .ge-end { opacity: 0; animation: geLine .8s ease-out forwards; display: grid; gap: 10px; margin-top: 16px; }
+  .ge-fin { font-size: 15px; font-weight: 900; color: #a16207; letter-spacing: 3px; }
   /* 第 6 段：事件卡、旧账本 */
   .sc-say { display: flex; gap: 10px; align-items: flex-end; text-align: left; margin: 2px 0 4px; }
   .sc-face { flex: 0 0 52px; height: 52px; border-radius: 50%; background: #ecfdf5; display: flex; align-items: center; justify-content: center; }
@@ -1218,6 +1244,147 @@
     state.millionaireWon = true;
     saveState();
     setTimeout(playFinale, 300);
+  }
+
+  // ---- 2026-12-20 四眼仔定：钱到 RM 10,000,000 → 千万富翁大结局，游戏结束；要玩就重新开始或用新身份 ----
+  const GRAND_AT = 10000000;
+  let grandWaiting = false;
+  function grandSceneSvg() {
+    const kids = Math.min(state.kids || 0, 5);
+    const lux = !!state.hasLuxuryCar;
+    const name = escapeHtml(state.playerName || L2(['小园主', 'Little Planter']));
+    const kidFig = (x, i) => `<g class="ge-pop" style="animation-delay:${1.6 + i * 0.15}s" transform="translate(${x} 236)">
+        <ellipse cx="0" cy="40" rx="11" ry="3" fill="#00000022"/>
+        <rect x="-7" y="14" width="14" height="17" rx="5" fill="${['#f472b6', '#60a5fa', '#facc15', '#a78bfa', '#34d399'][i]}"/>
+        <rect x="-6" y="30" width="4" height="9" rx="2" fill="#334155"/><rect x="2" y="30" width="4" height="9" rx="2" fill="#334155"/>
+        <circle cx="0" cy="5" r="10" fill="#f8c99c"/><path d="M-10 3 Q0 -10 10 3 Q6 -3 0 -2 Q-6 -3 -10 3Z" fill="#3f2a1d"/>
+        <circle cx="-3.5" cy="5" r="1.4" fill="#1f2937"/><circle cx="3.5" cy="5" r="1.4" fill="#1f2937"/>
+        <path d="M-3 9 Q0 12 3 9" stroke="#b45309" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        <path d="M-7 18 L-14 ${i % 2 ? 8 : 26}" stroke="#f8c99c" stroke-width="4" stroke-linecap="round"/><path d="M7 18 L14 ${i % 2 ? 26 : 8}" stroke="#f8c99c" stroke-width="4" stroke-linecap="round"/>
+      </g>`;
+    const kidXs = [[], [262], [250, 280], [238, 264, 290], [226, 250, 274, 298], [218, 240, 262, 284, 306]][kids];
+    let win = '';
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 4; c++) win += `<rect x="${262 + c * 18}" y="${44 + r * 20}" width="11" height="12" rx="2" fill="${(r * 3 + c) % 4 ? '#fde68a' : '#93c5fd'}"/>`;
+    return `<svg viewBox="0 0 360 300" class="ge-svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="geSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset=".65" stop-color="#fde68a"/><stop offset="1" stop-color="#fdba74"/></linearGradient>
+        <radialGradient id="geSun"><stop offset="0" stop-color="#fff7c2"/><stop offset="1" stop-color="#fbbf24"/></radialGradient>
+        <linearGradient id="geTower" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/></linearGradient>
+      </defs>
+      <rect width="360" height="300" fill="url(#geSky)"/>
+      <circle cx="70" cy="70" r="34" fill="url(#geSun)" class="ge-sun"/>
+      <g fill="#ffffffcc"><ellipse cx="160" cy="50" rx="30" ry="10"/><ellipse cx="180" cy="44" rx="20" ry="10"/><ellipse cx="120" cy="96" rx="22" ry="7"/></g>
+      <g fill="#15803d" opacity=".55">
+        <path d="M20 230 Q24 180 22 150" stroke="#14532d" stroke-width="4" fill="none"/><path d="M22 152 Q0 150 -8 166 M22 152 Q44 146 52 162 M22 152 Q10 132 -2 130 M22 152 Q36 130 50 132" stroke="#15803d" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M210 230 Q214 190 212 166" stroke="#14532d" stroke-width="4" fill="none"/><path d="M212 168 Q192 166 184 180 M212 168 Q232 162 240 176 M212 168 Q202 150 190 150 M212 168 Q224 150 236 152" stroke="#15803d" stroke-width="5" fill="none" stroke-linecap="round"/>
+      </g>
+      <g class="ge-pop" style="animation-delay:.3s">
+        <rect x="252" y="30" width="86" height="200" rx="6" fill="url(#geTower)"/>
+        <rect x="246" y="24" width="98" height="10" rx="4" fill="#64748b"/>
+        ${win}
+        <rect x="282" y="190" width="26" height="40" rx="3" fill="#78350f"/>
+        <rect x="262" y="12" width="66" height="14" rx="7" fill="#16a34a"/><text x="295" y="22.5" font-size="8.5" font-weight="900" fill="#fff" text-anchor="middle">${name}${L2(['的套房', '\'s home'])}</text>
+      </g>
+      <rect y="228" width="360" height="72" fill="#4ade80"/><rect y="228" width="360" height="6" fill="#22c55e"/>
+      <path d="M0 268 Q90 256 180 266 T360 262 V300 H0Z" fill="#86efac"/>
+      <g class="ge-pop" style="animation-delay:.7s" transform="translate(18 214)">
+        <ellipse cx="52" cy="44" rx="52" ry="5" fill="#00000026"/>
+        <path d="M4 32 Q4 20 18 18 L34 6 Q42 0 58 0 L74 0 Q86 0 94 12 L100 20 Q108 22 108 32 V36 H4Z" fill="${lux ? '#dc2626' : '#2563eb'}"/>
+        <path d="M38 8 L56 4 V18 H28Z M62 4 H74 Q82 4 88 16 V18 H62Z" fill="#bfdbfe"/>
+        <circle cx="26" cy="38" r="9" fill="#1f2937"/><circle cx="26" cy="38" r="4" fill="#cbd5e1"/>
+        <circle cx="86" cy="38" r="9" fill="#1f2937"/><circle cx="86" cy="38" r="4" fill="#cbd5e1"/>
+        <rect x="98" y="24" width="8" height="4" rx="2" fill="#fde047"/>
+        ${lux ? '<text x="56" y="30" font-size="9" text-anchor="middle">⭐</text>' : ''}
+      </g>
+      ${kidXs.map((x, i) => kidFig(x, i)).join('')}
+      <g class="ge-pop ge-hero" style="animation-delay:1.1s" transform="translate(172 168)">
+        <ellipse cx="0" cy="98" rx="24" ry="5" fill="#00000026"/>
+        <rect x="-10" y="70" width="8" height="26" rx="4" fill="#1e3a8a"/><rect x="2" y="70" width="8" height="26" rx="4" fill="#1e3a8a"/>
+        <rect x="-12" y="92" width="11" height="6" rx="3" fill="#f8fafc"/><rect x="1" y="92" width="11" height="6" rx="3" fill="#f8fafc"/>
+        <rect x="-16" y="36" width="32" height="40" rx="11" fill="#16a34a"/>
+        <text x="0" y="62" font-size="14" text-anchor="middle">🌴</text>
+        <path d="M-15 42 L-30 8" stroke="#f8c99c" stroke-width="7" stroke-linecap="round"/><path d="M15 42 L30 8" stroke="#f8c99c" stroke-width="7" stroke-linecap="round"/>
+        <g transform="translate(0 -14)"><path d="M-22 18 H22 L17 32 H-17Z" fill="#facc15"/><path d="M-22 18 Q-34 18 -32 28 Q-30 34 -20 32" stroke="#facc15" stroke-width="3" fill="none"/><path d="M22 18 Q34 18 32 28 Q30 34 20 32" stroke="#facc15" stroke-width="3" fill="none"/><rect x="-4" y="32" width="8" height="8" fill="#eab308"/><rect x="-11" y="40" width="22" height="5" rx="2" fill="#ca8a04"/><text x="0" y="29" font-size="8" font-weight="900" fill="#92400e" text-anchor="middle">1000万</text></g>
+        <circle cx="0" cy="26" r="17" fill="#f8c99c"/>
+        <path d="M-17 22 Q-16 4 0 4 Q16 4 17 22 Q12 13 2 14 Q-8 12 -17 22Z" fill="#3f2a1d"/>
+        <circle cx="-6" cy="26" r="2.2" fill="#1f2937"/><circle cx="6" cy="26" r="2.2" fill="#1f2937"/>
+        <circle cx="-11" cy="31" r="3" fill="#fda4af" opacity=".7"/><circle cx="11" cy="31" r="3" fill="#fda4af" opacity=".7"/>
+        <path d="M-6 33 Q0 39 6 33" stroke="#9a3412" stroke-width="2" fill="#fff" stroke-linecap="round"/>
+      </g>
+      <g class="ge-pop" style="animation-delay:1.9s" transform="translate(118 222)">
+        <text font-size="20">💰</text><text x="88" y="2" font-size="18">✨</text>
+      </g>
+    </svg>`;
+  }
+  function grandBody() {
+    const name = escapeHtml(state.playerName || L2(['小园主', 'Little Planter']));
+    const lines = LANG === 'zh' ? [
+      `${name}，恭喜你！你已经是<b>千万富翁</b>了！`,
+      '从 RM 1,000 一片老芭，到今天有套房、有车子、有一家人——这一路走来，真的不简单。',
+      '雨季、杂草、被压价、跌倒了又爬起来，这些都是很好的人生经验。',
+      '人生一定会有起伏，靠的是你怎样去面对。',
+      '<b>记住：你的态度，决定了你的人生。</b>',
+      '好好体验，好好体会这个人生。伯伯为你骄傲！'
+    ] : [
+      `${name}, congratulations! You are now a <b>multi-millionaire</b>!`,
+      'From RM 1,000 and an old plot to a home, a car and a family — it was not an easy road.',
+      'Rainy seasons, weeds, unfair prices, falling down and getting up again — all great life lessons.',
+      'Life always has ups and downs. What matters is how you face them.',
+      '<b>Remember: your attitude decides your life.</b>',
+      'Live it fully, and feel every moment. Uncle is proud of you!'
+    ];
+    const chips = [
+      `📅 ${L2([`第 ${state.month} 个月`, `Month ${state.month}`])}`,
+      `💰 RM ${Math.floor(state.cash).toLocaleString()}`,
+      `🏢 ${L2(['套房', 'A home'])}`,
+      `🚗 ${state.hasLuxuryCar ? L2(['豪华名车', 'Luxury car']) : L2(['家用车', 'Family car'])}`,
+      state.kids ? `👧 ${L2([`${state.kids} 个孩子`, `${state.kids} kid${state.kids > 1 ? 's' : ''}`])}` : '',
+      (state.badges || []).length ? `⭐ ${(state.badges || []).length} ${L2(['个徽章', 'badges'])}` : ''
+    ].filter(Boolean);
+    return `<div class="ge-card">
+      <div class="ge-crown">👑</div>
+      <h1>${L2(['千万富翁 · 大结局', 'Multi-millionaire · The End'])}</h1>
+      ${grandSceneSvg()}
+      <div class="ge-chips">${chips.map(c => `<span>${c}</span>`).join('')}</div>
+      <div class="ge-talk"><div class="ge-face">${UNCLE_SVG}</div><div class="ge-lines">${lines.map((l, i) => `<p style="animation-delay:${2.4 + i * 0.9}s">${l}</p>`).join('')}</div></div>
+      <div class="ge-end" style="animation-delay:${2.4 + lines.length * 0.9}s">
+        <div class="ge-fin">— ${L2(['游戏结束', 'The End'])} —</div>
+        <button class="btn-3d" id="geRestart">🔄 ${L2(['重新开始，再玩一次', 'Start again'])}</button>
+        <button class="btn-3d blue" id="geNew">👤 ${L2(['用新身份玩', 'Play as someone new'])}</button>
+      </div>
+    </div>`;
+  }
+  function showGrandEnding() {
+    let ov = document.getElementById('grandEnd');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'grandEnd'; ov.className = 'grand-end'; document.body.appendChild(ov); }
+    if (ov.classList.contains('open')) return;
+    ov.innerHTML = grandBody();
+    ov.scrollTop = 0;
+    ov.classList.add('open');
+    document.getElementById('modalBg').classList.remove('open');
+    sfxFanfare();
+    const boom = n => { if (typeof confetti === 'function') confetti({ particleCount: 120, spread: 100, startVelocity: 45, origin: { x: Math.random() * 0.6 + 0.2, y: 0.35 }, zIndex: 130 }); if (n > 1) setTimeout(() => boom(n - 1), 700); };
+    setTimeout(() => boom(5), 400);
+    const close = () => { ov.classList.remove('open'); ov.innerHTML = ''; };
+    ov.querySelector('#geRestart').addEventListener('click', () => {
+      close(); resetGameKeepPlayer(); saveState(); renderUI();
+      toast(L2(['🌱 新的旅程开始啦！', '🌱 A new journey begins!']), 'good');
+    });
+    ov.querySelector('#geNew').addEventListener('click', () => { close(); promptNameSelect(); setTimeout(startNewPlayer, 300); });
+  }
+  function checkGrandEnding() {
+    if (state.cash >= GRAND_AT && !state.grandEndDone && state.playerName) { state.grandEndDone = true; saveState(); }
+    if (!state.grandEndDone || grandWaiting) return;
+    const ov = document.getElementById('grandEnd');
+    if (ov && ov.classList.contains('open')) return;
+    if (document.getElementById('titleScreen').classList.contains('open')) return;
+    grandWaiting = true;
+    const go = () => {
+      if (!state.grandEndDone || document.getElementById('titleScreen').classList.contains('open')) { grandWaiting = false; return; }
+      if (story || busy || document.getElementById('modalBg').classList.contains('open')) { setTimeout(go, 1200); return; }
+      grandWaiting = false; showGrandEnding();
+    };
+    setTimeout(go, 700);
   }
 
   function spend(cost) {
@@ -4788,6 +4955,7 @@
     else renderBadgesTab(body);
     checkChallenges();
     checkMillionaire();
+    checkGrandEnding();
   }
 
   function renderWorkTab(el, p) {
