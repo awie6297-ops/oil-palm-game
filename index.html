@@ -1394,6 +1394,7 @@
   }
   function checkGrandEnding() {
     if (state.cash >= GRAND_AT && !state.grandEndDone && state.playerName) { state.grandEndDone = true; state.grandEndAt = new Date().toISOString(); state.grandEndMonth = state.month; saveState(); hallAdd(); }
+    if (state.grandEndDone && !state.grandEndAt && state.playerName) { state.grandEndAt = new Date().toISOString(); state.grandEndMonth = state.month; saveState(); hallAdd(); } // 在旧版本到千万的：补记
     if (!state.grandEndDone || grandWaiting) return;
     const ov = document.getElementById('grandEnd');
     if (ov && ov.classList.contains('open')) return;
