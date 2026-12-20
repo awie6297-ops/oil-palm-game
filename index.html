@@ -255,6 +255,14 @@
   .kid-fx.good { background: #dcfce7; color: #15803d; } .kid-fx.bad { background: #fee2e2; color: #b91c1c; }
   .uncle-says { display: flex; gap: 8px; align-items: flex-start; text-align: left; background: #f0f9ff; border-radius: 12px; padding: 8px 10px; font-size: 14.5px; line-height: 1.6; color: #0c4a6e; }
   .us-face { flex: 0 0 46px; height: 46px; }
+  /* 2026-12-20：中 cyber attack 时整个画面晃动 */
+  @keyframes cyberShake { 0%,100% { transform: translate(0,0) rotate(0); } 10% { transform: translate(-10px,4px) rotate(-1.5deg); } 20% { transform: translate(9px,-5px) rotate(1.5deg); } 30% { transform: translate(-8px,6px) rotate(-1deg); } 40% { transform: translate(8px,-3px) rotate(1deg); } 50% { transform: translate(-6px,5px) rotate(-.6deg); } 60% { transform: translate(6px,-4px) rotate(.6deg); } 70% { transform: translate(-4px,3px); } 80% { transform: translate(3px,-2px); } 90% { transform: translate(-2px,1px); } }
+  body.cyber-shake { animation: cyberShake .8s linear 2; }
+  body.cyber-shake::after { content: ''; position: fixed; inset: 0; background: rgba(220,38,38,.22); pointer-events: none; z-index: 9999; animation: cyberFlash .4s steps(2) 4; }
+  @keyframes cyberFlash { 50% { opacity: 0; } }
+  .cy-lost { font-size: 26px; font-weight: 900; color: #dc2626; margin: 2px 0 8px; }
+  .cy-tips { display: grid; gap: 6px; margin-top: 10px; text-align: left; }
+  .cy-tips div { background: #fef2f2; border: 2px solid #fecaca; border-radius: 12px; padding: 8px 12px; font-size: 15px; font-weight: 800; color: #7f1d1d; }
   /* 第 6 段：事件卡、旧账本 */
   .sc-say { display: flex; gap: 10px; align-items: flex-end; text-align: left; margin: 2px 0 4px; }
   .sc-face { flex: 0 0 52px; height: 52px; border-radius: 50%; background: #ecfdf5; display: flex; align-items: center; justify-content: center; }
@@ -1218,6 +1226,32 @@
     state.millionaireWon = true;
     saveState();
     setTimeout(playFinale, 300);
+  }
+
+
+  // ---- 2026-12-20 四眼仔定：钱到 RM 8,000,000 → 中 cyber attack，现金少一半，整个手机晃动（一局只一次）----
+  const CYBER_AT = 8000000;
+  function checkCyberAttack() {
+    if (state.cyberHit || state.cash < CYBER_AT) return;
+    state.cyberHit = true; saveState();
+    const go = () => {
+      if (story || busy || document.getElementById('modalBg').classList.contains('open')) { setTimeout(go, 1500); return; }
+      const lost = Math.floor(state.cash / 2);
+      state.cash -= lost; saveState(); renderUI();
+      document.body.classList.add('cyber-shake');
+      try { navigator.vibrate && navigator.vibrate([300, 100, 300, 100, 500]); } catch {}
+      [0, 220, 440, 660].forEach(t => setTimeout(() => beep(t % 440 ? 180 : 880, 0.18, 'square', 0.06), t));
+      setTimeout(() => document.body.classList.remove('cyber-shake'), 1600);
+      showModal({
+        icon: '🚨',
+        title: L2(['哎哟！你的电话被攻击了！中 cyber attack！', 'Oh no! Your phone was hacked — cyber attack!']),
+        body: `<div class="cy-lost">💸 −RM ${lost.toLocaleString()}</div>` +
+          speakerHtml('uncle', L2(['坏人寄来一个怪链接，一按就把钱偷走一半！以后记住三件事：', 'A bad guy sent a strange link — one tap and half the money was gone! Remember three things:'])) +
+          `<div class="cy-tips"><div>🔗 ${L2(['不认识的链接，不要按', 'Never tap links from strangers'])}</div><div>🔑 ${L2(['密码和 OTP，不给任何人', 'Never share passwords or OTP codes'])}</div><div>📞 ${L2(['怀疑被骗，马上问大人', 'Not sure? Ask a grown-up right away'])}</div></div>`,
+        choices: [{ label: L2(['我记住了！', 'Got it!']), btnClass: 'btn-3d', onClick: null }]
+      });
+    };
+    setTimeout(go, 500);
   }
 
   function spend(cost) {
@@ -4788,6 +4822,7 @@
     else renderBadgesTab(body);
     checkChallenges();
     checkMillionaire();
+    checkCyberAttack();
   }
 
   function renderWorkTab(el, p) {
