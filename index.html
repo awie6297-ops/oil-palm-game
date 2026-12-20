@@ -279,6 +279,12 @@
   .ge-lines p:last-child { margin-bottom: 0; }
   .ge-lines b { color: #b45309; }
   @keyframes geLine { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .ge-letter { margin-top: 12px; background: #fffbeb; border: 2px solid #fde68a; border-radius: 18px; padding: 14px 16px 16px; text-align: center; }
+  .ge-lh { font-size: 15px; font-weight: 900; color: #92400e; margin-bottom: 8px; letter-spacing: 1px; }
+  .ge-letter p { margin: 0 0 12px; font-size: 16px; line-height: 1.75; color: #422006; }
+  .ge-letter b { color: #b45309; }
+  .ge-sys { display: inline-block; font-size: 14px; font-weight: 900; color: #15803d; background: #dcfce7; border-radius: 8px; padding: 3px 10px; }
+  .ge-motto { margin-top: 6px; font-size: 21px; font-weight: 900; line-height: 1.5; color: #b45309; }
   .ge-end { opacity: 0; animation: geLine .8s ease-out forwards; display: grid; gap: 10px; margin-top: 16px; }
   .ge-fin { font-size: 15px; font-weight: 900; color: #a16207; letter-spacing: 3px; }
   .sm-ask { margin-top: 10px; font-size: 14.5px; font-weight: 900; color: #1e40af; background: #eff6ff; border-radius: 12px; padding: 8px 10px; }
@@ -1337,21 +1343,35 @@
   }
   function grandBody() {
     const name = escapeHtml(state.playerName || L2(['小园主', 'Little Planter']));
-    const lines = LANG === 'zh' ? [
-      `${name}，恭喜你！你已经是<b>千万富翁</b>了！`,
-      '从 RM 1,000 一片老芭，到今天有套房、有车子、有一家人——这一路走来，真的不简单。',
-      '雨季、杂草、被压价、跌倒了又爬起来，这些都是很好的人生经验。',
-      '人生一定会有起伏，靠的是你怎样去面对。',
-      '<b>记住：你的态度，决定了你的人生。</b>',
-      '好好体验，好好体会这个人生。伯伯为你骄傲！'
-    ] : [
-      `${name}, congratulations! You are now a <b>multi-millionaire</b>!`,
-      'From RM 1,000 and an old plot to a home, a car and a family — it was not an easy road.',
-      'Rainy seasons, weeds, unfair prices, falling down and getting up again — all great life lessons.',
-      'Life always has ups and downs. What matters is how you face them.',
-      '<b>Remember: your attitude decides your life.</b>',
-      'Live it fully, and feel every moment. Uncle is proud of you!'
+    // 2026-12-20 四眼仔定：结尾字幕（家长对孩子说的话），一页全部显示，不一句一句出来
+    const P = L2(['爸爸妈妈', 'Mum and Dad']);
+    const zh = [
+      [`恭喜你，<b>${name}</b>。`, '你达到了 <b>1000 万</b>的目标。'],
+      ['<span class="ge-sys">〔系统提示〕第一阶段，通关成功。</span>'],
+      [`但${P}想告诉你——`, '人生，也像一场游戏。'],
+      ['1000 万，是一个很棒的里程碑。', '它不是终点，', '更像一个新的<b>存档点</b>。'],
+      ['在这里，回头看看：', '你认真过，坚持过，', '失败过，也重新来过。', '这些，比数字更珍贵。'],
+      ['以后的人生里，', '你会遇到主线任务，', '也会遇到隐藏关卡；', '会有顺利通关的时候，', '也会有卡关的时候。'],
+      ['卡住了，没关系。', '可以停下来想一想，', '可以找队友帮忙，', '也可以重新开始。'],
+      ['真正的成长，不是永远赢，', '而是<b>输了，还愿意再试一次</b>；', '<b>赢了，还记得为什么出发</b>。'],
+      ['愿你一直保持三样东西——', '🧭 <b>好奇心</b>，去探索未知的地图；', '🗡️ <b>勇气</b>，去挑战不敢打的怪；', '💛 <b>善良</b>，去对待一路同行的队友。'],
+      ['还有，别忘了享受过程。', '因为人生，', '不是只看最后得了多少分，', '而是这一路，', '<b>你成为了什么样的人</b>。'],
+      ['1000 万，恭喜你。', '下一关，我们继续一起走。', `${P}永远是你的存档点，`, '也是你的队友。']
     ];
+    const en = [
+      [`Congratulations, <b>${name}</b>.`, 'You reached your <b>RM 10 million</b> goal.'],
+      ['<span class="ge-sys">[System] Stage 1 — cleared!</span>'],
+      [`But ${P} want to tell you —`, 'life is a game too.'],
+      ['RM 10 million is a great milestone.', 'It is not the finish line;', 'it is more like a new <b>save point</b>.'],
+      ['From here, look back:', 'you tried hard, you kept going,', 'you failed, and you started again.', 'That is worth more than any number.'],
+      ['In the life ahead,', 'you will meet main quests', 'and hidden levels;', 'times you clear a stage easily,', 'and times you get stuck.'],
+      ['Stuck? That\'s OK.', 'You can stop and think,', 'ask your teammates for help,', 'or start again.'],
+      ['Real growing up is not always winning —', 'it is <b>trying again after you lose</b>,', 'and <b>remembering why you started when you win</b>.'],
+      ['May you always keep three things —', '🧭 <b>curiosity</b>, to explore unknown maps;', '🗡️ <b>courage</b>, to face the monsters you fear;', '💛 <b>kindness</b>, for the teammates beside you.'],
+      ['And don\'t forget to enjoy the journey.', 'Because life is not about', 'how many points you score at the end,', 'but about <b>who you become</b> along the way.'],
+      ['RM 10 million — congratulations.', 'On to the next level, together.', `${P} will always be your save point,`, 'and your teammates.']
+    ];
+    const blocks = LANG === 'zh' ? zh : en;
     const chips = [
       state.grandEndAt ? `🗓️ ${fmtWhen(state.grandEndAt)} ${L2(['达成', 'achieved'])}` : '',
       `📅 ${L2([`第 ${state.grandEndMonth || state.month} 个月`, `Month ${state.grandEndMonth || state.month}`])}`,
@@ -1366,8 +1386,8 @@
       <h1>${L2(['千万富翁 · 大结局', 'Multi-millionaire · The End'])}</h1>
       ${grandSceneSvg()}
       <div class="ge-chips">${chips.map(c => `<span>${c}</span>`).join('')}</div>
-      <div class="ge-talk"><div class="ge-face">${UNCLE_SVG}</div><div class="ge-lines">${lines.map((l, i) => `<p style="animation-delay:${2.4 + i * 0.9}s">${l}</p>`).join('')}</div></div>
-      <div class="ge-end" style="animation-delay:${2.4 + lines.length * 0.9}s">
+      <div class="ge-letter"><div class="ge-lh">💌 ${L2(['爸爸妈妈想对你说', 'A note from Mum and Dad'])}</div>${blocks.map(b => `<p>${b.join('<br>')}</p>`).join('')}<div class="ge-motto">${L2(['通关不是结束，<br>是新的开始。', 'Clearing the game is not the end —<br>it is a new beginning.'])}</div></div>
+      <div class="ge-end" style="animation-delay:2.2s">
         <div class="ge-fin">— ${L2(['游戏结束', 'The End'])} —</div>
         <button class="btn-3d" id="geRestart">🔄 ${L2(['重新开始，再玩一次', 'Start again'])}</button>
         <button class="btn-3d blue" id="geNew">👤 ${L2(['用新身份玩', 'Play as someone new'])}</button>
