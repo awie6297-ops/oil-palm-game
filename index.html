@@ -976,7 +976,7 @@
     'C段·平地芭': ['C段·平地芭', 'Plot C · flat', 'Lot C · rata'],
     'C段·斜坡芭': ['C段·斜坡芭', 'Plot C · slope', 'Lot C · cerun']
   };
-  function plotName(p) { const a = PLOT_NAMES[p && p.name]; return a ? tr(a[0], a[1], a[2]) : (p && p.name) || ''; }
+  function plotName(p) { if (p && p.nameEn && LANG !== 'zh') return p.nameEn; const a = PLOT_NAMES[p && p.name]; return a ? tr(a[0], a[1], a[2]) : (p && p.name) || ''; }
   const STATION_NAMES = {
     '四眼仔油棕': ['四眼仔油棕', 'Four-Eyes Palm', 'Sawit Empat Mata'],
     '阿明果站': ['阿明果站', 'Ah Ming\'s', 'Kedai Ah Ming'],
@@ -4225,7 +4225,7 @@
 
   function openBuyPlotCModal() {
     const plotC = state.plots[2];
-    if (busy || plotC.unlocked) return;
+    if (busy || plotC.unlocked || plotC.soldOff) return;
     showModal({
       icon: '💧',
       title: tr('扩建第 3 个园子：C段大芭选址！', 'Your 3rd farm: choose Plot C!', 'Ladang ke-3: pilih Lot C!'),
@@ -4484,7 +4484,7 @@
   }
   function openBuyLandModal() {
     const plotB = state.plots[1];
-    if (busy || plotB.unlocked) return;
+    if (busy || plotB.unlocked || plotB.soldOff) return;
     const pHtml = state.hasInsiderTip ? `<s style="color:#94a3b8;font-size:10px;">RM 2,800</s> RM 2,300` : `RM 2,800`;
     showModal({
       icon: '🗺️',
@@ -4545,8 +4545,8 @@
           const waterBonus = p.water ? 1.25 : 1.0;
           const teamBonus = 1 + Math.min(3, state.workerTreat || 0) * 0.08;
           const siblingBonus = 1 + Math.min(3, state.harmonyCount || 0) * 0.06;
-          const y = +(0.95 * (p.health / 100) * (0.55 + p.food / 180) * studyBonus * aiBonus * waterBonus * teamBonus * siblingBonus * storyYield()).toFixed(2);
-          p.ripeFruit = Math.min(8.0, +(p.ripeFruit + y).toFixed(2));
+          const y = +(0.95 * (p.health / 100) * (0.55 + p.food / 180) * studyBonus * aiBonus * waterBonus * teamBonus * siblingBonus * storyYield() * landMult(p)).toFixed(2);
+          p.ripeFruit = Math.min(8.0 * landMult(p), +(p.ripeFruit + y).toFixed(2));
           p.spots.forEach(s => { s.ripe = true; });
         }
       }
@@ -4692,9 +4692,10 @@
       }
     }
 
+    landMonth();
     storyMonth();
     saveState(); renderUI();
-    if (!maybeStoryCard() && !maybeKidStory()) maybeAIReport();
+    if (!maybeLandDeal() && !maybeStoryCard() && !maybeKidStory()) maybeAIReport();
   }
 
   function sfxHorn() {
@@ -4760,7 +4761,7 @@
     const ps = document.getElementById('plotSwitch');
     ps.innerHTML = state.plots.map(pl => `
       <button class="plot-pill ${pl.id === state.activePlotId ? 'active' : ''} ${!pl.unlocked ? 'locked' : ''}" data-pid="${pl.id}">
-        ${pl.unlocked ? (pl.ripeFruit >= 0.4 ? '🟠 ' : '🌴 ') : '🔒 '}${plotName(pl)}
+        ${pl.unlocked ? (pl.ripeFruit >= 0.4 ? '🟠 ' : '🌴 ') : pl.soldOff ? '🏷️ ' : '🔒 '}${!pl.unlocked && pl.soldOff ? L2([pl.id + '段空位', 'Plot ' + pl.id + ' empty']) : plotName(pl)}
       </button>
     `).join('');
     ps.querySelectorAll('[data-pid]').forEach(b => b.addEventListener('click', () => {
@@ -4845,6 +4846,281 @@
     }));
   }
 
+  // ================= 第 7 段（2026-12-20）：园地买卖 · 去巴刹买菜遇到人 =================
+  // 只写华文 + English。存在 state.landx（新字段）；园地多了 acres / cost / soldOff / trap / nameEn（只在买卖过的园才有）。
+  const LAND_DEF_ACRES = { A: 5, B: 5, C: 6 };
+  const LAND_RATE = { bush: 450, young: 1200, mature: 2200 };
+  const LAND_KIND = { bush: ['青芭（还没种好）', 'bush (not planted yet)'], young: ['小树（还没结果）', 'young trees (no fruit yet)'], mature: ['大树正在结果', 'big trees bearing fruit'] };
+  const LAND_DEFNAME = { A: 'A段老芭', B: 'B段新芭', C: 'C段大芭' };
+  function LX() {
+    if (!state.landx || typeof state.landx !== 'object') state.landx = { v: 1, last: 0, shop: 0, buyer: 0, after: null, seen: [], log: [], ind: [], q: [] };
+    const x = state.landx;
+    ['seen', 'log', 'ind', 'q'].forEach(k => { if (!Array.isArray(x[k])) x[k] = []; });
+    return x;
+  }
+  function rmF(n) { return 'RM ' + Math.round(n).toLocaleString(); }
+  function plotAcres(p) { return p.acres || LAND_DEF_ACRES[p.id] || 5; }
+  function landMult(p) { return p && p.acres ? p.acres / 5 : 1; }
+  function plotCost(p) {
+    if (p.cost) return p.cost;
+    if (p.id === 'A') return 2000;
+    if (p.id === 'B') return 2800;
+    return p.water ? 6500 : p.layout === 'terrace' ? 3200 : 4800;
+  }
+  function plotKind(p) { if (overallStage(p) < 4) return 'bush'; return maxAge(p) >= 5 ? 'mature' : 'young'; }
+  function landFair(acres, kind, water) { return Math.round(acres * LAND_RATE[kind] * (water ? 1.25 : 1) / 10) * 10; }
+  function plotValue(p) { return landFair(plotAcres(p), plotKind(p), p.water); }
+  function ownedPlots() { return state.plots.filter(p => p.unlocked); }
+  function emptySlot() { return state.plots.find(p => !p.unlocked); }
+  function timesTxt(a, b) { const t = a / b; return t >= 10 ? Math.round(t) : t.toFixed(1); }
+  function landIdiom(w, py, m) { return `<div class="sc-idiom"><div class="sc-iw">${w}</div><div class="sc-ip">${py}</div><div class="sc-im">${L2(m)}</div></div>`; }
+  function landBox(html, c = '#f0fdf4', b = '#86efac') { return `<div style="background:${c};border:1px solid ${b};border-radius:10px;padding:7px 9px;margin:6px 0;font-size:12px;line-height:1.55;text-align:left;">${html}</div>`; }
+  function landRef() {
+    return landBox(`${L2(['📋 <b>村里园价参考（每英亩）</b>', '📋 <b>Village land prices (per acre)</b>'])}<br>🌳 ${L2(['大树结果', 'Mature'])} ≈ RM 2,200 · 🌱 ${L2(['小树', 'Young'])} ≈ RM 1,200 · 🌿 ${L2(['青芭', 'Bush'])} ≈ RM 450<br>💧 ${L2(['有水源再贵 25%', 'With water: 25% more'])}`, '#eff6ff', '#93c5fd');
+  }
+  function landLesson(icon, title, body, idi, good, after) {
+    good ? sfxFanfare() : sfxOops();
+    saveState(); renderUI();
+    showModal({
+      icon, title,
+      body: body + (idi ? landIdiom(idi[0], idi[1], idi[2]) : ''),
+      choices: [{ label: L2(['明白了！', 'Got it!']), btnClass: 'btn-3d', onClick: () => { if (after) after(); } }]
+    });
+  }
+  function resetPlot(p) {
+    const fresh = makePlot(p.id, LAND_DEFNAME[p.id], false, p.layout || 'flat', false);
+    Object.keys(p).forEach(k => delete p[k]);
+    Object.assign(p, fresh);
+    p.soldOff = true;
+    const x = LX();
+    x.ind = x.ind.filter(i => i !== p.id);
+    x.seen = x.seen.filter(s => !s.endsWith('_' + p.id));
+    if (!state.plots.find(q => q.id === state.activePlotId && q.unlocked)) state.activePlotId = (ownedPlots()[0] || state.plots[0]).id;
+  }
+  function landLog(t, id, price) { const x = LX(); x.log.push({ m: state.month, t, id, price }); if (x.log.length > 12) x.log.shift(); }
+
+  // ---------- 有人来问你要不要卖园 ----------
+  function makeSellOffer(p) {
+    const x = LX(), cost = plotCost(p);
+    let type;
+    if (x.ind.includes(p.id)) type = x.seen.includes('scam_' + p.id) ? 'dev' : 'scam';
+    else {
+      const r = Math.random();
+      if (r < 0.28) { x.ind.push(p.id); type = 'scam'; }
+      else if (r < 0.38) { x.ind.push(p.id); type = 'dev'; }
+      else type = 'fair';
+    }
+    const price = type === 'scam' ? cost * 2 : type === 'dev' ? cost * 100 : Math.round(plotValue(p) * (0.95 + Math.random() * 0.15) / 10) * 10;
+    return { type, price, id: p.id };
+  }
+  function openSellOffer(p, off, checked) {
+    off = off || makeSellOffer(p);
+    const cost = plotCost(p), val = plotValue(p), ai = state.aiLevel || 0;
+    const who = { fair: ['👨‍🌾', ['隔壁园主 Pak Ali', 'Neighbour Pak Ali']], scam: ['🕶️', ['戴墨镜的陌生人', 'A stranger in sunglasses']], dev: ['🏢', ['发展商经理和律师', 'A developer\'s manager and a lawyer']] }[off.type];
+    const say = {
+      fair: [`“我想把园子做大一点。你的 ${plotName(p)} 我出 <b>${rmF(off.price)}</b>，公道价。你慢慢想。”`, `"I want a bigger farm. For your ${plotName(p)} I'll pay <b>${rmF(off.price)}</b> — a fair price. Take your time."`],
+      scam: [`“哎呀，你这块园不值钱啦，我好心帮你。你当初买 ${rmF(cost)}，我给你<b>两倍 ${rmF(off.price)}</b>！今天就签名，给你现金，不要跟别人讲哦。”`, `"Aiyo, this land isn't worth much — I'm doing you a favour. You paid ${rmF(cost)}; I'll give you <b>double, ${rmF(off.price)}</b>! Sign today, cash in hand, and don't tell anyone."`],
+      dev: [`“州政府已经批准这一带开发<b>工业区和商业区</b>。”（他拿出批准信给你看）“我们用正式合约买你的 ${plotName(p)}：<b>${rmF(off.price)}</b>。钱先放在律师楼，过名后全部付清。”`, `"The state government has approved this area for an <b>industrial and business zone</b>." (He shows you the approval letter.) "We'll buy your ${plotName(p)} by proper contract: <b>${rmF(off.price)}</b>. The money waits at a lawyer's office and is paid in full after the transfer."`]
+    }[off.type];
+    const facts = landBox(`📍 <b>${plotName(p)}</b> · ${plotAcres(p)} ${L2(['英亩', 'acres'])} · ${L2(LAND_KIND[plotKind(p)])}${p.water ? ' · 💧' : ''}<br>💰 ${L2(['你当初买', 'You paid'])} <b>${rmF(cost)}</b> · ${L2(['他出', 'Offer'])} <b>${rmF(off.price)}</b>（${L2(['是买价的', ''])} ${timesTxt(off.price, cost)} ${L2(['倍', '× what you paid'])}）${ai >= 2 ? `<br>🤖 ${L2(['AI 园务小助手估：现在大约值', 'AI farm helper estimate: worth about'])} <b>${rmF(val)}</b>` : `<br>🧮 ${L2(['自己算：英亩 × 每英亩价钱 = 现在大约值多少？', 'Work it out: acres × price per acre = worth about how much now?'])}`}`, '#fffbeb', '#fcd34d');
+    const gossip = off.type === 'scam' ? landBox(`🗣️ ${L2(['坊间传闻：咖啡店有人小声说，政府好像要在这一带开<b>工业区</b>……', 'Village gossip: at the coffee shop someone whispered that the government may build an <b>industrial zone</b> around here…'])}`, '#f5f3ff', '#c4b5fd') : '';
+    const uncleA = p.id === 'A' ? landBox(`👴 ${L2(['伯伯：A段老芭是伯伯交给你的。卖不卖，你自己想清楚。', 'Uncle: Plot A is the land I gave you. Think carefully whether to sell it.'])}`, '#f1f5f9', '#cbd5e1') : '';
+    const check = !checked ? '' : landBox(off.type === 'scam'
+      ? `🔍 ${L2(['你去土地局问了：这一带<b>真的</b>要开工业区，以后地价会涨很多很多倍！这个陌生人想先便宜买走。', 'You asked at the Land Office: an industrial zone <b>really is</b> coming — land here will be worth many, many times more! The stranger wants to grab it cheap first.'])}`
+      : `🔍 ${L2(['土地局说：批准信是真的，发展商是正式注册的公司，钱也经过律师楼。', 'The Land Office says: the approval letter is real, the developer is a registered company, and the money goes through a lawyer.'])}`, '#ecfeff', '#67e8f9');
+    const choices = [
+      { label: L2([`✍️ 卖！拿 ${rmF(off.price)}`, `✍️ Sell for ${rmF(off.price)}`]), btnClass: 'btn-3d', onClick: () => doSellLand(p, off) },
+      { label: L2(['🙅 不卖，园子留着', '🙅 No, I\'ll keep my land']), btnClass: 'btn-3d blue', onClick: () => refuseSellLand(p, off) }
+    ];
+    if (!checked && off.type !== 'fair') choices.splice(1, 0, { label: L2(['🔍 先去土地局问问', '🔍 Check at the Land Office first']), btnClass: 'btn-3d amber', onClick: () => setTimeout(() => openSellOffer(p, off, true), 60) });
+    showModal({
+      icon: who[0],
+      title: L2(['🛒 去巴刹买菜，有人问你要不要卖园！', '🛒 At the market, someone wants to buy your land!']),
+      body: `${L2(['你去巴刹买菜，', 'You went to the market to buy food. '])}<b>${L2(who[1])}</b>${L2(['走过来说：', ' comes over and says:'])}<br>${L2(say)}${facts}${gossip}${check}${uncleA}`,
+      tip: L2(['先想：他为什么要买？价钱比它值多少钱高还是低？他有没有催你？', 'Think first: why does he want it? Is the price above or below what it is worth? Is he rushing you?']),
+      choices
+    });
+  }
+  function doSellLand(p, off) {
+    const x = LX(), cost = plotCost(p), name = plotName(p);
+    if (ownedPlots().length < 2 || !p.unlocked) { toast(L2(['最后一块园不能卖哦！', 'You can\'t sell your last plot!']), 'warn'); return; }
+    state.cash += off.price;
+    landLog('sell', p.id, off.price);
+    resetPlot(p);
+    if (off.type === 'scam') {
+      x.after = { m: state.month + 1, id: p.id, price: cost * 100, name };
+      landLesson('🕶️', L2(['卖掉了……', 'Sold…']), L2([`你拿了 <b>${rmF(off.price)}</b> 现金。陌生人很快就走了，笑得很开心……`, `You got <b>${rmF(off.price)}</b> in cash. The stranger left quickly, smiling a lot…`]), null, true);
+    } else if (off.type === 'dev') {
+      x.buyer = state.month + 1;
+      if (typeof confetti === 'function') confetti({ particleCount: 140, spread: 90, origin: { y: 0.55 } });
+      landLesson('🏢', L2(['🎉 卖到好价钱！', '🎉 A great sale!']), L2([`律师楼把 <b>${rmF(off.price)}</b> 付给你了！👴 伯伯：正式的发展商、有批准信、钱经过律师楼——这才是真正的好机会。`, `The lawyer paid you <b>${rmF(off.price)}</b>! 👴 Uncle: a registered developer, a real approval letter, money through a lawyer — that is a real chance.`]), ['机不可失', 'jī bù kě shī', ['好机会来了要抓住，错过就没有了。', 'Grab a good chance when it comes — it may not come again.']], true);
+    } else {
+      x.buyer = state.month + 1;
+      landLesson('👨‍🌾', L2(['卖掉了', 'Sold']), L2([`你拿了 <b>${rmF(off.price)}</b>。👴 伯伯：公道价，卖了也可以。不过园子每个月都会帮你赚钱，卖了就少了这份收成，要想好钱拿去做什么。`, `You got <b>${rmF(off.price)}</b>. 👴 Uncle: a fair price, so selling is OK. But land earns money every month — once sold, that harvest is gone. Plan what the money is for.`]), ['深思熟虑', 'shēn sī shú lǜ', ['想得很深、很仔细再做决定。', 'Think deeply and carefully before deciding.']], true);
+    }
+  }
+  function refuseSellLand(p, off) {
+    const x = LX();
+    if (off.type === 'scam') {
+      if (!x.seen.includes('scam_' + p.id)) x.seen.push('scam_' + p.id);
+      x.dev = { m: state.month + 2, id: p.id };
+      state.reputation = (state.reputation || 20) + 5;
+      landLesson('🙅', L2(['做得好！', 'Well done!']), L2(['👴 伯伯：他越催你、越叫你不要跟别人讲，就越要小心。说“不值钱”还急着买，一定有原因。名声 +5', '👴 Uncle: the more someone rushes you and says "don\'t tell anyone", the more careful you should be. If it\'s "worthless", why the hurry? Reputation +5']), ['三思而后行', 'sān sī ér hòu xíng', ['想三次再去做，不要冲动。', 'Think three times before you act.']], true);
+    } else if (off.type === 'dev') {
+      landLesson('🤔', L2(['不卖？', 'Not selling?']), L2([`👴 伯伯：${rmF(off.price)} 是这块园买价的 100 倍，用这笔钱可以买好几块更大的园！你要留着也可以，可是好机会不是天天有的。`, `👴 Uncle: ${rmF(off.price)} is 100 times what this land cost — enough to buy several bigger farms! You may keep it, but chances like this don't come every day.`]), ['机不可失', 'jī bù kě shī', ['好机会来了要抓住，错过就没有了。', 'Grab a good chance when it comes — it may not come again.']], false);
+    } else {
+      landLesson('🌴', L2(['园子留着', 'Keeping the land']), L2(['👴 伯伯：也对！园子每个月都会帮你赚钱。卖不卖都可以，重要的是你想清楚了。', '👴 Uncle: that\'s fine too! Land earns money every month. Either choice is OK — what matters is that you thought it through.']), null, true);
+    }
+  }
+
+  // ---------- 有人来卖园给你 ----------
+  const PARCELS = [
+    { id: 'retire', good: true, acres: 12, kind: 'mature', f: 0.7, who: ['👴', ['要退休的林伯', 'Uncle Lim, who is retiring']], clue: ['孩子在吉隆坡，他要搬去跟孩子住，想快点卖。<b>有地契</b>，有大路。', 'His children live in KL and he is moving there, so he wants to sell soon. <b>Has a land title</b> and a good road.'] },
+    { id: 'notitle', trap: 'title', acres: 15, kind: 'mature', f: 0.35, who: ['😏', ['很会讲话的中间人', 'A smooth-talking middleman']], clue: ['超级便宜！可是问他拿地契，他说：“地契在路上，你先付钱啦！”', 'Super cheap! But when you ask for the land title he says, "It\'s on the way — just pay first!"'] },
+    { id: 'flood', trap: 'flood', acres: 14, kind: 'mature', f: 0.45, who: ['🛶', ['住在河边的园主', 'A farmer by the river']], clue: ['很大又很便宜。你看到树干上高高的地方，有一圈一圈的泥巴痕迹……', 'Big and cheap. You notice rings of dried mud high up on the tree trunks…'] },
+    { id: 'dear', trap: 'dear', acres: 10, kind: 'bush', f: 2.2, who: ['🤵', ['城里来的老板', 'A boss from the city']], clue: ['他说：“这块地风水好，又大块，一定值得！”可是全部是青芭，一棵树都还没种。', 'He says, "Lucky land, and big — surely worth it!" But it is all bush; not one tree is planted.'] },
+    { id: 'bigdear', trap: 'dear', acres: 20, kind: 'mature', f: 1.6, who: ['💼', ['大园主的经纪', 'A big estate\'s agent']], clue: ['很大块，树也在结果，有地契。可是价钱……你自己算算看。', 'Very big, bearing fruit, has a title. But the price… work it out yourself.'] },
+    { id: 'small', good: true, acres: 3, kind: 'mature', f: 1.0, who: ['👨‍🌾', ['邻居 Pak Ali', 'Neighbour Pak Ali']], clue: ['小小一块，价钱公道，树正在结果，有地契。', 'A small plot at a fair price, bearing fruit, with a title.'] },
+    { id: 'road', good: true, ind: true, acres: 4, kind: 'bush', f: 1.1, who: ['👵', ['卖菜的老婆婆', 'The old lady who sells vegetables']], clue: ['小块青芭，普通价钱，有地契。听说旁边以后要开一条<b>新大路</b>。', 'A small bush plot at a normal price, with a title. People say a <b>new highway</b> will be built next to it.'] },
+    { id: 'water', good: true, acres: 8, kind: 'young', water: true, f: 0.95, who: ['🥬', ['种菜的阿叔', 'A vegetable farmer']], clue: ['有小溪流过，小树种了两年，有地契，价钱公道。', 'A stream runs through it; young trees planted two years ago; has a title; fair price.'] }
+  ];
+  function parcelPrice(c) { return Math.round(landFair(c.acres, c.kind, c.water) * c.f / 10) * 10; }
+  function pickParcels() {
+    const sh = a => a.slice().sort(() => Math.random() - 0.5);
+    const g = sh(PARCELS.filter(c => c.good))[0], t = sh(PARCELS.filter(c => c.trap))[0];
+    const o = sh(PARCELS.filter(c => c !== g && c !== t))[0];
+    return sh([g, t, o]);
+  }
+  function openBuyOffer(afterSale) {
+    const slot = emptySlot(); if (!slot) return;
+    const list = pickParcels();
+    showModal({
+      icon: '🏞️',
+      title: afterSale ? L2(['💰 有人知道你手上有钱了！', '💰 People heard you have money now!']) : L2(['🛒 去巴刹买菜，有人问你要不要买园', '🛒 At the market, people offer you land']),
+      body: (afterSale ? L2(['你刚卖了园，手上有一笔钱。今天去巴刹买菜，三个人来找你，问你要不要买园：', 'You just sold land and have money. At the market today, three people ask if you want to buy their land:']) : L2(['你去巴刹买菜，三个人来问你要不要买园：', 'At the market, three people ask if you want to buy their land:'])) +
+        landRef() + `<div style="font-size:11.5px;color:#64748b;margin:2px 0 4px;">${L2([`你现在有 <b>${rmF(state.cash)}</b>。买到的园会放进 ${slot.id} 段的空位。`, `You have <b>${rmF(state.cash)}</b>. The land you buy goes into the empty Plot ${slot.id}.`])}</div>`,
+      tip: L2(['大块不一定好，便宜不一定好。先算每英亩多少钱，再看有没有地契、会不会水灾。', 'Big isn\'t always good; cheap isn\'t always good. Work out the price per acre, then check the land title and flood risk.']),
+      choices: list.map(c => {
+        const price = parcelPrice(c), per = Math.round(price / c.acres);
+        const poor = state.cash < price;
+        return {
+          cls: 'station-btn',
+          html: `<div class="st-top"><span>${c.who[0]} ${L2(c.who[1])}</span><span class="st-price">${rmF(price)}</span></div><div class="st-desc"><b>${c.acres} ${L2(['英亩', 'acres'])}</b> · ${L2(LAND_KIND[c.kind])}${c.water ? ' · 💧' : ''} · ${L2(['每英亩', 'per acre'])} ${rmF(per)}<br>${L2(c.clue)}${poor ? `<br><span style="color:#dc2626;font-weight:800;">${L2(['钱不够', 'Not enough money'])}</span>` : ''}</div>`,
+          onClick: () => buyParcel(c, price)
+        };
+      }).concat([{ label: L2(['都不买，先存钱', 'None — keep saving']), btnClass: 'btn-3d blue', onClick: () => landLesson('🐷', L2(['先存钱', 'Saving first']), L2(['👴 伯伯：没有看到真正好的，就不要急着买。钱放着，下次有好机会再出手。', '👴 Uncle: if nothing is truly good, don\'t rush. Keep the money for the next real chance.']), null, true) }])
+    });
+  }
+  function buyParcel(c, price) {
+    const p = emptySlot();
+    if (!p) return;
+    if (!spend(price)) return;
+    const x = LX(), wasB = p.id === 'B';
+    const fresh = makePlot(p.id, '', true, 'flat', !!c.water);
+    Object.keys(p).forEach(k => delete p[k]);
+    Object.assign(p, fresh);
+    const kz = { bush: ['青芭', 'bush'], young: ['小树园', 'young'], mature: ['结果园', 'mature'] }[c.kind];
+    p.name = `${p.id}段·${c.acres}英亩${kz[0]}`;
+    p.nameEn = `Plot ${p.id} · ${c.acres} ac ${kz[1]}`;
+    p.acres = c.acres; p.cost = price; p.boughtAt = state.month;
+    if (c.trap === 'title' || c.trap === 'flood') p.trap = c.trap;
+    p.health = 85; p.food = 60; p.weed = 25;
+    if (c.kind !== 'bush') p.spots.forEach(s => { s.stage = 4; s.age = c.kind === 'mature' ? 6 : 2; });
+    if (c.ind && !x.ind.includes(p.id)) x.ind.push(p.id);
+    state.activePlotId = p.id;
+    landLog('buy', p.id, price);
+    const fair = landFair(c.acres, c.kind, c.water);
+    const badges = () => { if (wasB) earnBadge('expand'); if (ownedPlots().length >= 3) earnBadge('plotc'); };
+    if (typeof confetti === 'function' && c.good) confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+    if (c.good) {
+      landLesson('🎉', L2(['买到好园！', 'A good buy!']), L2([`你用 <b>${rmF(price)}</b> 买了 ${c.acres} 英亩，村里价钱大约值 <b>${rmF(fair)}</b>。👴 伯伯：算清楚、有地契、地方好——这就是会做生意！`, `You paid <b>${rmF(price)}</b> for ${c.acres} acres worth about <b>${rmF(fair)}</b> at village prices. 👴 Uncle: you did the sums, checked the title, and chose a good place — that's good business!`]), ['精打细算', 'jīng dǎ xì suàn', ['仔细地计算，把钱用在对的地方。', 'Count carefully and spend money in the right place.']], true, badges);
+    } else if (c.trap === 'dear') {
+      landLesson('😅', L2(['买贵了……', 'Paid too much…']), L2([`你付了 <b>${rmF(price)}</b>，可是村里价钱大约只值 <b>${rmF(fair)}</b>，多付了 <b>${rmF(price - fair)}</b>。👴 伯伯：每英亩 ${rmF(price / c.acres)}，比参考价贵很多。买之前先算一算，再多问几家。`, `You paid <b>${rmF(price)}</b>, but at village prices it's worth about <b>${rmF(fair)}</b> — <b>${rmF(price - fair)}</b> too much. 👴 Uncle: ${rmF(price / c.acres)} per acre is far above the guide price. Do the sums and compare before you buy.`]), ['货比三家', 'huò bǐ sān jiā', ['买东西前多比较几家，才不会买贵。', 'Compare several sellers so you don\'t overpay.']], false, badges);
+    } else {
+      toast(L2([`🏞️ 买下 ${plotName(p)}！好便宜……`, `🏞️ You bought ${plotName(p)}! So cheap…`]), 'good');
+      saveState(); renderUI(); badges();
+    }
+  }
+
+  // ---------- 每个月：坑人的后果、消息 ----------
+  function landMonth() {
+    if (!state.landx) return;
+    const x = LX();
+    state.plots.forEach(p => {
+      if (!p.unlocked) return;
+      if (p.trap === 'flood' && state.isRain) {
+        p.health = Math.max(20, p.health - 25);
+        p.food = Math.max(0, p.food - 15);
+        p.ripeFruit = +((p.ripeFruit || 0) * 0.4).toFixed(2);
+        if (!x.seen.includes('flood_' + p.id)) { x.seen.push('flood_' + p.id); x.q.push({ k: 'flood', id: p.id }); }
+        else setTimeout(() => toast(L2([`🌊 又下大雨，${plotName(p)} 又淹水了！`, `🌊 Heavy rain — ${plotName(p)} flooded again!`]), 'bad'), 3200);
+      }
+      if (p.trap === 'title' && !p.titleQ && state.month > (p.boughtAt || 0)) { p.titleQ = true; x.q.push({ k: 'title', id: p.id, price: p.cost }); }
+    });
+    if (x.after && state.month >= x.after.m) { x.q.push(Object.assign({ k: 'scamAfter' }, x.after)); x.after = null; }
+  }
+  function showLandNews(n) {
+    const p = state.plots.find(q => q.id === n.id);
+    if (n.k === 'scamAfter') {
+      landLesson('📰', L2(['村里的大新闻！', 'Big village news!']), L2([`上个月买你园子的那个陌生人，转手卖给了发展商，拿了 <b>${rmF(n.price)}</b>！原来那一带真的要开工业区。你只拿到一点点……`, `The stranger who bought your land sold it to a developer for <b>${rmF(n.price)}</b>! The industrial zone was real. You got only a tiny part…`]) + landBox(L2(['👴 伯伯：他说“不值钱”又急着买、叫你不要讲——这就是记号。下次先去土地局问问。', '👴 Uncle: he said "worthless" yet hurried you and asked for secrecy — those were the warning signs. Next time, check at the Land Office first.']), '#f1f5f9', '#cbd5e1'), ['三思而后行', 'sān sī ér hòu xíng', ['想三次再去做，不要冲动。', 'Think three times before you act.']], false);
+    } else if (n.k === 'title') {
+      if (p && p.unlocked && p.trap === 'title') { resetPlot(p); landLog('lost', n.id, n.price); }
+      landLesson('😱', L2(['真正的园主来了！', 'The real owner turned up!']), L2([`原来那个中间人<b>没有地契</b>，他是骗子！园要还给真正的园主，你付的 <b>${rmF(n.price)}</b> 拿不回来了。`, `The middleman had <b>no land title</b> — he was a cheat! The land goes back to its real owner, and your <b>${rmF(n.price)}</b> is gone.`]) + landBox(L2(['👴 伯伯：买园一定要先看地契、去土地局查清楚，钱要经过律师楼，不可以先给现金。', '👴 Uncle: always see the land title, check at the Land Office, and pay through a lawyer — never cash first.']), '#f1f5f9', '#cbd5e1'), ['贪小便宜吃大亏', 'tān xiǎo pián yi chī dà kuī', ['想占小便宜，结果吃了大亏。', 'Chase a small bargain and you may suffer a big loss.']], false);
+    } else if (n.k === 'flood') {
+      landLesson('🌊', L2(['大水来了！', 'A flood!']), L2([`下大雨，河水淹进 ${p ? plotName(p) : ''}，树都泡在水里，果子少了一大半！以后每次大雨都会这样。`, `Heavy rain — the river flooded ${p ? plotName(p) : ''}. The trees stand in water and most of the fruit is lost! It will happen every heavy rain.`]) + landBox(L2(['👴 伯伯：树干上的泥巴圈，就是水淹过的记号。便宜，一定有便宜的原因。', '👴 Uncle: the mud rings on the trunks showed how high the water rises. When something is very cheap, there is always a reason.']), '#f1f5f9', '#cbd5e1'), ['一分钱一分货', 'yì fēn qián yì fēn huò', ['东西好不好，和价钱有关系。', 'You get what you pay for.']], false);
+    }
+  }
+  function maybeLandDeal(fromShop) {
+    if (state.month < 3) return false;
+    const x = LX();
+    let act = null;
+    if (x.q.length) act = () => showLandNews(x.q.shift());
+    else if (x.dev && state.month >= x.dev.m) {
+      const dp = state.plots.find(q => q.id === x.dev.id && q.unlocked);
+      if (!dp || ownedPlots().length < 2 || !x.ind.includes(dp.id)) { x.dev = null; return false; }
+      act = () => { x.dev = null; x.last = state.month; openSellOffer(dp); };
+    }
+    else if (x.buyer && state.month >= x.buyer && emptySlot()) act = () => { x.buyer = 0; x.last = state.month; openBuyOffer(true); };
+    else {
+      if (!fromShop && (state.month - (x.last || 0) < 3 || Math.random() > 0.25)) return false;
+      const canSell = ownedPlots().length >= 2, canBuy = !!emptySlot() && state.cash >= 1500;
+      if (!canSell && !canBuy) return false;
+      const sell = canSell && (!canBuy || Math.random() < 0.6);
+      act = () => {
+        x.last = state.month;
+        if (sell) { const own = ownedPlots(), hot = own.filter(p => x.ind.includes(p.id)); const pool = hot.length ? hot : own; openSellOffer(pool[Math.floor(Math.random() * pool.length)]); }
+        else openBuyOffer(false);
+      };
+    }
+    if (fromShop) { act(); saveState(); return true; }
+    setTimeout(() => {
+      if (story || busy || document.getElementById('modalBg').classList.contains('open')) return;
+      act(); saveState();
+    }, 800);
+    return true;
+  }
+  function goMarket() {
+    const x = LX();
+    if (busy || x.shop === state.month) return;
+    x.shop = state.month;
+    if (state.cash >= 30) state.cash -= 30;
+    sfxCoin();
+    if (state.month >= 3 && Math.random() < 0.7 && maybeLandDeal(true)) { renderUI(); return; }
+    const lines = [['🥬 买了菜（RM 30），卖菜阿姨多送你一把葱 😊', '🥬 Bought food (RM 30). The vegetable auntie gave you free spring onions 😊'], ['🐟 买了鱼和菜（RM 30），今天巴刹很热闹！', '🐟 Bought fish and vegetables (RM 30). The market is busy today!'], ['🍌 买了菜（RM 30），还帮老婆婆提袋子 👍', '🍌 Bought food (RM 30) and helped an old lady carry her bag 👍']];
+    toast(L2(lines[Math.floor(Math.random() * lines.length)]), 'good');
+    saveState(); renderUI();
+  }
+  function landCard() {
+    const x = LX();
+    const rows = state.plots.map(p => p.unlocked
+      ? `<div style="margin-top:3px;">🌴 <b>${plotName(p)}</b> · ${plotAcres(p)} ${L2(['英亩', 'ac'])} · ${L2(LAND_KIND[plotKind(p)])}${p.water ? ' 💧' : ''}<br><span style="color:#64748b;">${L2(['当初买', 'Paid'])} ${rmF(plotCost(p))}${(state.aiLevel || 0) >= 2 ? ` · 🤖 ${L2(['小助手估', 'AI estimate'])} ≈ ${rmF(plotValue(p))}` : ''}</span></div>`
+      : (p.soldOff ? `<div style="margin-top:3px;color:#94a3b8;">🏷️ ${L2([`${p.id} 段：空位（卖掉了，等人来卖园给你）`, `Plot ${p.id}: empty (sold — wait for a land offer)`])}</div>` : '')).join('');
+    const lg = x.log.slice(-3).reverse().map(l => `${L2(['第', 'M'])}${l.m}${L2(['月', ''])} ${l.t === 'sell' ? L2(['卖', 'sold']) : l.t === 'buy' ? L2(['买', 'bought']) : L2(['被骗', 'cheated'])} ${l.id} ${rmF(l.price)}`).join(' · ');
+    const done = x.shop === state.month;
+    return `<div class="act-card focus"><div><div class="act-title">🏞️ ${L2(['我的园地 · 买卖', 'My land · buy & sell'])}</div><div class="act-desc">${rows}<div style="margin-top:4px;">${L2(['去巴刹买菜，有时会遇到人来问买园、卖园。有的是好机会，有的是坑人的，想清楚值不值得！', 'At the market you may meet people who want to buy or sell land. Some are great chances, some are tricks — think it through!'])}</div>${lg ? `<div style="margin-top:3px;color:#64748b;font-size:10.5px;">📒 ${lg}</div>` : ''}</div></div><button class="act-btn" id="bMarket" ${done || busy ? 'disabled' : ''}>${done ? L2(['这个月去过了', 'Been this month']) : L2(['🛒 去巴刹买菜', '🛒 Go to market'])}</button></div>`;
+  }
+  // ================= 第 7 段 完 =================
+
   function renderLifeTab(el) {
     const plotB = state.plots[1];
     const studyLv = state.studyLevel || 0;
@@ -4857,6 +5133,7 @@
     const tierRow = (n, pts, txt, gold) => `<span style="color:${tier >= n ? (gold ? '#b45309' : '#15803d') : '#64748b'};font-weight:${tier >= n ? '800' : '600'};">${tier >= n ? '✅' : '🔒'} ${pts}${tr('分', ' pts', ' mata')} · ${txt}</span>`;
     el.innerHTML = `<div class="act-list">
       ${storyBookCard()}
+      ${landCard()}
       ${head('var(--green-dark)', tr('🌟 好选择（提高产量、保护家庭、钱生钱）', '🌟 Good choices (more fruit, a safe family, money that grows)', '🌟 Pilihan baik (lebih buah, keluarga selamat, wang bertambah)'))}
       ${card('focus', tr(`📚 读书学习 Lv.${studyLv}/3`, `📚 Study Lv.${studyLv}/3`, `📚 Belajar Lv.${studyLv}/3`),
         tr(`学好油棕知识！果子产量永久 <b>+${studyLv * 20}%</b>（升一级再 +20%）`, `Learn about oil palms! Yield <b>+${studyLv * 20}%</b> for good (+20% per level)`, `Belajar tentang sawit! Hasil <b>+${studyLv * 20}%</b> selamanya (+20% setiap tahap)`),
@@ -4869,10 +5146,10 @@
         </div>`)}
       ${card(!plotB.unlocked ? 'amber' : '', tr('🗺️ 继续再生产：买 B段新芭', '🗺️ Grow the farm: buy Plot B', '🗺️ Besarkan ladang: beli Lot B'),
         plotB.unlocked ? tr(`已扩建（${plotB.layout === 'terrace' ? '斜坡梯田' : '30尺平地'}），点左上角切换管理！`, `Bought (${plotB.layout === 'terrace' ? 'terraced slope' : '30-foot flat'}) — switch plots at the top left!`, `Sudah dibeli (${plotB.layout === 'terrace' ? 'cerun bertingkat' : 'rata 30 kaki'}) — tukar lot di kiri atas!`) : tr('买多一段青芭重新布局，赚双倍油棕果！', 'Buy more land and earn double the fruit!', 'Beli tanah lagi dan dapat buah berganda!'),
-        `<button class="act-btn ${plotB.unlocked ? 'done' : 'amber'}" id="bLand" ${plotB.unlocked || busy ? 'disabled' : ''}>${plotB.unlocked ? tr('已扩建', 'Owned', 'Dimiliki') : `RM ${getPlotBPrice().toLocaleString()}`}</button>`)}
+        `<button class="act-btn ${plotB.unlocked ? 'done' : 'amber'}" id="bLand" ${plotB.unlocked || plotB.soldOff || busy ? 'disabled' : ''}>${plotB.unlocked ? tr('已扩建', 'Owned', 'Dimiliki') : plotB.soldOff ? L2(['已卖掉', 'Sold']) : `RM ${getPlotBPrice().toLocaleString()}`}</button>`)}
       ${card(!C.unlocked && plotB.unlocked ? 'amber' : '', tr(`💧 扩建第 3 园子：${C.unlocked ? plotName(C) : 'C段大芭'}`, `💧 3rd farm: ${C.unlocked ? plotName(C) : 'Plot C'}`, `💧 Ladang ke-3: ${C.unlocked ? plotName(C) : 'Lot C'}`),
         C.unlocked ? tr(`已拥有（${C.water ? '有水源+25%产量' : C.layout === 'terrace' ? '斜坡梯田' : '平坦园地'}），左上角切换！`, `Owned (${C.water ? 'water +25% yield' : C.layout === 'terrace' ? 'terraced slope' : 'flat land'}) — switch at the top left!`, `Dimiliki (${C.water ? 'air +25% hasil' : C.layout === 'terrace' ? 'cerun bertingkat' : 'tanah rata'}) — tukar di kiri atas!`) : tr('可选水源黄金芭(贵)、平地芭、或陡坡芭(便宜)！', 'Choose land with water (dear), flat land, or a slope (cheap)!', 'Pilih tanah berair (mahal), tanah rata, atau cerun (murah)!'),
-        `<button class="act-btn ${C.unlocked ? 'done' : 'amber'}" id="bLandC" ${C.unlocked || busy ? 'disabled' : ''}>${C.unlocked ? tr('已拥有', 'Owned', 'Dimiliki') : tr('选园地', 'Choose', 'Pilih')}</button>`)}
+        `<button class="act-btn ${C.unlocked ? 'done' : 'amber'}" id="bLandC" ${C.unlocked || C.soldOff || busy ? 'disabled' : ''}>${C.unlocked ? tr('已拥有', 'Owned', 'Dimiliki') : C.soldOff ? L2(['已卖掉', 'Sold']) : tr('选园地', 'Choose', 'Pilih')}</button>`)}
       ${card(!state.hasInsurance ? 'focus' : '', tr('🛡️ 投资保险', '🛡️ Insurance', '🛡️ Insurans') + (state.hasInsurance ? tr('（守护中 ✅）', ' (protected ✅)', ' (dilindungi ✅)') : ''),
         tr('遇大风暴损毁或生病住院时，保险公司全额帮你赔付！', 'If a storm hits or you get sick, the insurance pays for it!', 'Jika ribut melanda atau kamu sakit, insurans akan bayar!'),
         `<button class="act-btn ${state.hasInsurance ? 'done' : ''}" id="bIns" ${state.hasInsurance || busy ? 'disabled' : ''}>${state.hasInsurance ? tr('已投保', 'Insured', 'Berinsurans') : 'RM 800'}</button>`)}
@@ -4937,6 +5214,7 @@
     el.querySelector('#bLearnAI')?.addEventListener('click', doLearnAI);
     el.querySelector('#bAskAI')?.addEventListener('click', () => openAIReport());
     el.querySelector('#bLandC')?.addEventListener('click', openBuyPlotCModal);
+    el.querySelector('#bMarket')?.addEventListener('click', goMarket);
     el.querySelector('#bLand')?.addEventListener('click', openBuyLandModal);
     el.querySelector('#bIns')?.addEventListener('click', doBuyInsurance);
     el.querySelector('#bFin')?.addEventListener('click', doBuyFinance);
