@@ -199,6 +199,8 @@
   .shop-card.owned { background: var(--green-soft); border-color: #a9e3be; }
   .shop-t { font-size: 11.5px; font-weight: 900; }
   .shop-d { font-size: 10px; color: var(--muted); }
+  .shop-pic { display: block; width: 100%; height: 74px; object-fit: contain; margin-bottom: 4px; }
+  .shop-pic.up { height: 58px; }
   .shop-up { font-size: 11px; color: #92400e; background: #fffbeb; border: 1px dashed #fcd34d; border-radius: 8px; padding: 4px 6px; margin-top: 4px; }
   .shop-b {
     align-self: flex-start; padding: 4px 8px; border-radius: 8px; font-size: 10.5px; font-weight: 900;
@@ -1804,7 +1806,9 @@
     bulldozer: { h: 2.5 }, excavator: { h: 3.3 }, sportscar: { h: 1.5 }, w_sack: { h: 2.1 }, w_seedling: { h: 2.1 }, w_mower: { h: 2.1 }, w_sickle: { h: 2.4 },
     uncle: { h: 2.35 }, house: { h: 3.6 }, station: { h: 3.5 },
     station_4: { h: 4.0 },   // 四眼仔油棕自己的果站，招牌的字用程序写
-    mama: { h: 2.1 }, boy: { h: 1.45 }, girl: { h: 1.42 } };
+    mama: { h: 2.1 }, boy: { h: 1.45 }, girl: { h: 1.42 },
+    drone_cut: { h: 2.0 }, drone_weed: { h: 1.6 }, w_rider: { h: 2.7 }, w_motor: { h: 2.9 },   // 工具升级
+    lorry2: { h: 2.75 }, lorry2_full: { h: 2.75 }, lorry3: { h: 2.75 }, lorry3_full: { h: 2.96 } };
   const artTime = { value: 0 }, artMats = [];
   Object.keys(ART).forEach(n => {
     const a = ART[n], im = new Image();
@@ -1866,7 +1870,12 @@
   const artTwins = new Map();
   function artNameOf(m) {
     const k = m.userData.kind;
-    if (k === 'lorry') { const full = m.userData.loads.some(b => b.visible); return full && ART.lorry_full && ART.lorry_full.ready ? 'lorry_full' : 'lorry'; }
+    const up = (id, lv, n) => toolLv(id) >= lv && ART[n].ready ? n : null;
+    if (k === 'w_mower') return up('mower', 2, 'w_rider') || k;
+    if (k === 'w_sickle') return up('sickle', 2, 'w_motor') || k;
+    if (k === 'lorry') { const full = m.userData.loads.some(b => b.visible), lv = toolLv('lorry');
+      if (lv > 1) { const n = 'lorry' + lv + (full ? '_full' : ''); if (ART[n].ready) return n; }
+      return full && ART.lorry_full && ART.lorry_full.ready ? 'lorry_full' : 'lorry'; }
     return k;
   }
   function artTwin(m, yaw, pitch, shown, tilt = 0) {
@@ -1876,7 +1885,7 @@
     if (!t || t.userData.n !== n) { if (t) scene.remove(t); t = artMesh(n); t.userData.n = n;  scene.add(t); artTwins.set(m, t); }
     t.visible = shown; m.visible = false; m.userData.artShown = shown;
     t.position.copy(m.position);
-    if (k0 === 'lorry') t.scale.setScalar([1, 1, 1.18, 1.36][toolLv('lorry')]);
+    if (m === world.idleLorry) t.position.x -= Math.max(0, a.h * a.ratio - 4.4) / 2;   // 长罗里停的时候往左退，不挡伯伯
     // 车头在画面上朝右还是朝左
     const th = m.rotation.y - (/^w_/.test(n) ? Math.PI / 2 : 0), dot = Math.cos(th) * Math.cos(yaw) + Math.sin(th) * Math.sin(yaw);
     if (Math.abs(dot) > 0.12) t.userData.dir = dot > 0 ? 1 : -1;
@@ -2471,7 +2480,7 @@
       m = makePerson({ shirt: new T.Color(a.shirt || '#22a055').getHex(), hat: 'helmet', pants: 0x334155, scale: 1.5 });
       if (a.carry) addTool(m, a.carry);
     }
-    m.userData.kind = a.type === 'worker' ? 'w_' + (a.carry || '') : a.type;
+    m.userData.kind = a.type === 'worker' ? 'w_' + (a.carry || '') : a.type === 'drone' ? 'drone_' + a.job : a.type;
     scene.add(m); world.actorMeshes.set(a, m);
     return m;
   }
@@ -2504,7 +2513,7 @@
         m.position.x += wig; m.position.y = a.stuck ? Math.abs(Math.sin(tick * 0.9)) * 0.05 : 0;
         if (moving || a.stuck) u.wheels.forEach(w => { w.rotation.z -= a.stuck ? 0.5 : 0.25; });
       } else if (a.type === 'drone') {
-        const goal = a.job === 'cut' ? (a.action === 'chop' ? 3.5 : 4.0) : (a.action === 'weed' ? 1.5 : 2.4);
+        const goal = a.job === 'cut' ? (a.action === 'chop' ? 2.3 : 3.0) : (a.action === 'weed' ? 1.1 : 1.9);
         a.alt = (a.alt || 1) + (goal - (a.alt || 1)) * 0.12;
         m.position.y = a.alt + Math.sin(tick * 0.12) * 0.08; m.rotation.set(0, Math.PI / 2 * 0, moving ? -0.14 : 0);
         u.rotors.forEach(b => { b.rotation.y += 0.9; }); if (u.saw) u.saw.rotation.y += 0.7;
@@ -5535,9 +5544,11 @@
     el.innerHTML = `<div class="shop-grid">${TOOLS.map(t => {
       const lv = toolLv(t.id), cur = lv > 1 ? TOOL_UP[t.id][lv - 2] : null, nx = lv === 0 ? t : lv < 3 ? TOOL_UP[t.id][lv - 1] : null;
       const nm = o => o === t ? T3(t.name) : L2(o.name), ds = o => o === t ? T3(t.desc) : L2(o.desc);
+      const PIC = { mower: ['w_mower', 'w_rider', 'drone_weed'], sickle: ['w_sickle', 'w_motor', 'drone_cut'], lorry: ['lorry', 'lorry2', 'lorry3'] }[t.id];
+const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" alt="" onerror="this.remove()">` : '', pic = picOf(Math.max(0, lv - 1), 'shop-pic');
       const now = cur || t, pr = nx ? discount(nx.price) : 0;
       return `<div class="shop-card ${lv ? 'owned' : ''}">
-        <div><div class="shop-t">${now.icon} ${nm(now)} ${lv ? '⭐'.repeat(lv) : ''}</div><div class="shop-d">${ds(now)}</div>${lv && nx ? `<div class="shop-up">⬆️ ${nx.icon} <b>${nm(nx)}</b><br>${ds(nx)}</div>` : ''}</div>
+        <div>${pic}<div class="shop-t">${now.icon} ${nm(now)} ${lv ? '⭐'.repeat(lv) : ''}</div><div class="shop-d">${ds(now)}</div>${lv && nx ? `<div class="shop-up">${picOf(lv, 'shop-pic up')}⬆️ ${nx.icon} <b>${nm(nx)}</b><br>${ds(nx)}</div>` : ''}</div>
         <button class="shop-b ${nx ? '' : 'owned'}" data-t="${t.id}" ${!nx || busy ? 'disabled' : ''}>${!nx ? L2(['✅ 最高级', '✅ Top level']) : (lv ? L2(['升级 ', 'Upgrade ']) : '') + rmF(pr)}</button>
       </div>`;
     }).join('')}</div>`;
