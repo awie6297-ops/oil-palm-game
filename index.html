@@ -95,7 +95,7 @@
   .top-strip {
     flex-shrink: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   }
-  .plot-switch { display: flex; gap: 4px; flex-shrink: 0; }
+  .plot-switch { display: flex; gap: 4px; flex-shrink: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; } .plot-switch .plot-pill { flex-shrink: 0; white-space: nowrap; }
   .plot-pill {
     padding: 4px 9px; border-radius: 9px; font-size: 11.5px; font-weight: 900;
     border: 1.5px solid var(--border); background: #f8fbf5; color: var(--muted);
@@ -1075,15 +1075,17 @@
     { id: 'harmony', icon: '🤲', name: ['家和万事兴', 'Family Together', 'Keluarga Bersatu'], lesson: ['兄弟姐妹互相体谅、齐心合力，家里才会越来越兴旺，什么困难都能克服！', 'Brothers and sisters who help each other can overcome anything!', 'Adik-beradik yang saling membantu boleh atasi apa sahaja!'] }
   ];
 
-  const PLOT_NAMES = {
-    'A段老芭': ['A段老芭', 'Plot A', 'Lot A'],
-    'B段新芭': ['B段新芭', 'Plot B', 'Lot B'],
-    'C段大芭': ['C段大芭', 'Plot C', 'Lot C'],
-    'C段·水源芭': ['C段·水源芭', 'Plot C · water', 'Lot C · air'],
-    'C段·平地芭': ['C段·平地芭', 'Plot C · flat', 'Lot C · rata'],
-    'C段·斜坡芭': ['C段·斜坡芭', 'Plot C · slope', 'Lot C · cerun']
-  };
-  function plotName(p) { if (p && p.nameEn && LANG !== 'zh') return p.nameEn; const a = PLOT_NAMES[p && p.name]; return a ? tr(a[0], a[1], a[2]) : (p && p.name) || ''; }
+  // 2026-12-21 四眼仔：园子用英亩来叫（A芭 · 5 英亩），最多 6 块，每块最大 500 英亩
+  const PLOT_IDS = ['A', 'B', 'C', 'D', 'E', 'F'], MAX_ACRES = 500;
+  function plotName(p) {
+    if (!p) return '';
+    if (!p.unlocked) return tr(`${p.id}芭`, `Plot ${p.id}`, `Lot ${p.id}`);
+    const a = plotAcres(p), w = p.water ? '💧' : '';
+    return tr(`${p.id}芭 · ${a} 英亩${w}`, `Plot ${p.id} · ${a} acres${w}`, `Lot ${p.id} · ${a} ekar${w}`);
+  }
+  function addPlotSlots(plots) { PLOT_IDS.forEach(id => { if (!plots.some(p => p.id === id)) plots.push(makePlot(id, id + '芭', false, 'flat', false)); }); }
+  // 园子越大，人工和肥料也越多（6 英亩以下照旧）
+  function opMult(p) { const a = plotAcres(p); return a > 6 ? a / 5 : 1; }
   const STATION_NAMES = {
     '四眼仔油棕': ['四眼仔油棕', 'Four-Eyes Palm', 'Sawit Empat Mata'],
     '阿明果站': ['阿明果站', 'Ah Ming\'s', 'Kedai Ah Ming'],
@@ -1139,7 +1141,7 @@
       reputation: 20,      // 名声/口碑值（诚信、感恩、孝顺会大幅提升！）
       filialCount: 0,      // 孝顺父母、探望公公婆婆次数
       workerTreat: 0,      // 请工人喝茶/发奖金次数（每次提升产量 +8%）
-      hasInsiderTip: false,// 好人脉带来的信息差！C段水源芭享贵人特价！
+      hasInsiderTip: false,// 好人脉带来的信息差！C芭（有水源）享贵人特价！
       insiderTierSeen: 0,  // 0..3 已弹过窗提示的贵人特权等级
       harmonyCount: 0,     // 兄弟姐妹齐心互助次数（每次产量永久 +6%）
       didHarmonyEv: false,
@@ -1156,9 +1158,12 @@
       kidStars: 0,        // 第 4 段：小故事选对得到的星星
       tab: 'work',
       plots: [
-        makePlot('A', 'A段老芭', true, 'flat', false),
-        makePlot('B', 'B段新芭', false, 'terrace', false),
-        makePlot('C', 'C段大芭', false, 'flat', false)
+        makePlot('A', 'A芭', true, 'flat', false),
+        makePlot('B', 'B芭', false, 'terrace', false),
+        makePlot('C', 'C芭', false, 'flat', false),
+        makePlot('D', 'D芭', false, 'flat', false),
+        makePlot('E', 'E芭', false, 'flat', false),
+        makePlot('F', 'F芭', false, 'flat', false)
       ]
     };
   }
@@ -1174,7 +1179,7 @@
       if (!raw) return null;
       const d = JSON.parse(raw);
       if (d && Array.isArray(d.plots) && d.plots.length >= 2) {
-        if (d.plots.length === 2) d.plots.push(makePlot('C', 'C段大芭', false, 'flat', false));
+        if (d.plots.length === 2) d.plots.push(makePlot('C', 'C芭', false, 'flat', false));
         if (d.aiLevel === undefined) d.aiLevel = 0;
         if (!d.slotId) d.slotId = slotId;
         return d;
@@ -2796,7 +2801,7 @@
     {
       name: ['开芭', 'Clearing the Land', 'Membuka Tanah'],
       idiom: ['先苦后甜 xiān kǔ hòu tián', '先苦后甜 (xiān kǔ hòu tián) — work hard first, sweet days later', '先苦后甜 (xiān kǔ hòu tián) — susah dahulu, senang kemudian'],
-      goals: [{ t: ['用推土机把 A 段青芭推平', 'Bulldoze the bush on Plot A', 'Tolak semak di Lot A dengan jentolak'], ok: s => stageOf(s.plots[0]) >= 1 }],
+      goals: [{ t: ['用推土机把 A芭的青芭推平', 'Bulldoze the bush on Plot A', 'Tolak semak di Lot A dengan jentolak'], ok: s => stageOf(s.plots[0]) >= 1 }],
       shots: ['fieldHigh', 'fieldLow', 'uncle'],
       lines: [
         ['第一章：开芭。这片老芭长满了野草和杂树，要先推平，才能种新的油棕。', 'Chapter 1: Clearing the land. This old plot is full of wild grass and bushes. We must clear it before we can plant new oil palms.', 'Bab 1: Membuka tanah. Lot lama ini penuh rumput dan semak. Kita mesti tolak dahulu, baru boleh tanam kelapa sawit baharu.'],
@@ -2852,12 +2857,12 @@
       idiom: ['未雨绸缪 wèi yǔ chóu móu', '未雨绸缪 (wèi yǔ chóu móu) — fix the roof before the rain comes', '未雨绸缪 (wèi yǔ chóu móu) — baiki bumbung sebelum hujan'],
       goals: [
         { t: ['存够钱，结婚成家', 'Save enough money, then get married', 'Kumpul wang secukupnya, kemudian berkahwin'], ok: s => !!s.married },
-        { t: ['买下 B 段新芭', 'Buy the new Plot B', 'Beli Lot B yang baharu'], ok: s => !!(s.plots[1] && s.plots[1].unlocked) }
+        { t: ['买下 B芭', 'Buy the new Plot B', 'Beli Lot B yang baharu'], ok: s => !!(s.plots[1] && s.plots[1].unlocked) }
       ],
       shots: ['house', 'farWide', 'uncle'],
       lines: [
         ['第五章：成家扩园。存够钱再结婚，家里才不会为钱烦恼。', 'Chapter 5: Family and a bigger farm. Save enough money before you marry, so your family will not worry about money.', 'Bab 5: Berkeluarga dan besarkan ladang. Kumpul wang dahulu sebelum berkahwin, supaya keluarga tidak risau tentang wang.'],
-        ['有钱了可以买 B 段、C 段新芭，园子越来越大。', 'With more money you can buy Plot B and Plot C, and your farm grows bigger and bigger.', 'Bila ada lebih wang, kamu boleh beli Lot B dan Lot C, dan ladang semakin besar.'],
+        ['有钱了可以买 B芭、C芭，最多 6 块园，园子越来越大。', 'With more money you can buy Plot B and Plot C, and your farm grows bigger and bigger.', 'Bila ada lebih wang, kamu boleh beli Lot B dan Lot C, dan ladang semakin besar.'],
         ['天气会变，人会生病。下雨之前先补好屋顶，这叫未雨绸缪。买保险就是这个道理。', 'Weather changes and people get sick. Fix the roof before the rain — 未雨绸缪 (wèi yǔ chóu móu). That is why we buy insurance.', 'Cuaca berubah dan orang boleh sakit. Baiki bumbung sebelum hujan — 未雨绸缪 (wèi yǔ chóu móu). Sebab itu kita beli insurans.']
       ],
       done: ['家有了，园子也大了！伯伯真为你高兴。第五章完成！', 'You have a family and a bigger farm! I am so happy for you. Chapter 5 complete!', 'Kamu sudah berkeluarga dan ladang pun besar! Pak Cik sangat gembira. Bab 5 selesai!']
@@ -3575,7 +3580,7 @@
       shots: ['farWide', 'house', 'uncle'],
       lines: [
         CHAPTERS[6].done,
-        ['{n}，你还记得吗？一开始只有 A 段老芭和 RM 1,000。现在你有园子、有家人、有好名声，还有一百万！', '{n}, remember? You started with only Plot A and RM 1,000. Now you have farms, a family, a good name — and a million!', '{n}, ingat tak? Kamu mula dengan Lot A dan RM 1,000 sahaja. Sekarang kamu ada ladang, keluarga, nama baik — dan sejuta!'],
+        ['{n}，你还记得吗？一开始只有 A芭和 RM 1,000。现在你有园子、有家人、有好名声，还有一百万！', '{n}, remember? You started with only Plot A and RM 1,000. Now you have farms, a family, a good name — and a million!', '{n}, ingat tak? Kamu mula dengan Lot A dan RM 1,000 sahaja. Sekarang kamu ada ladang, keluarga, nama baik — dan sejuta!'],
         ['这个园以后交给你了。记得：先投资、讲信用、孝顺、照顾身边的人。', 'This farm is yours now. Remember: invest first, keep your word, care for your parents, and look after the people around you.', 'Ladang ini milik kamu sekarang. Ingat: labur dahulu, tepati janji, berbakti kepada ibu bapa, dan jaga orang di sekeliling.'],
         ['伯伯有一张证书要送给你！', 'I have a certificate for you!', 'Pak Cik ada sijil untuk kamu!']
       ],
@@ -4106,7 +4111,7 @@
       shots: ['road', 'uncle', 'fieldHigh', 'uncle'],
       lines: [
         ['叭叭！{n}，伯伯来啦！我是四眼仔伯伯，种油棕种了很多年。', 'Honk honk! {n}, Uncle is here! I am Uncle Four-Eyes. I have grown oil palms for many years.', 'Pon pon! {n}, Pak Cik sudah sampai! Saya Pak Cik Empat Mata. Sudah lama Pak Cik tanam kelapa sawit.'],
-        ['这是 A 段老芭，还有 RM 1,000 本钱，伯伯现在都交给你。', 'This is Plot A, an old farm, and here is RM 1,000 to start. Now they are yours.', 'Ini Lot A, ladang lama, dan RM 1,000 sebagai modal. Sekarang semuanya milik kamu.'],
+        ['这是 A芭，还有 RM 1,000 本钱，伯伯现在都交给你。', 'This is Plot A, an old farm, and here is RM 1,000 to start. Now they are yours.', 'Ini Lot A, ladang lama, dan RM 1,000 sebagai modal. Sekarang semuanya milik kamu.'],
         ['园主不是靠运气，是靠头脑和良心。伯伯带你一步一步来！', 'A good planter does not depend on luck, but on a clever head and a kind heart. I will guide you step by step!', 'Pekebun yang baik tidak bergantung pada nasib, tetapi pada otak yang bijak dan hati yang baik. Pak Cik bimbing kamu langkah demi langkah!']
       ],
       onDone: () => { state.introSeen = true; saveState(); }
@@ -4173,7 +4178,7 @@
     if (!state.hasInsurance && cash >= 1000) m('买一份保险吧。大风和生病，什么时候来没有人知道。', 'Buy insurance. Nobody knows when storms or sickness will come.');
     const up = TOOLS.find(x => toolLv(x.id) > 0 && toolLv(x.id) < 3 && cash >= discount(TOOL_UP[x.id][toolLv(x.id) - 1].price) * 3);
     if (up) { const u = TOOL_UP[up.id][toolLv(up.id) - 1]; m(`你的钱够升级工具了：「${u.name[0]}」。${u.desc[0]}。`, `You can afford an upgrade: ${u.name[1]}. ${u.desc[1]}.`); }
-    if (ownedPlots().length < 3 && cash >= 4000) m('可以想一想多买一块园。买以前，要看地契，也要算每英亩多少钱。', 'Think about another plot. First check the land title and work out the price per acre.');
+    if (ownedPlots().length < 6 && cash >= 4000) m('可以想一想多买一块园。买以前，要看地契，也要算每英亩多少钱。', 'Think about another plot. First check the land title and work out the price per acre.');
     if ((state.filialCount || 0) < 2) m('有空多陪爸爸妈妈和公公婆婆。饮水思源，做人要懂得感恩。', 'Spend time with your parents and grandparents. Remember where you came from and be grateful.');
     if (cash >= 10000) m('村里有人有困难，能帮就帮。一个人走得快，大家一起走得远。', 'When villagers are in trouble, help if you can. Alone you go fast; together you go far.');
     if (cash >= 500000) m('钱多了，骗子也会多。不认识的链接不要按，验证码谁都不要给。', 'More money brings more scammers. Never tap strange links, and never share codes.');
@@ -4287,7 +4292,7 @@
   function runBulldozerSequence() {
     const p = getPlot();
     if (busy || overallStage(p) > 0) return;
-    if (!spend(discount(200))) return;
+    if (!spend(discount(200 * opMult(p)))) return;
     busy = true; renderUI();
     const dozer = { type: 'bulldozer', x: -70, y: getSpotPos(0, p).y, workTimer: 0 };
     actors.push(dozer);
@@ -4321,7 +4326,8 @@
     const p = getPlot();
     if (busy || treeAge(p) < REPLANT_AT) return;
     if (p.ripeFruit >= 0.4) { sfxOops(); toast(L2(['树上还有熟果，先割果卖钱再翻种！', 'There is still ripe fruit — harvest it first!']), 'warn'); return; }
-    const need = discount(200) + discount(150) + discount(250);
+    const need = discount(200 * opMult(p)) + discount(150 * opMult(p)) + discount(250 * opMult(p)), gift = opMult(p) === 1 || ownedPlots().length < 2;
+    if (state.cash < need && !gift) { sfxOops(); toast(L2([`翻种这块大园要 ${rmF(need)}，钱还不够，先存钱。`, `Replanting this big plot costs ${rmF(need)}. Save up first.`]), 'warn'); return; }
     showModal({
       icon: '🔄', title: L2(['要翻种吗？', 'Replant now?']),
       body: L2([`老树推掉，重新挖洞、下底肥、种小苗，一共大约 <b>${rmF(need)}</b>。<br>种下去以后，<b>5 个月没有果</b>，<b>第 6 个月</b>才可以采果。`, `Remove the old palms, dig, fertilise and plant seedlings — about <b>${rmF(need)}</b> in all.<br>After planting there is <b>no fruit for 5 months</b>; you harvest again in <b>month 6</b>.`]) + (state.cash < need ? landBox(L2(['👴 伯伯：钱不够没关系，翻种的钱伯伯先帮你出。', '👴 Uncle: short of cash? Don\'t worry, I will help pay for the replanting.']), '#f1f5f9', '#cbd5e1') : ''),
@@ -4403,7 +4409,7 @@
   function runDigAndBasalSequence() {
     const p = getPlot();
     if (busy || overallStage(p) !== 1) return;
-    if (!spend(discount(150))) return;
+    if (!spend(discount(150 * opMult(p)))) return;
     busy = true; renderUI();
     const exc = { type: 'excavator', x: -75, y: getSpotPos(0, p).y, armPhase: 0, digging: false };
     actors.push(exc);
@@ -4465,7 +4471,7 @@
   function runPlantSequence() {
     const p = getPlot();
     if (busy || overallStage(p) !== 3) return;
-    if (!spend(discount(250))) return;
+    if (!spend(discount(250 * opMult(p)))) return;
     busy = true; renderUI();
     const team = [
       { type: 'worker', x: -40, y: getSpotPos(0, p).y, shirt: '#22a055', carry: 'seedling', action: 'walk', bob: 0, list: [0, 1] },
@@ -4503,7 +4509,7 @@
   function runWeedingSequence() {
     const p = getPlot();
     if (busy || overallStage(p) < 4 || p.didWeed) return;
-    const cost = discount(weedCost());
+    const cost = discount(weedCost() * opMult(p));
     if (!spend(cost)) return;
     busy = true; renderUI();
     const mlv = toolLv('mower'), wsp = [4.2, 4.2, 7, 9][mlv];
@@ -4548,7 +4554,7 @@
       fruit: { name: tr('结果肥', 'fruiting fertilizer', 'baja berbuah'), cost: 130, food: 34, rainSafe: false, colors: ['#f97316', '#fdba74', '#fb923c'] },
       organic: { name: tr('有机肥', 'organic fertilizer', 'baja organik'), cost: 100, food: 26, rainSafe: true, colors: ['#92400e', '#d97706', '#b45309'] }
     }[kind];
-    if (!spend(discount(cfg.cost))) return;
+    if (!spend(discount(cfg.cost * opMult(p)))) return;
     busy = true; renderUI();
     const w1 = { type: 'worker', x: -40, y: getSpotPos(0, p).y, shirt: '#0284c7', carry: 'sack', action: 'walk', bob: 0 };
     const w2 = { type: 'worker', x: -40, y: getSpotPos(3, p).y, shirt: '#ea580c', carry: 'sack', action: 'walk', bob: 2 };
@@ -4856,12 +4862,12 @@
     let actionFn = null;
 
     if (!plotB.unlocked && state.cash >= 2800) {
-      tipText = tr('AI 数据分析：你的现金很充足，立刻扩建 <b>B段新芭</b>，果产量直接翻倍！', 'AI analysis: you have plenty of cash. Buying <b>Plot B</b> could double your fruit!', 'Analisis AI: wang kamu cukup banyak. Membeli <b>Lot B</b> boleh gandakan buah!');
-      actionLabel = tr('跟进建议：去买 B段新芭', 'Look at Plot B', 'Lihat Lot B');
+      tipText = tr('AI 数据分析：你的现金很充足，立刻扩建 <b>B芭</b>，果产量直接翻倍！', 'AI analysis: you have plenty of cash. Buying <b>Plot B</b> could double your fruit!', 'Analisis AI: wang kamu cukup banyak. Membeli <b>Lot B</b> boleh gandakan buah!');
+      actionLabel = tr('跟进建议：去买 B芭', 'Look at Plot B', 'Lihat Lot B');
       actionFn = () => openBuyLandModal();
     } else if (!plotC.unlocked && state.cash >= 4800) {
-      tipText = tr('AI 数据分析：建议扩建 <b>C段大芭（优先选有水源黄金芭）</b>，配合 AI 加速，最快冲上 100 万！', 'AI analysis: consider <b>Plot C (the land with water is best)</b> to reach a million faster!', 'Analisis AI: fikirkan <b>Lot C (tanah berair paling baik)</b> untuk capai sejuta lebih cepat!');
-      actionLabel = tr('跟进建议：选择 C段园地', 'Look at Plot C', 'Lihat Lot C');
+      tipText = tr('AI 数据分析：建议扩建 <b>C芭（优先选有水源黄金芭）</b>，配合 AI 加速，最快冲上 100 万！', 'AI analysis: consider <b>Plot C (the land with water is best)</b> to reach a million faster!', 'Analisis AI: fikirkan <b>Lot C (tanah berair paling baik)</b> untuk capai sejuta lebih cepat!');
+      actionLabel = tr('跟进建议：选择 C芭', 'Look at Plot C', 'Lihat Lot C');
       actionFn = () => openBuyPlotCModal();
     } else if ((state.financeCount || 0) < 5 && state.cash >= 1500) {
       const nextDiv = Math.round(180 * (1 + aiLv * 0.5));
@@ -4888,42 +4894,48 @@
     if (busy || plotC.unlocked || plotC.soldOff) return;
     showModal({
       icon: '💧',
-      title: tr('扩建第 3 个园子：C段大芭选址！', 'Your 3rd farm: choose Plot C!', 'Ladang ke-3: pilih Lot C!'),
-      body: tr('你有 3 种不同条件和价格的园地可选，想好再下手：', 'There are 3 kinds of land at different prices. Think before you buy:', 'Ada 3 jenis tanah dengan harga berbeza. Fikir dahulu sebelum beli:'),
+      title: tr('买 C芭：选哪一种？要几英亩？', 'Your 3rd farm: choose Plot C!', 'Ladang ke-3: pilih Lot C!'),
+      body: tr('有几种不同大小、条件和价格的园地可选，想好再下手：', 'There are 3 kinds of land at different prices. Think before you buy:', 'Ada 3 jenis tanah dengan harga berbeza. Fikir dahulu sebelum beli:'),
       tip: tr('有水源的园地虽贵，但旱季不怕干、长期产果最稳最多！', 'Land with water costs more, but it never dries out and gives the most fruit in the long run!', 'Tanah berair lebih mahal, tetapi tidak kering dan beri paling banyak buah dalam jangka panjang!'),
       choices: [
         {
           cls: 'station-btn best',
-          html: `<div class="st-top"><span>💧 ${tr('有水源黄金芭', 'Golden land with water', 'Tanah emas berair')}${state.hasInsiderTip ? tr('（贵人内部价！）', ' (friend\'s price!)', ' (harga kawan!)') : tr('（推荐！）', ' (recommended!)', ' (disyorkan!)')}</span><span class="st-price">${state.hasInsiderTip ? '<s style="color:#94a3b8;font-size:10px;">RM 6,500</s> RM 4,200' : 'RM 6,500'}</span></div><div class="st-desc">${state.hasInsiderTip ? tr('<b>好名声信息差立省 RM 2,300！</b>', '<b>Your good name saves RM 2,300!</b> ', '<b>Nama baik jimat RM 2,300!</b> ') : ''}${tr('自带小河灌溉，养分保持超好，产量 <b>+25%</b>！', 'A stream waters it and keeps nutrients — yield <b>+25%</b>!', 'Ada anak sungai yang mengairi dan kekalkan nutrien — hasil <b>+25%</b>!')}</div>`,
+          html: `<div class="st-top"><span>💧 ${tr('有水源黄金芭 · 6 英亩', 'Golden land with water', 'Tanah emas berair')}${state.hasInsiderTip ? tr('（贵人内部价！）', ' (friend\'s price!)', ' (harga kawan!)') : tr('（推荐！）', ' (recommended!)', ' (disyorkan!)')}</span><span class="st-price">${state.hasInsiderTip ? '<s style="color:#94a3b8;font-size:10px;">RM 6,500</s> RM 4,200' : 'RM 6,500'}</span></div><div class="st-desc">${state.hasInsiderTip ? tr('<b>好名声信息差立省 RM 2,300！</b>', '<b>Your good name saves RM 2,300!</b> ', '<b>Nama baik jimat RM 2,300!</b> ') : ''}${tr('自带小河灌溉，养分保持超好，产量 <b>+25%</b>！', 'A stream waters it and keeps nutrients — yield <b>+25%</b>!', 'Ada anak sungai yang mengairi dan kekalkan nutrien — hasil <b>+25%</b>!')}</div>`,
           onClick: () => buyPlotC('flat', true, state.hasInsiderTip ? 4200 : 6500, 'C段·水源芭')
         },
         {
           cls: 'station-btn',
-          html: `<div class="st-top"><span>📐 ${tr('平坦常规芭', 'Flat land', 'Tanah rata')}</span><span class="st-price">RM 4,800</span></div><div class="st-desc">${tr('价格适中、地形平整工整，机器与罗里都好走。', 'Fair price and flat — easy for machines and lorries.', 'Harga sederhana dan rata — mudah untuk mesin dan lori.')}</div>`,
+          html: `<div class="st-top"><span>📐 ${tr('平坦常规芭 · 6 英亩', 'Flat land', 'Tanah rata')}</span><span class="st-price">RM 4,800</span></div><div class="st-desc">${tr('价格适中、地形平整工整，机器与罗里都好走。', 'Fair price and flat — easy for machines and lorries.', 'Harga sederhana dan rata — mudah untuk mesin dan lori.')}</div>`,
           onClick: () => buyPlotC('flat', false, 4800, 'C段·平地芭')
         },
         {
           cls: 'station-btn',
-          html: `<div class="st-top"><span>⛰️ ${tr('陡峭斜坡芭（最便宜）', 'Steep slope (cheapest)', 'Cerun curam (paling murah)')}</span><span class="st-price">RM 3,200</span></div><div class="st-desc">${tr('便宜好入手，采用梯田排法，适合预算紧时先开荒！', 'Cheap to start, planted in terraces — good when money is tight!', 'Murah untuk mula, ditanam bertingkat — sesuai bila wang terhad!')}</div>`,
+          html: `<div class="st-top"><span>⛰️ ${tr('陡峭斜坡芭 · 6 英亩（最便宜）', 'Steep slope (cheapest)', 'Cerun curam (paling murah)')}</span><span class="st-price">RM 3,200</span></div><div class="st-desc">${tr('便宜好入手，采用梯田排法，适合预算紧时先开荒！', 'Cheap to start, planted in terraces — good when money is tight!', 'Murah untuk mula, ditanam bertingkat — sesuai bila wang terhad!')}</div>`,
           onClick: () => buyPlotC('terrace', false, 3200, 'C段·斜坡芭')
         },
+        ...[[15, 9000], [30, 16500]].map(([ac, pr]) => ({
+          cls: 'station-btn',
+          html: `<div class="st-top"><span>🏞️ ${L2([`大块平地 ${ac} 英亩`, `Large flat land, ${ac} acres`])}</span><span class="st-price">${rmF(pr)}</span></div><div class="st-desc">${L2([`收成是 5 英亩的 ${ac / 5} 倍，人工和肥料也多 ${ac / 5} 倍。每英亩 ${rmF(pr / ac)}。`, `${ac / 5}× the harvest of 5 acres, and ${ac / 5}× the labour and fertilizer. ${rmF(pr / ac)} per acre.`])}</div>`,
+          onClick: () => buyPlotC('flat', false, pr, 'C芭', ac)
+        })),
         { label: tr('先考虑一下', 'Let me think', 'Biar saya fikir'), btnClass: 'btn-3d blue', onClick: null }
       ]
     });
   }
 
-  function buyPlotC(layout, water, cost, label) {
+  function buyPlotC(layout, water, cost, label, acres) {
     if (!spend(cost)) return;
     const plotC = state.plots[2];
     plotC.unlocked = true;
     plotC.layout = layout;
     plotC.water = water;
     plotC.name = label;
+    if (acres) { plotC.acres = acres; plotC.cost = cost; }
     state.activePlotId = 'C';
     state.tab = 'work';
     sfxFanfare();
     if (typeof confetti === 'function') confetti({ particleCount: 95, spread: 80, origin: { y: 0.58 } });
-    toast(tr(`🎉 成功买下 ${label}！准备开荒种下第三片油棕林！`, `🎉 You bought ${plotName(plotC)}! Time to clear and plant your third farm!`, `🎉 Kamu beli ${plotName(plotC)}! Masa untuk buka dan tanam ladang ketiga!`), 'good');
+    toast(tr(`🎉 成功买下 ${plotName(plotC)}！准备开荒种下第三片油棕林！`, `🎉 You bought ${plotName(plotC)}! Time to clear and plant your third farm!`, `🎉 Kamu beli ${plotName(plotC)}! Masa untuk buka dan tanam ladang ketiga!`), 'good');
     earnBadge('plotc');
     saveState(); renderUI();
   }
@@ -4950,7 +4962,7 @@
       showModal({
         icon: '🌟',
         title: tr('解锁贵人特权②：「贵人信息差」好地特价！', 'Friend reward ②: good land at a special price!', 'Ganjaran kawan ②: tanah baik harga istimewa!'),
-        body: tr('村里的老前辈和邻居叔叔听说你<b>既孝顺父母、又感恩公公婆婆、做事还讲信用</b>，悄悄给你透了两个内部好消息：<br/><br/><b>• B段新芭：RM 2,800 → RM 2,300（立省 RM 500！）<br/>• C段【有水源黄金芭】：RM 6,500 → RM 4,200（立省 RM 2,300！）</b>', 'The village elders heard that you <b>care for your parents and grandparents and keep your word</b>. They quietly share two tips:<br/><br/><b>• Plot B: RM 2,800 → RM 2,300 (save RM 500!)<br/>• Plot C with water: RM 6,500 → RM 4,200 (save RM 2,300!)</b>', 'Orang tua kampung dengar kamu <b>menjaga ibu bapa dan datuk nenek serta menepati janji</b>. Mereka berkongsi dua maklumat:<br/><br/><b>• Lot B: RM 2,800 → RM 2,300 (jimat RM 500!)<br/>• Lot C berair: RM 6,500 → RM 4,200 (jimat RM 2,300!)</b>'),
+        body: tr('村里的老前辈和邻居叔叔听说你<b>既孝顺父母、又感恩公公婆婆、做事还讲信用</b>，悄悄给你透了两个内部好消息：<br/><br/><b>• B芭：RM 2,800 → RM 2,300（立省 RM 500！）<br/>• C段【有水源黄金芭】：RM 6,500 → RM 4,200（立省 RM 2,300！）</b>', 'The village elders heard that you <b>care for your parents and grandparents and keep your word</b>. They quietly share two tips:<br/><br/><b>• Plot B: RM 2,800 → RM 2,300 (save RM 500!)<br/>• Plot C with water: RM 6,500 → RM 4,200 (save RM 2,300!)</b>', 'Orang tua kampung dengar kamu <b>menjaga ibu bapa dan datuk nenek serta menepati janji</b>. Mereka berkongsi dua maklumat:<br/><br/><b>• Lot B: RM 2,800 → RM 2,300 (jimat RM 500!)<br/>• Lot C berair: RM 6,500 → RM 4,200 (jimat RM 2,300!)</b>'),
         tip: tr('这就是人生真正的宝藏：饮水思源 + 好名声 → 好人脉 → 别人拿不到的信息差和更便宜的好机会！', 'This is life\'s real treasure: gratitude + a good name → good friends → chances others never get!', 'Inilah harta sebenar: bersyukur + nama baik → kawan baik → peluang yang orang lain tidak dapat!'),
         choices: [{ label: tr('谢谢叔叔！我要继续做好人！', 'Thank you! I will keep being good!', 'Terima kasih! Saya akan terus berbuat baik!'), btnClass: 'btn-3d', onClick: null }]
       });
@@ -5152,35 +5164,41 @@
     const pHtml = state.hasInsiderTip ? `<s style="color:#94a3b8;font-size:10px;">RM 2,800</s> RM 2,300` : `RM 2,800`;
     showModal({
       icon: '🗺️',
-      title: tr('买多一段新青芭（B段新芭）！', 'Buy more land: Plot B!', 'Beli tanah lagi: Lot B!'),
+      title: tr('买 B芭：要几英亩？', 'Buy more land: Plot B!', 'Beli tanah lagi: Lot B!'),
       body: tr(`价格 <b>${pHtml}</b>${state.hasInsiderTip ? '（贵人信息差立省 RM 500！）' : ''}。买下后你可以选择新芭的种植布局，重新派推土机开芭、挖洞、放底肥、种新油棕！`, `Price <b>${pHtml}</b>${state.hasInsiderTip ? ' (friend\'s tip saves RM 500!)' : ''}. Choose the layout, then clear, dig, fertilize and plant again!`, `Harga <b>${pHtml}</b>${state.hasInsiderTip ? ' (maklumat kawan jimat RM 500!)' : ''}. Pilih susunan, kemudian buka, gali, baja dan tanam lagi!`),
       tip: tr('平地选 30尺标准排法，斜坡地选梯田布局更有层次感！', 'Flat land suits a standard 30-foot layout; slopes suit terraces!', 'Tanah rata sesuai susunan 30 kaki; cerun sesuai teres!'),
       choices: [
         {
           cls: 'station-btn best',
-          html: `<div class="st-top"><span>⛰️ ${tr('斜坡梯田布局（推荐体验）', 'Terraced slope (try it!)', 'Cerun bertingkat (cuba!)')}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('错落梯田排法，防雨水冲刷，画面超有油棕园感觉！', 'Step-like terraces stop rain washing the soil away!', 'Teres bertangga menghalang hujan menghakis tanah!')}</div>`,
+          html: `<div class="st-top"><span>⛰️ ${tr('斜坡梯田 · 5 英亩（推荐）', 'Terraced slope (try it!)', 'Cerun bertingkat (cuba!)')}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('错落梯田排法，防雨水冲刷，画面超有油棕园感觉！', 'Step-like terraces stop rain washing the soil away!', 'Teres bertangga menghalang hujan menghakis tanah!')}</div>`,
           onClick: () => buyNewPlot('terrace')
         },
         {
           cls: 'station-btn',
-          html: `<div class="st-top"><span>📐 ${tr('30尺标准平地布局', 'Standard 30-foot flat layout', 'Susunan rata standard 30 kaki')}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('整整齐齐两排，方便推土机与工人作业！', 'Two neat rows — easy for machines and workers!', 'Dua baris kemas — mudah untuk mesin dan pekerja!')}</div>`,
+          html: `<div class="st-top"><span>📐 ${tr('标准平地 · 5 英亩', 'Standard 30-foot flat layout', 'Susunan rata standard 30 kaki')}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('整整齐齐两排，方便推土机与工人作业！', 'Two neat rows — easy for machines and workers!', 'Dua baris kemas — mudah untuk mesin dan pekerja!')}</div>`,
           onClick: () => buyNewPlot('flat')
         },
+        ...[[9, 5000], [20, 11000]].map(([ac, pr]) => ({
+          cls: 'station-btn',
+          html: `<div class="st-top"><span>🏞️ ${L2([`大一点：${ac} 英亩平地`, `Bigger: ${ac} acres, flat`])}</span><span class="st-price">${rmF(pr)}</span></div><div class="st-desc">${L2([`收成是 5 英亩的 ${ac / 5} 倍，人工和肥料也多 ${ac / 5} 倍。每英亩 ${rmF(pr / ac)}。`, `${ac / 5}× the harvest of 5 acres, and ${ac / 5}× the labour and fertilizer. ${rmF(pr / ac)} per acre.`])}</div>`,
+          onClick: () => buyNewPlot('flat', ac, pr)
+        })),
         { label: tr('先等等再买', 'Not yet', 'Belum lagi'), btnClass: 'btn-3d blue', onClick: null }
       ]
     });
   }
 
-  function buyNewPlot(layout) {
-    if (!spend(getPlotBPrice())) return;
+  function buyNewPlot(layout, acres, cost) {
+    if (!spend(cost || getPlotBPrice())) return;
     const plotB = state.plots[1];
     plotB.unlocked = true;
     plotB.layout = layout;
+    if (acres) { plotB.acres = acres; plotB.cost = cost; }
     state.activePlotId = 'B';
     state.tab = 'work';
     sfxFanfare();
     if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
-    toast(tr('🎉 买下 B段新青芭！快派推土机重新开荒吧！', '🎉 You bought Plot B! Send in the bulldozer!', '🎉 Kamu beli Lot B! Hantar jentolak!'), 'good');
+    toast(tr(`🎉 买下 ${plotName(plotB)}！快派推土机重新开荒吧！`, '🎉 You bought Plot B! Send in the bulldozer!', '🎉 Kamu beli Lot B! Hantar jentolak!'), 'good');
     earnBadge('expand');
     saveState(); renderUI();
   }
@@ -5393,7 +5411,7 @@
   // =========================================================
   function getMentorText() {
     const p = getPlot();
-    const pn = p.id === 'A' ? tr('A段老芭', 'Plot A', 'Lot A') : p.id === 'B' ? tr('B段新芭', 'Plot B', 'Lot B') : tr('C段大芭', 'Plot C', 'Lot C');
+    const pn = plotName(p);
     if (busy) return tr('机器和工人们正在卖力干活，快看画面！', 'The machines and workers are busy — watch the screen!', 'Mesin dan pekerja sedang bekerja keras — lihat skrin!');
     const st = overallStage(p);
     if (st === 0 && p.replanting) return L2([`${pn}：按「🚜 推掉老树」，重新来过！`, `${pn}: tap 🚜 Remove the old palms to start again!`]);
@@ -5432,11 +5450,13 @@
 
     // Plot switcher
     const ps = document.getElementById('plotSwitch');
-    ps.innerHTML = state.plots.map(pl => `
+    const nextNew = state.plots.find(pl => !pl.unlocked && !pl.soldOff);
+    ps.innerHTML = state.plots.filter(pl => pl.unlocked || pl.soldOff || pl === nextNew).map(pl => `
       <button class="plot-pill ${pl.id === state.activePlotId ? 'active' : ''} ${!pl.unlocked ? 'locked' : ''}" data-pid="${pl.id}">
-        ${pl.unlocked ? (pl.ripeFruit >= 0.4 ? '🟠 ' : '🌴 ') : pl.soldOff ? '🏷️ ' : '🔒 '}${!pl.unlocked && pl.soldOff ? L2([pl.id + '段空位', 'Plot ' + pl.id + ' empty']) : plotName(pl)}
+        ${pl.unlocked ? (pl.ripeFruit >= 0.4 ? '🟠 ' : '🌴 ') : pl.soldOff ? '🏷️ ' : '🔒 '}${!pl.unlocked && pl.soldOff ? L2([pl.id + '芭空位', 'Plot ' + pl.id + ' empty']) : plotName(pl)}
       </button>
     `).join('');
+    { const on = ps.querySelector('.plot-pill.active'); if (on && ps.scrollWidth > ps.clientWidth) ps.scrollLeft = on.offsetLeft - ps.offsetLeft - 20; }
     ps.querySelectorAll('[data-pid]').forEach(b => b.addEventListener('click', () => {
       if (busy) return;
       const target = state.plots.find(x => x.id === b.dataset.pid);
@@ -5469,15 +5489,15 @@
     const st = overallStage(p);
     let html = '<div class="act-list">';
     if (st === 0) {
-      html += `<div class="act-card focus"><div><div class="act-title">${p.replanting ? L2(['🚜 1. 推掉老树', '🚜 1. Remove the old palms']) : tr('🚜 1. 推土机开芭（先投资！）', '🚜 1. Bulldoze the land (invest first!)', '🚜 1. Jentolak tanah (labur dahulu!)')}</div><div class="act-desc">${p.replanting ? L2(['推土机把 6 棵老树推掉，准备种新树', 'Remove the 6 old palms, ready for new ones']) : tr('推土机把 6 处青芭推平，准备种油棕', 'Clear 6 spots of bush, ready for planting', 'Tolak 6 tempat semak, sedia untuk ditanam')}</div></div><button class="act-btn" id="bClear" ${busy ? 'disabled' : ''}>RM ${discount(200)}</button></div>`;
+      html += `<div class="act-card focus"><div><div class="act-title">${p.replanting ? L2(['🚜 1. 推掉老树', '🚜 1. Remove the old palms']) : tr('🚜 1. 推土机开芭（先投资！）', '🚜 1. Bulldoze the land (invest first!)', '🚜 1. Jentolak tanah (labur dahulu!)')}</div><div class="act-desc">${p.replanting ? L2(['推土机把 6 棵老树推掉，准备种新树', 'Remove the 6 old palms, ready for new ones']) : tr('推土机把 6 处青芭推平，准备种油棕', 'Clear 6 spots of bush, ready for planting', 'Tolak 6 tempat semak, sedia untuk ditanam')}</div></div><button class="act-btn" id="bClear" ${busy ? 'disabled' : ''}>${rmF(discount(200 * opMult(p)))}</button></div>`;
       if (p.id === 'A' && !p.replants) {
         html += `<div class="act-card"><div><div class="act-title">${tr('🚗 先买跑车炫耀', '🚗 Buy a sports car first', '🚗 Beli kereta sport dahulu')}</div><div class="act-desc">${tr('把本钱拿去买帅气小红跑车开一圈！', 'Spend the money on a shiny red sports car!', 'Belanja modal untuk kereta sport merah berkilat!')}</div></div><button class="act-btn amber" id="bTrapCar" ${busy ? 'disabled' : ''}>RM 500</button></div>`;
         html += `<div class="act-card pink"><div><div class="act-title">${tr('💍 先急着结婚摆酒', '💍 Rush into a big wedding', '💍 Kahwin besar-besaran dahulu')}</div><div class="act-desc">${tr('还没开芭赚钱，先把钱拿去结婚摆酒！', 'Spend the money on a wedding party before earning any!', 'Belanja wang untuk majlis kahwin sebelum ada pendapatan!')}</div></div><button class="act-btn pink" id="bTrapMarry" ${busy ? 'disabled' : ''}>RM 500</button></div>`;
       }
     } else if (st === 1) {
-      html += `<div class="act-card focus"><div><div class="act-title">${tr('🏗️ 2. 挖洞 + 撒鸡粪底肥', '🏗️ 2. Dig holes + chicken-manure fertilizer', '🏗️ 2. Gali lubang + baja tahi ayam')}</div><div class="act-desc">${tr('挖泥机挖洞，工人扛麻袋放底肥', 'The excavator digs, workers carry sacks of fertilizer', 'Jengkaut menggali, pekerja angkat guni baja')}</div></div><button class="act-btn" id="bDig" ${busy ? 'disabled' : ''}>RM ${discount(150)}</button></div>`;
+      html += `<div class="act-card focus"><div><div class="act-title">${tr('🏗️ 2. 挖洞 + 撒鸡粪底肥', '🏗️ 2. Dig holes + chicken-manure fertilizer', '🏗️ 2. Gali lubang + baja tahi ayam')}</div><div class="act-desc">${tr('挖泥机挖洞，工人扛麻袋放底肥', 'The excavator digs, workers carry sacks of fertilizer', 'Jengkaut menggali, pekerja angkat guni baja')}</div></div><button class="act-btn" id="bDig" ${busy ? 'disabled' : ''}>${rmF(discount(150 * opMult(p)))}</button></div>`;
     } else if (st === 3) {
-      html += `<div class="act-card focus"><div><div class="act-title">${tr('🌱 3. 大家一起种油棕', '🌱 3. Plant the palms together', '🌱 3. Tanam sawit bersama-sama')}</div><div class="act-desc">${tr('3 位工人搬苗种树并浇水', '3 workers plant the seedlings and water them', '3 pekerja tanam anak pokok dan siram')}</div></div><button class="act-btn" id="bPlant" ${busy ? 'disabled' : ''}>RM ${discount(250)}</button></div>`;
+      html += `<div class="act-card focus"><div><div class="act-title">${tr('🌱 3. 大家一起种油棕', '🌱 3. Plant the palms together', '🌱 3. Tanam sawit bersama-sama')}</div><div class="act-desc">${tr('3 位工人搬苗种树并浇水', '3 workers plant the seedlings and water them', '3 pekerja tanam anak pokok dan siram')}</div></div><button class="act-btn" id="bPlant" ${busy ? 'disabled' : ''}>${rmF(discount(250 * opMult(p)))}</button></div>`;
     } else {
       if (p.ripeFruit >= 0.4) {
         html += `<div class="act-card amber"><div><div class="act-title">${tr('⚖️ 割果卖钱', '⚖️ Harvest & sell', '⚖️ Tuai & jual')}（${p.ripeFruit.toFixed(1)} ${tr('吨', 't', 'tan')}）</div><div class="act-desc">${tr('割果后选一家果站卖', 'Harvest, then pick a station', 'Tuai, kemudian pilih stesen')}</div></div><button class="act-btn amber" id="bHarvest" ${busy ? 'disabled' : ''}>${tr('去卖果！', 'Sell!', 'Jual!')}</button></div>`;
@@ -5488,13 +5508,13 @@
       } else {
         html += `<div style="font-size:12px;color:#5a7060;font-weight:800;">🌴 ${L2([`树龄 ${ta} 个月（${REPLANT_AT} 个月后要翻种）`, `Palms are ${ta} months old (replant after ${REPLANT_AT})`])}</div>`;
       }
-      const wCost = discount(weedCost());
+      const wCost = discount(weedCost() * opMult(p));
       html += `<div class="act-card ${p.weed >= 45 && !p.didWeed ? 'focus' : ''}"><div><div class="act-title">${tr('🌿 派工人除草', '🌿 Send workers to weed', '🌿 Hantar pekerja menebas')}</div><div class="act-desc">${p.didWeed ? tr('本月已除草完毕', 'Done for this month', 'Sudah siap bulan ini') : tr('工人用割草机割干净杂草', 'Workers cut the weeds with a brush cutter', 'Pekerja tebas rumpai dengan mesin')}</div></div><button class="act-btn ${p.didWeed ? 'done' : ''}" id="bWeed" ${busy || p.didWeed ? 'disabled' : ''}>${p.didWeed ? tr('已完成', 'Done', 'Siap') : 'RM ' + wCost}</button></div>`;
       html += `<div style="font-size:11px;font-weight:900;margin-top:2px;">${tr('🧪 派工人撒肥料（每月 1 次）：', '🧪 Spread fertilizer (once a month):', '🧪 Tabur baja (sebulan sekali):')}</div>
         <div class="fert-grid">
-          <button class="fert-btn ${!state.isRain && maxAge(p) < 5 && !p.didFert ? 'best' : ''}" data-f="grow" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟢</span><span class="fert-n">${tr('长高肥', 'Growth', 'Tumbesar')}</span><span class="fert-s">${tr('幼树最爱', 'For young palms', 'Untuk pokok muda')}</span><span class="fert-c">RM ${discount(110)}</span></button>
-          <button class="fert-btn ${!state.isRain && maxAge(p) >= 5 && !p.didFert ? 'best' : ''}" data-f="fruit" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟠</span><span class="fert-n">${tr('结果肥', 'Fruiting', 'Berbuah')}</span><span class="fert-s">${tr('果子更大', 'Bigger fruit', 'Buah lebih besar')}</span><span class="fert-c">RM ${discount(130)}</span></button>
-          <button class="fert-btn ${state.isRain && !p.didFert ? 'best' : ''}" data-f="organic" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟤</span><span class="fert-n">${tr('有机肥', 'Organic', 'Organik')}</span><span class="fert-s">${tr('雨天不冲走', 'Stays in the rain', 'Tahan hujan')}</span><span class="fert-c">RM ${discount(100)}</span></button>
+          <button class="fert-btn ${!state.isRain && maxAge(p) < 5 && !p.didFert ? 'best' : ''}" data-f="grow" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟢</span><span class="fert-n">${tr('长高肥', 'Growth', 'Tumbesar')}</span><span class="fert-s">${tr('幼树最爱', 'For young palms', 'Untuk pokok muda')}</span><span class="fert-c">${rmF(discount(110 * opMult(p)))}</span></button>
+          <button class="fert-btn ${!state.isRain && maxAge(p) >= 5 && !p.didFert ? 'best' : ''}" data-f="fruit" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟠</span><span class="fert-n">${tr('结果肥', 'Fruiting', 'Berbuah')}</span><span class="fert-s">${tr('果子更大', 'Bigger fruit', 'Buah lebih besar')}</span><span class="fert-c">${rmF(discount(130 * opMult(p)))}</span></button>
+          <button class="fert-btn ${state.isRain && !p.didFert ? 'best' : ''}" data-f="organic" ${busy || p.didFert ? 'disabled' : ''}><span class="fert-ico">🟤</span><span class="fert-n">${tr('有机肥', 'Organic', 'Organik')}</span><span class="fert-s">${tr('雨天不冲走', 'Stays in the rain', 'Tahan hujan')}</span><span class="fert-c">${rmF(discount(100 * opMult(p)))}</span></button>
         </div>`;
     }
     const pct = Math.min(100, (state.cash / 1000000) * 100).toFixed(2);
@@ -5540,7 +5560,7 @@
   const LAND_DEF_ACRES = { A: 5, B: 5, C: 6 };
   const LAND_RATE = { bush: 450, young: 1200, mature: 2200 };
   const LAND_KIND = { bush: ['青芭（还没种好）', 'bush (not planted yet)'], young: ['小树（还没结果）', 'young trees (no fruit yet)'], mature: ['大树正在结果', 'big trees bearing fruit'] };
-  const LAND_DEFNAME = { A: 'A段老芭', B: 'B段新芭', C: 'C段大芭' };
+  const LAND_DEFNAME = { A: 'A芭', B: 'B芭', C: 'C芭' };
   function LX() {
     if (!state.landx || typeof state.landx !== 'object') state.landx = { v: 1, last: 0, shop: 0, buyer: 0, after: null, seen: [], log: [], ind: [], q: [] };
     const x = state.landx;
@@ -5577,7 +5597,7 @@
     });
   }
   function resetPlot(p) {
-    const fresh = makePlot(p.id, LAND_DEFNAME[p.id], false, p.layout || 'flat', false);
+    const fresh = makePlot(p.id, LAND_DEFNAME[p.id] || p.id + '芭', false, p.layout || 'flat', false);
     Object.keys(p).forEach(k => delete p[k]);
     Object.assign(p, fresh);
     p.soldOff = true;
@@ -5695,9 +5715,9 @@
       scam: [`“哎呀，你这块园不值钱啦，我好心帮你。你当初买 ${rmF(cost)}，我给你<b>两倍 ${rmF(off.price)}</b>！今天就签名，给你现金，不要跟别人讲哦。”`, `"Aiyo, this land isn't worth much — I'm doing you a favour. You paid ${rmF(cost)}; I'll give you <b>double, ${rmF(off.price)}</b>! Sign today, cash in hand, and don't tell anyone."`],
       dev: [`“${goodHeart() ? '我们先去村里打听过，大家都说你帮忙铺路、照顾老人，是信得过的人，所以第一个来找你。' : ''}州政府已经批准这一带开发<b>工业区和商业区</b>。”（他拿出批准信给你看）“我们用正式合约买你的 ${plotName(p)}：<b>${rmF(off.price)}</b>。钱先放在律师楼，过名后全部付清。”`, `"${goodHeart() ? 'We asked around the village. Everyone says you paved their roads and can be trusted, so we came to you first. ' : ''}The state government has approved this area for an <b>industrial and business zone</b>." (He shows you the approval letter.) "We'll buy your ${plotName(p)} by proper contract: <b>${rmF(off.price)}</b>. The money waits at a lawyer's office and is paid in full after the transfer."`]
     }[off.type];
-    const facts = landBox(`📍 <b>${plotName(p)}</b> · ${plotAcres(p)} ${L2(['英亩', 'acres'])} · ${L2(LAND_KIND[plotKind(p)])}${p.water ? ' · 💧' : ''}<br>💰 ${L2(['你当初买', 'You paid'])} <b>${rmF(cost)}</b> · ${L2(['他出', 'Offer'])} <b>${rmF(off.price)}</b>${off.type === 'low' ? `（${L2(['只有该值的', 'only '])} ${Math.round(off.price / val * 100)}%${L2(['', ' of its worth'])}）` : `（${L2(['是买价的', ''])} ${timesTxt(off.price, cost)} ${L2(['倍', '× what you paid'])}）`}${ai >= 2 ? `<br>🤖 ${L2(['AI 园务小助手估：现在大约值', 'AI farm helper estimate: worth about'])} <b>${rmF(val)}</b>` : `<br>🧮 ${L2(['自己算：英亩 × 每英亩价钱 = 现在大约值多少？', 'Work it out: acres × price per acre = worth about how much now?'])}`}`, '#fffbeb', '#fcd34d');
+    const facts = landBox(`📍 <b>${plotName(p)}</b> · ${L2(LAND_KIND[plotKind(p)])}${p.water ? ' · 💧' : ''}<br>💰 ${L2(['你当初买', 'You paid'])} <b>${rmF(cost)}</b> · ${L2(['他出', 'Offer'])} <b>${rmF(off.price)}</b>${off.type === 'low' ? `（${L2(['只有该值的', 'only '])} ${Math.round(off.price / val * 100)}%${L2(['', ' of its worth'])}）` : `（${L2(['是买价的', ''])} ${timesTxt(off.price, cost)} ${L2(['倍', '× what you paid'])}）`}${ai >= 2 ? `<br>🤖 ${L2(['AI 园务小助手估：现在大约值', 'AI farm helper estimate: worth about'])} <b>${rmF(val)}</b>` : `<br>🧮 ${L2(['自己算：英亩 × 每英亩价钱 = 现在大约值多少？', 'Work it out: acres × price per acre = worth about how much now?'])}`}`, '#fffbeb', '#fcd34d');
     const gossip = off.type === 'scam' ? landBox(`🗣️ ${L2(['坊间传闻：咖啡店有人小声说，政府好像要在这一带开<b>工业区</b>……', 'Village gossip: at the coffee shop someone whispered that the government may build an <b>industrial zone</b> around here…'])}`, '#f5f3ff', '#c4b5fd') : '';
-    const uncleA = p.id === 'A' ? landBox(`👴 ${L2(['伯伯：A段老芭是伯伯交给你的。卖不卖，你自己想清楚。', 'Uncle: Plot A is the land I gave you. Think carefully whether to sell it.'])}`, '#f1f5f9', '#cbd5e1') : '';
+    const uncleA = p.id === 'A' ? landBox(`👴 ${L2(['伯伯：A芭是伯伯交给你的。卖不卖，你自己想清楚。', 'Uncle: Plot A is the land I gave you. Think carefully whether to sell it.'])}`, '#f1f5f9', '#cbd5e1') : '';
     const check = !checked ? '' : landBox(off.type === 'scam'
       ? `🔍 ${L2(['你去土地局问了：这一带<b>真的</b>要开工业区，以后地价会涨很多很多倍！这个陌生人想先便宜买走。', 'You asked at the Land Office: an industrial zone <b>really is</b> coming — land here will be worth many, many times more! The stranger wants to grab it cheap first.'])}`
       : `🔍 ${L2(['土地局说：批准信是真的，发展商是正式注册的公司，钱也经过律师楼。', 'The Land Office says: the approval letter is real, the developer is a registered company, and the money goes through a lawyer.'])}`, '#ecfeff', '#67e8f9');
@@ -5764,6 +5784,35 @@
     { id: 'road', good: true, ind: true, acres: 4, kind: 'bush', f: 1.1, who: ['👵', ['卖菜的老婆婆', 'The old lady who sells vegetables']], clue: ['小块青芭，普通价钱，有地契。听说旁边以后要开一条<b>新大路</b>。', 'A small bush plot at a normal price, with a title. People say a <b>new highway</b> will be built next to it.'] },
     { id: 'water', good: true, acres: 8, kind: 'young', water: true, f: 0.95, who: ['🥬', ['种菜的阿叔', 'A vegetable farmer']], clue: ['有小溪流过，小树种了两年，有地契，价钱公道。', 'A stream runs through it; young trees planted two years ago; has a title; fair price.'] }
   ];
+  function niceAcres(a) { return a < 30 ? Math.round(a) : a < 100 ? Math.round(a / 2) * 2 : Math.round(a / 10) * 10; }
+  function growParcel(c) {   // 钱多了，来卖园的也比较大块（最大 500 英亩）
+    const k = state.cash * (0.2 + Math.random() * 0.25) / parcelPrice(c);
+    return k <= 1 ? c : Object.assign({}, c, { acres: Math.min(MAX_ACRES, niceAcres(c.acres * k)) });
+  }
+  // 土地局的园地名单：每个月换一次，大小和价钱都不同；都有地契
+  function landList() {
+    const x = LX();
+    if (x.lm && x.lm.m === state.month) return x.lm.list;
+    const pickKind = () => { const q = Math.random(); return q < 0.35 ? 'bush' : q < 0.6 ? 'young' : 'mature'; };
+    const at = (acres, kind) => ({ id: 'lm', good: true, acres: Math.max(3, Math.min(MAX_ACRES, niceAcres(acres))), kind, water: Math.random() < 0.25, f: 0.92 + Math.random() * 0.22 });
+    const fit = part => { const kind = pickKind(); return at(state.cash * part / LAND_RATE[kind], kind); };
+    const list = [fit(0.12 + Math.random() * 0.1), fit(0.35 + Math.random() * 0.15), fit(0.65 + Math.random() * 0.2), at(80 + Math.random() * 420, pickKind())].sort((a, b) => a.acres - b.acres);
+    x.lm = { m: state.month, list };
+    return list;
+  }
+  function openLandMarket() {
+    const slot = emptySlot(); if (!slot || busy) return;
+    const list = landList(); saveState();
+    showModal({
+      icon: '🏞️', title: L2([`买 ${slot.id}芭：要几英亩？`, `Buy Plot ${slot.id}: how many acres?`]),
+      body: landRef() + `<div style="font-size:12.5px;margin:4px 0;">💰 ${L2(['你现在有', 'You have'])} <b>${rmF(state.cash)}</b><br>${L2(['土地局的名单，全部有地契，下个月会换新的。园子越大收成越多，人工和肥料也越多。', 'From the Land Office list — all with land titles; it changes next month. Bigger land gives more fruit but needs more labour and fertilizer.'])}</div>`,
+      choices: list.map(c => {
+        const price = parcelPrice(c);
+        return { cls: 'station-btn', html: `<div class="st-top"><span>🌴 ${c.acres} ${L2(['英亩', 'acres'])}${c.water ? ' 💧' : ''}</span><span class="st-price">${rmF(price)}</span></div><div class="st-desc">${L2(LAND_KIND[c.kind])} · ${L2(['每英亩', 'per acre'])} ${rmF(price / c.acres)}${state.cash < price ? `<br><span style="color:#dc2626;font-weight:800;">${L2(['钱不够', 'Not enough money'])}</span>` : ''}</div>`,
+          onClick: () => { if (state.cash >= price) LX().lm = { m: state.month, list: list.filter(z => z !== c) }; buyParcel(c, price); } };
+      }).concat([{ label: L2(['先不买', 'Not now']), btnClass: 'btn-3d blue', onClick: null }])
+    });
+  }
   function parcelPrice(c) { return Math.round(landFair(c.acres, c.kind, c.water) * c.f / 10) * 10; }
   function pickParcels() {
     const sh = a => a.slice().sort(() => Math.random() - 0.5);
@@ -5773,12 +5822,12 @@
   }
   function openBuyOffer(afterSale) {
     const slot = emptySlot(); if (!slot) return;
-    const list = pickParcels();
+    const list = pickParcels().map(growParcel);
     showModal({
       icon: '🏞️',
       title: afterSale ? L2(['💰 有人知道你手上有钱了！', '💰 People heard you have money now!']) : L2(['🛒 去巴刹买菜，有人问你要不要买园', '🛒 At the market, people offer you land']),
       body: scenePic('market', true) + (afterSale ? L2(['你刚卖了园，手上有一笔钱。今天去巴刹买菜，三个人来找你，问你要不要买园：', 'You just sold land and have money. At the market today, three people ask if you want to buy their land:']) : L2(['你去巴刹买菜，三个人来问你要不要买园：', 'At the market, three people ask if you want to buy their land:'])) +
-        landRef() + `<div style="font-size:11.5px;color:#64748b;margin:2px 0 4px;">${L2([`你现在有 <b>${rmF(state.cash)}</b>。买到的园会放进 ${slot.id} 段的空位。`, `You have <b>${rmF(state.cash)}</b>. The land you buy goes into the empty Plot ${slot.id}.`])}</div>`,
+        landRef() + `<div style="font-size:11.5px;color:#64748b;margin:2px 0 4px;">${L2([`你现在有 <b>${rmF(state.cash)}</b>。买到的园会放进 ${slot.id}芭的空位。`, `You have <b>${rmF(state.cash)}</b>. The land you buy goes into the empty Plot ${slot.id}.`])}</div>`,
       tip: L2(['大块不一定好，便宜不一定好。先算每英亩多少钱，再看有没有地契、会不会水灾。', 'Big isn\'t always good; cheap isn\'t always good. Work out the price per acre, then check the land title and flood risk.']),
       choices: list.map(c => {
         const price = parcelPrice(c), per = Math.round(price / c.acres);
@@ -5813,7 +5862,7 @@
     const badges = () => { if (wasB) earnBadge('expand'); if (ownedPlots().length >= 3) earnBadge('plotc'); };
     if (typeof confetti === 'function' && c.good) confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
     if (c.good) {
-      landLesson('🎉', L2(['买到好园！', 'A good buy!']), L2([`你用 <b>${rmF(price)}</b> 买了 ${c.acres} 英亩，村里价钱大约值 <b>${rmF(fair)}</b>。👴 伯伯：算清楚、有地契、地方好——这就是会做生意！`, `You paid <b>${rmF(price)}</b> for ${c.acres} acres worth about <b>${rmF(fair)}</b> at village prices. 👴 Uncle: you did the sums, checked the title, and chose a good place — that's good business!`]), ['精打细算', 'jīng dǎ xì suàn', ['仔细地计算，把钱用在对的地方。', 'Count carefully and spend money in the right place.']], true, badges);
+      landLesson('🎉', L2(['买到好园！', 'A good buy!']), L2([`你用 <b>${rmF(price)}</b> 买了 ${c.acres} 英亩（每英亩 ${rmF(price / c.acres)}），村里价钱大约值 <b>${rmF(fair)}</b>。👴 伯伯：算清楚、有地契、地方好——这就是会做生意！`, `You paid <b>${rmF(price)}</b> for ${c.acres} acres worth about <b>${rmF(fair)}</b> at village prices. 👴 Uncle: you did the sums, checked the title, and chose a good place — that's good business!`]), ['精打细算', 'jīng dǎ xì suàn', ['仔细地计算，把钱用在对的地方。', 'Count carefully and spend money in the right place.']], true, badges);
     } else if (c.trap === 'dear') {
       landLesson('😅', L2(['买贵了……', 'Paid too much…']), L2([`你付了 <b>${rmF(price)}</b>，可是村里价钱大约只值 <b>${rmF(fair)}</b>，多付了 <b>${rmF(price - fair)}</b>。👴 伯伯：每英亩 ${rmF(price / c.acres)}，比参考价贵很多。买之前先算一算，再多问几家。`, `You paid <b>${rmF(price)}</b>, but at village prices it's worth about <b>${rmF(fair)}</b> — <b>${rmF(price - fair)}</b> too much. 👴 Uncle: ${rmF(price / c.acres)} per acre is far above the guide price. Do the sums and compare before you buy.`]), ['货比三家', 'huò bǐ sān jiā', ['买东西前多比较几家，才不会买贵。', 'Compare several sellers so you don\'t overpay.']], false, badges);
     } else {
@@ -5913,8 +5962,8 @@
   function landCard() {
     const x = LX();
     const rows = state.plots.map(p => p.unlocked
-      ? `<div style="margin-top:3px;">🌴 <b>${plotName(p)}</b> · ${plotAcres(p)} ${L2(['英亩', 'ac'])} · ${L2(LAND_KIND[plotKind(p)])}${p.water ? ' 💧' : ''}<br><span style="color:#64748b;">${L2(['当初买', 'Paid'])} ${rmF(plotCost(p))}${(state.aiLevel || 0) >= 2 ? ` · 🤖 ${L2(['小助手估', 'AI estimate'])} ≈ ${rmF(plotValue(p))}` : ''}</span><br>${plotFaults(p).length ? `<span style="color:#b45309;font-weight:800;">⚠️ ${L2(['买家会砍价：', 'Buyers will cut the price: '])}${plotFaults(p).map(k => L2(FAULT_TXT[k])).join(L2(['，', ', ']))}</span>` : `<span style="color:#15803d;font-weight:800;">✅ ${L2(['打理得好，可以卖好价钱', 'Well kept — can fetch a good price'])}</span>`}</div>`
-      : (p.soldOff ? `<div style="margin-top:3px;color:#94a3b8;">🏷️ ${L2([`${p.id} 段：空位（卖掉了，等人来卖园给你）`, `Plot ${p.id}: empty (sold — wait for a land offer)`])}</div>` : '')).join('');
+      ? `<div style="margin-top:3px;">🌴 <b>${plotName(p)}</b> · ${L2(LAND_KIND[plotKind(p)])}${p.water ? ' 💧' : ''}<br><span style="color:#64748b;">${L2(['当初买', 'Paid'])} ${rmF(plotCost(p))}${(state.aiLevel || 0) >= 2 ? ` · 🤖 ${L2(['小助手估', 'AI estimate'])} ≈ ${rmF(plotValue(p))}` : ''}</span><br>${plotFaults(p).length ? `<span style="color:#b45309;font-weight:800;">⚠️ ${L2(['买家会砍价：', 'Buyers will cut the price: '])}${plotFaults(p).map(k => L2(FAULT_TXT[k])).join(L2(['，', ', ']))}</span>` : `<span style="color:#15803d;font-weight:800;">✅ ${L2(['打理得好，可以卖好价钱', 'Well kept — can fetch a good price'])}</span>`}</div>`
+      : (p.soldOff ? `<div style="margin-top:3px;color:#94a3b8;">🏷️ ${L2([`${p.id}芭：空位（卖掉了，可以再买新的）`, `Plot ${p.id}: empty (sold — wait for a land offer)`])}</div>` : '')).join('');
     const lg = x.log.slice(-3).reverse().map(l => `${L2(['第', 'M'])}${l.m}${L2(['月', ''])} ${l.t === 'sell' ? L2(['卖', 'sold']) : l.t === 'buy' ? L2(['买', 'bought']) : L2(['被骗', 'cheated'])} ${l.id} ${rmF(l.price)}`).join(' · ');
     const done = x.shop === state.month;
     return `<div class="act-card focus"><div><div class="act-title">🏞️ ${L2(['我的园地 · 买卖', 'My land · buy & sell'])}</div><div class="act-desc">${rows}<div style="margin-top:4px;">${L2(['去巴刹买菜，有时会遇到人来问买园、卖园。有的是好机会，有的是坑人的，想清楚值不值得！', 'At the market you may meet people who want to buy or sell land. Some are great chances, some are tricks — think it through!'])}</div>${lg ? `<div style="margin-top:3px;color:#64748b;font-size:10.5px;">📒 ${lg}</div>` : ''}</div></div><button class="act-btn" id="bMarket" ${done || busy ? 'disabled' : ''}>${done ? L2(['这个月去过了', 'Been this month']) : L2(['🛒 去巴刹买菜', '🛒 Go to market'])}</button></div>`;
@@ -6179,12 +6228,13 @@
           <button class="act-btn ai-btn" id="bLearnAI" ${ai >= 3 || busy ? 'disabled' : ''}>${ai >= 3 ? tr('已满级', 'Max', 'Penuh') : 'RM ' + discount(1200 + ai * 600)}</button>
           ${ai > 0 ? `<button class="act-btn" style="font-size:10px;padding:3px 6px;" id="bAskAI">${tr('看 AI 报告', 'AI report', 'Laporan AI')}</button>` : ''}
         </div>`)}
-      ${card(!plotB.unlocked ? 'amber' : '', tr('🗺️ 继续再生产：买 B段新芭', '🗺️ Grow the farm: buy Plot B', '🗺️ Besarkan ladang: beli Lot B'),
+      ${card(!plotB.unlocked ? 'amber' : '', tr('🗺️ 继续再生产：买 B芭', '🗺️ Grow the farm: buy Plot B', '🗺️ Besarkan ladang: beli Lot B'),
         plotB.unlocked ? tr(`已扩建（${plotB.layout === 'terrace' ? '斜坡梯田' : '30尺平地'}），点左上角切换管理！`, `Bought (${plotB.layout === 'terrace' ? 'terraced slope' : '30-foot flat'}) — switch plots at the top left!`, `Sudah dibeli (${plotB.layout === 'terrace' ? 'cerun bertingkat' : 'rata 30 kaki'}) — tukar lot di kiri atas!`) : tr('买多一段青芭重新布局，赚双倍油棕果！', 'Buy more land and earn double the fruit!', 'Beli tanah lagi dan dapat buah berganda!'),
         `<button class="act-btn ${plotB.unlocked ? 'done' : 'amber'}" id="bLand" ${plotB.unlocked || plotB.soldOff || busy ? 'disabled' : ''}>${plotB.unlocked ? tr('已扩建', 'Owned', 'Dimiliki') : plotB.soldOff ? L2(['已卖掉', 'Sold']) : `RM ${getPlotBPrice().toLocaleString()}`}</button>`)}
-      ${card(!C.unlocked && plotB.unlocked ? 'amber' : '', tr(`💧 扩建第 3 园子：${C.unlocked ? plotName(C) : 'C段大芭'}`, `💧 3rd farm: ${C.unlocked ? plotName(C) : 'Plot C'}`, `💧 Ladang ke-3: ${C.unlocked ? plotName(C) : 'Lot C'}`),
+      ${card(!C.unlocked && plotB.unlocked ? 'amber' : '', tr(`💧 扩建第 3 园子：${C.unlocked ? plotName(C) : 'C芭'}`, `💧 3rd farm: ${C.unlocked ? plotName(C) : 'Plot C'}`, `💧 Ladang ke-3: ${C.unlocked ? plotName(C) : 'Lot C'}`),
         C.unlocked ? tr(`已拥有（${C.water ? '有水源+25%产量' : C.layout === 'terrace' ? '斜坡梯田' : '平坦园地'}），左上角切换！`, `Owned (${C.water ? 'water +25% yield' : C.layout === 'terrace' ? 'terraced slope' : 'flat land'}) — switch at the top left!`, `Dimiliki (${C.water ? 'air +25% hasil' : C.layout === 'terrace' ? 'cerun bertingkat' : 'tanah rata'}) — tukar di kiri atas!`) : tr('可选水源黄金芭(贵)、平地芭、或陡坡芭(便宜)！', 'Choose land with water (dear), flat land, or a slope (cheap)!', 'Pilih tanah berair (mahal), tanah rata, atau cerun (murah)!'),
         `<button class="act-btn ${C.unlocked ? 'done' : 'amber'}" id="bLandC" ${C.unlocked || C.soldOff || busy ? 'disabled' : ''}>${C.unlocked ? tr('已拥有', 'Owned', 'Dimiliki') : C.soldOff ? L2(['已卖掉', 'Sold']) : tr('选园地', 'Choose', 'Pilih')}</button>`)}
+      ${emptySlot() && (plotB.unlocked || plotB.soldOff) && (C.unlocked || C.soldOff) ? card('amber', L2([`🏞️ 买新园：${emptySlot().id}芭（现在 ${ownedPlots().length}/6 块）`, `🏞️ Buy new land: Plot ${emptySlot().id} (${ownedPlots().length}/6 now)`]), L2(['自己选要几英亩，从几英亩到 500 英亩都有，每个月换新名单。', 'Choose your size, from a few acres to 500. The list changes every month.']), `<button class="act-btn amber" id="bLandMore" ${busy ? 'disabled' : ''}>${L2(['看名单', 'See list'])}</button>`) : ''}
       ${card(!state.hasInsurance ? 'focus' : '', tr('🛡️ 投资保险', '🛡️ Insurance', '🛡️ Insurans') + (state.hasInsurance ? tr('（守护中 ✅）', ' (protected ✅)', ' (dilindungi ✅)') : ''),
         tr('遇大风暴损毁或生病住院时，保险公司全额帮你赔付！', 'If a storm hits or you get sick, the insurance pays for it!', 'Jika ribut melanda atau kamu sakit, insurans akan bayar!'),
         `<button class="act-btn ${state.hasInsurance ? 'done' : ''}" id="bIns" ${state.hasInsurance || busy ? 'disabled' : ''}>${state.hasInsurance ? tr('已投保', 'Insured', 'Berinsurans') : 'RM 800'}</button>`)}
@@ -6214,7 +6264,7 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:2px;">
           ${tierRow(1, 45, tr('熟客内部价：农资/工具 <b>85 折</b>', 'Regular-customer price: <b>15% off</b> supplies and tools', 'Harga pelanggan tetap: <b>diskaun 15%</b> bekalan dan alatan'))}
-          ${tierRow(2, 60, tr('贵人信息差：<b>B段省 RM 500 · C段水源芭省 RM 2,300</b>', 'Friends\' tips: <b>Plot B saves RM 500 · Plot C with water saves RM 2,300</b>', 'Tip kawan: <b>Lot B jimat RM 500 · Lot C berair jimat RM 2,300</b>'))}
+          ${tierRow(2, 60, tr('贵人信息差：<b>B芭省 RM 500 · C芭（有水源）省 RM 2,300</b>', 'Friends\' tips: <b>Plot B saves RM 500 · Plot C with water saves RM 2,300</b>', 'Tip kawan: <b>Lot B jimat RM 500 · Lot C berair jimat RM 2,300</b>'))}
           ${tierRow(3, 90, tr('德高望重：四眼仔 <b>VIP +10%</b> + 每月内幕提醒', 'Highly respected: Four-Eyes Palm <b>VIP +10%</b> + monthly tips', 'Sangat dihormati: Sawit Empat Mata <b>VIP +10%</b> + tip bulanan'), true)}
         </div>
       </div>
@@ -6248,6 +6298,7 @@
     el.querySelector('#bStudy')?.addEventListener('click', doStudy);
     el.querySelector('#bLearnAI')?.addEventListener('click', doLearnAI);
     el.querySelector('#bAskAI')?.addEventListener('click', () => openAIReport());
+    el.querySelector('#bLandMore')?.addEventListener('click', openLandMarket);
     el.querySelector('#bLandC')?.addEventListener('click', openBuyPlotCModal);
     el.querySelector('#bMarket')?.addEventListener('click', goMarket);
     el.querySelector('#bLand')?.addEventListener('click', openBuyLandModal);
@@ -6787,6 +6838,7 @@
       state.slotId = pid;
       state.playerName = player.n;
       if (state.cyberDone === undefined) state.cyberDone = state.cash >= CYBER_AT || !!state.grandEndDone;   // 更新以前已经超过 500 万的存档：不动他的钱
+      addPlotSlots(state.plots);
       state.plots.forEach(treeAge);
       toast(tr(`欢迎回来，${player.n}！（第${state.month}月）`, `Welcome back, ${player.n}! (Month ${state.month})`, `Selamat kembali, ${player.n}! (Bulan ${state.month})`), 'good');
     } else {
