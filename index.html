@@ -1687,7 +1687,8 @@
   }
   // ================= 第 10 段：去背图片（面向镜头的平面）=================
   // img/art/名字.webp；h = 在园子里的高度。图没载好或载不到，就用回原来的 3D 模型
-  const ART = { palm_ripe: { h: 4.3 }, palm_bare: { h: 4.3 }, palm_yellow: { h: 4.3 }, palm_yellow_ripe: { h: 4.3 }, palm_young: { h: 2.3 }, palm_young_y: { h: 2.3, src: 'palm_young', tint: 0xe8d060 } };
+  const ART = { palm_ripe: { h: 4.3 }, palm_bare: { h: 4.3 }, palm_yellow: { h: 4.3 }, palm_yellow_ripe: { h: 4.3 }, palm_young: { h: 2.3 }, palm_young_y: { h: 2.3, src: 'palm_young', tint: 0xe8d060 },
+    palm_seed: { h: 1.6, src: 'seed' }, palm_seed_y: { h: 1.6, src: 'seed', tint: 0xe8d060 }, bush: { h: 2.05 }, lorry: { h: 2.3 } };
   const artTime = { value: 0 }, artMats = [];
   Object.keys(ART).forEach(n => {
     const a = ART[n], im = new Image();
@@ -1729,13 +1730,59 @@
     for (let i = 0; i < n; i++) { world.decor.getMatrixAt(i, M4); M4.decompose(P, Q, S); world.artPos.push([P.x, P.z, S.y, i % 2 ? 1 : -1]); }
     scene.add(im); world.decor.visible = false; world.artYaw = null;
   }
+  // 会走动的东西：原来的 3D 模型照样算位置和方向，画面上换成图片（没有图的照旧画 3D）
+  const artTwins = new Map();
+  function artNameOf(m) {
+    const k = m.userData.kind;
+    if (k === 'lorry') { const full = m.userData.loads.some(b => b.visible); return full && ART.lorry_full && ART.lorry_full.ready ? 'lorry_full' : 'lorry'; }
+    return k;
+  }
+  function artTwin(m, yaw, pitch, inScene, shown) {
+    const n = m.userData.kind && artNameOf(m), a = n && ART[n];
+    let t = artTwins.get(m);
+    if (!a || !a.ready) return;
+    if (!t || t.userData.n !== n) { if (t) scene.remove(t); t = artMesh(n); t.userData.n = n; scene.add(t); artTwins.set(m, t); }
+    t.visible = shown; m.visible = false;
+    t.position.copy(m.position);
+    // 车头在画面上朝右还是朝左
+    const th = m.rotation.y, dot = Math.cos(th) * Math.cos(yaw) + Math.sin(th) * Math.sin(yaw);
+    if (Math.abs(dot) > 0.12) t.userData.dir = dot > 0 ? 1 : -1;
+    const f = t.userData.face; f.scale.x = t.userData.dir || 1; f.rotation.set(pitch, yaw, 0, 'YXZ');
+  }
+  function syncTwins(yaw, pitch) {
+    const keep = new Set();
+    world.actorMeshes.forEach(m => { keep.add(m); artTwin(m, yaw, pitch, true, true); });
+    if (world.idleLorry) { keep.add(world.idleLorry); artTwin(world.idleLorry, yaw, pitch, true, world.idleLorry.visible); }
+    artTwins.forEach((t, m) => { if (!keep.has(m)) { scene.remove(t); artTwins.delete(m); } });
+  }
+  // 地面的草和泥：自己画的细纹理
+  function groundTex(kind, rx, ry) {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const x = c.getContext('2d'), r = rnd(kind === 'grass' ? 77 : 99);
+    x.fillStyle = kind === 'grass' ? '#dfe6cf' : '#e6d8cb'; x.fillRect(0, 0, 256, 256);
+    const wrap = f => { for (const a of [-256, 0, 256]) for (const b of [-256, 0, 256]) { x.save(); x.translate(a, b); f(); x.restore(); } };
+    for (let i = 0; i < 26; i++) { const px = r() * 256, py = r() * 256, R = 18 + r() * 40, d = r() > 0.5; wrap(() => { const g = x.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, d ? 'rgba(150,175,110,.32)' : 'rgba(255,255,235,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = kind === 'grass' ? g : 'transparent'; x.fillRect(px - R, py - R, R * 2, R * 2); }); }
+    if (kind === 'grass') for (let i = 0; i < 1500; i++) {
+      const px = r() * 256, py = r() * 256, l = 3 + r() * 6, dx = (r() - 0.5) * 4, col = ['rgba(110,140,70,.5)', 'rgba(255,255,225,.55)', 'rgba(150,175,95,.5)'][Math.floor(r() * 3)];
+      x.strokeStyle = col; x.lineWidth = 0.8 + r(); x.beginPath(); x.moveTo(px, py); x.lineTo(px + dx, py - l); x.stroke();
+    } else {
+      for (let i = 0; i < 700; i++) { x.fillStyle = r() > 0.5 ? 'rgba(120,70,40,.28)' : 'rgba(255,240,220,.4)'; const q = 0.6 + r() * 2.2; x.beginPath(); x.ellipse(r() * 256, r() * 256, q * 1.6, q, 0, 0, 7); x.fill(); }
+      [70, 186].forEach(y => { const g = x.createLinearGradient(0, y - 24, 0, y + 24); g.addColorStop(0, 'rgba(110,60,30,0)'); g.addColorStop(0.5, 'rgba(110,60,30,.38)'); g.addColorStop(1, 'rgba(110,60,30,0)'); x.fillStyle = g; x.fillRect(0, y - 24, 256, 48); });
+    }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t;
+  }
   const _am = new T.Matrix4(), _ae = new T.Euler(0, 0, 0, 'YXZ'), _aq = new T.Quaternion(), _ap = new T.Vector3(), _as = new T.Vector3();
   function syncArt() {
     artTime.value = tick * 0.03;
     if (!world.artDecor && ART.palm_ripe.ready) artDecor();
+    if (!world.artTufts && ART.bush.ready) {
+      world.artTufts = [[-0.7, 2.55, 0.42], [16.5, -5.2, 0.8], [-17.6, 1.2, 0.7], [9.5, 6.6, 0.6], [-8.5, 7.0, 0.65]].map(q => { const t = artMesh('bush', q[2]); t.position.set(q[0], 0, q[1]); scene.add(t); return t; });
+    }
+    (world.artTufts || []).forEach(t => t.userData.face.rotation.set(t.userData.face.rotation.x, Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z), 0, 'YXZ'));
     const dx = camera.position.x - controls.target.x, dz = camera.position.z - controls.target.z, dy = camera.position.y - controls.target.y;
     const yaw = Math.atan2(dx, dz), pitch = -Math.atan2(dy, Math.hypot(dx, dz)) * 0.55;
     world.spots.forEach(g => g.children.forEach(c => { const m = c.userData.face; if (m) m.rotation.set(pitch, yaw, 0, 'YXZ'); }));
+    syncTwins(yaw, pitch);
     if (world.artDecor) {
       world.artDecor.count = Math.min(world.decor.count, world.decorMax);
       const key = yaw.toFixed(3) + pitch.toFixed(3);
@@ -1853,7 +1900,7 @@
     [[1.15, 0.62], [1.15, -0.62], [-0.65, 0.62], [-0.65, -0.62], [-1.25, 0.62], [-1.25, -0.62]].forEach(p => {
       const w = wheel(0.3, 0.22); w.position.set(p[0], 0.3, p[1]); g.add(w); wheels.push(w);
     });
-    g.userData = { loads, wheels };
+    g.userData = { loads, wheels, kind: 'lorry' };
     return g;
   }
   function makeBulldozer() {
@@ -1917,9 +1964,9 @@
     sunMesh = new T.Mesh(sph(2.2, 16), new T.MeshBasicMaterial({ color: 0xfde047, fog: false })); scene.add(sunMesh);
 
     // 地面
-    world.ground = mk(new T.PlaneGeometry(160, 160), new T.MeshLambertMaterial({ color: 0x7fbf5d }), false);
+    world.ground = mk(new T.PlaneGeometry(160, 160), new T.MeshLambertMaterial({ color: 0x73a04a, map: groundTex('grass', 40, 40) }), false);
     world.ground.rotation.x = -Math.PI / 2; scene.add(world.ground);
-    world.field = mk(new T.PlaneGeometry(30, 12.5), new T.MeshLambertMaterial({ color: 0x8cc865 }), false);
+    world.field = mk(new T.PlaneGeometry(30, 12.5), new T.MeshLambertMaterial({ color: 0x82ad52, map: groundTex('grass', 8, 3.4) }), false);
     world.field.rotation.x = -Math.PI / 2; world.field.position.set(-1.6, 0.01, -1.7); scene.add(world.field);
 
     // 远山
@@ -1944,16 +1991,17 @@
     scene.add(world.decor);
 
     // 路
-    world.road = mk(new T.PlaneGeometry(60, 1.7), new T.MeshLambertMaterial({ color: 0xb88e64 }), false);
+    world.road = mk(new T.PlaneGeometry(60, 1.9), new T.MeshLambertMaterial({ color: 0xb9774c, map: groundTex('road', 30, 1) }), false);
     world.road.rotation.x = -Math.PI / 2; world.road.position.set(0, 0.03, ROAD_Z); scene.add(world.road);
-    const dashes = new T.Group(); scene.add(dashes);
+    const dashes = new T.Group(); dashes.visible = false; scene.add(dashes);   // 泥路，不画白线
     for (let i = -28; i < 28; i += 1.6) { const d = mk(box(0.8, 0.01, 0.07), M(0xf8f1e4), false); d.position.set(i, 0.045, ROAD_Z); dashes.add(d); }
     world.mud = mk(new T.CircleGeometry(1.1, 16), new T.MeshLambertMaterial({ color: 0x5c3a1e }), false);
     world.mud.rotation.x = -Math.PI / 2; world.mud.scale.set(1.3, 0.8, 1); world.mud.position.set(0, 0.05, ROAD_Z); scene.add(world.mud);
 
     // 小溪
     const pts = [[-0.6, 2.8], [0.3, 3.8], [-0.2, 5.4], [0.5, 6.8], [0.1, 8.4], [0.8, 10.5], [0.4, 13]].map(p => new T.Vector3(p[0], 0.04, p[1]));
-    world.stream = mk(ribbonGeo(new T.CatmullRomCurve3(pts), 0.95), new T.MeshLambertMaterial({ color: 0x38bdf8, emissive: 0x1d6c9a, transparent: true, opacity: 0.9, side: T.DoubleSide }), false);
+    { const bank = mk(ribbonGeo(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(q.x, q.y - 0.012, q.z))), 1.4), new T.MeshBasicMaterial({ color: 0xa98a5a, side: T.DoubleSide }), false); scene.add(bank); }
+    world.stream = mk(ribbonGeo(new T.CatmullRomCurve3(pts), 0.95), new T.MeshBasicMaterial({ color: 0x5fb3cf, side: T.DoubleSide }), false);
     scene.add(world.stream);
     world.bridge = new T.Group(); scene.add(world.bridge);
     const deck = mk(box(1.9, 0.22, 1.9), 0xcbd5e1); deck.position.set(0, 0.12, ROAD_Z); world.bridge.add(deck);
@@ -1961,7 +2009,7 @@
     const pipe = mk(cyl(0.38, 0.38, 2.0, 14), 0x94a3b8); pipe.rotation.x = Math.PI / 2; pipe.position.set(0, 0.02, ROAD_Z); world.bridge.add(pipe);
 
     // C 段水源 / B 段梯田
-    world.water = mk(ribbonGeo(new T.CatmullRomCurve3([[-18, -1.4], [-9, -0.9], [0, -1.6], [8, -0.9], [18, -1.3]].map(p => new T.Vector3(p[0], 0.05, p[1]))), 1.1), new T.MeshLambertMaterial({ color: 0x38bdf8, emissive: 0x1d6c9a, transparent: true, opacity: 0.88, side: T.DoubleSide }), false);
+    world.water = mk(ribbonGeo(new T.CatmullRomCurve3([[-18, -1.4], [-9, -0.9], [0, -1.6], [8, -0.9], [18, -1.3]].map(p => new T.Vector3(p[0], 0.05, p[1]))), 1.1), new T.MeshBasicMaterial({ color: 0x5fb3cf, side: T.DoubleSide }), false);
     scene.add(world.water);
     world.terrace = new T.Group(); scene.add(world.terrace);
     [-6.3, -1.75, 2.4].forEach(z => {
@@ -2102,9 +2150,11 @@
       g.userData.sig = sig;
       while (g.children.length) g.remove(g.children[0]);
       g.userData.crown = null;
-      const patchCol = sp.stage === 0 ? 0x5c9443 : sp.stage < 4 ? 0x9e6c44 : 0x6fae4f;
+      const patchCol = sp.stage === 0 ? 0x76934a : sp.stage < 4 ? 0x9a6440 : 0x76934a;
       const patch = mk(G('patch', () => new T.CircleGeometry(1.55, 20)), M(patchCol), false); patch.rotation.x = -Math.PI / 2; patch.position.y = 0.02; g.add(patch);
-      if (sp.stage === 0) {
+      if (sp.stage === 0 && ART.bush.ready) {
+        g.add(artMesh('bush', 0.94 + (i % 3) * 0.06));
+      } else if (sp.stage === 0) {
         const r = rnd(30 + i), parts = [];
         for (let k = 0; k < 6; k++) parts.push({ geo: G('bush', () => new T.IcosahedronGeometry(1, 1)), m: mat4((r() - 0.5) * 1.6, 0.5 + r() * 0.9, (r() - 0.5) * 1.3, r(), r(), r(), 0.55 + r() * 0.5), color: [0x1f5e2c, 0x2d7a36, 0x3d9444][k % 3] });
         parts.push({ geo: cyl(0.12, 0.16, 1.4, 6), m: mat4(0.2, 0.7, -0.2), color: 0x6b4423 });
@@ -2124,7 +2174,7 @@
           g.add(mk(mergeParts(parts), VCOL));
         }
       } else {
-        const an = kind === 'mature' ? (yellow ? (ripe ? 'palm_yellow_ripe' : 'palm_yellow') : ripe ? 'palm_ripe' : 'palm_bare') : kind === 'young' ? (yellow ? 'palm_young_y' : 'palm_young') : '';
+        const an = kind === 'mature' ? (yellow ? (ripe ? 'palm_yellow_ripe' : 'palm_yellow') : ripe ? 'palm_ripe' : 'palm_bare') : kind === 'young' ? (yellow ? 'palm_young_y' : 'palm_young') : (yellow ? 'palm_seed_y' : 'palm_seed');
         const k = 0.92 + (i % 3) * 0.07, art = an && ART[an].ready ? artMesh(an, kind === 'young' ? k * (0.6 + 0.13 * sp.age) : k) : null;
         if (art) g.add(art);
         else {
@@ -2277,9 +2327,9 @@
     hemiLight.intensity = (rain ? 0.55 : 0.5 + el * 0.15);
     sunMesh.material.color.setHex(0xfde047).lerp(C2.setHex(0xff8a3d), warm * 0.7);
     const p = getPlot();
-    world.ground.material.color.setHex(rain ? 0x5f9a4f : (p.layout === 'terrace' ? 0x78b858 : 0x7fbf5d));
-    world.field.material.color.setHex(rain ? 0x6aa452 : 0x8cc865);
-    world.road.material.color.setHex(rain ? 0x7a593f : 0xb88e64);
+    world.ground.material.color.setHex(rain ? 0x5b8443 : (p.layout === 'terrace' ? 0x6e9a48 : 0x73a04a));
+    world.field.material.color.setHex(rain ? 0x668f47 : 0x82ad52);
+    world.road.material.color.setHex(rain ? 0x855537 : 0xb9774c);
     world.mud.visible = rain && !hasTool('bridge');
     world.bridge.visible = hasTool('bridge');
     world.water.visible = !!p.water;
