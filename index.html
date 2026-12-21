@@ -2952,7 +2952,7 @@
     if (fx.star) state.kidStars = (state.kidStars || 0) + 1;
   }
   // 已经有插图（img/kid_故事id.webp）的小故事；没有的照旧只有文字
-  const KID_IMG = ['homework', 'chores', 'teased'];
+  const KID_IMG = ['homework', 'chores', 'teased', 'pocket', 'phone', 'spend'];
   function kidPic(k) { return KID_IMG.includes(k.id) ? `<div class="idiom-pic"><img src="img/kid_${k.id}.webp" alt="" onerror="this.parentNode.remove()"></div>` : ''; }
   function openKidStory(k) {
     const order = k.c.map((_, i) => i).sort(() => Math.random() - 0.5);
