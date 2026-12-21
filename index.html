@@ -2582,7 +2582,7 @@
       <text x="22" y="34" font-size="13" font-weight="900" fill="#92400e">1 → 2 → 3 → 4 → 5 …</text><text x="252" y="40" font-size="30">🐷</text></svg>`
   };
   // 已经换成图片（img/idiom章.webp）的章；没有的、或图片载不到的，用上面的简单插图
-  const PIC_IMG = [1, 2, 3];
+  const PIC_IMG = [1, 2, 3, 4];
   window.opgPicFail = (el, c) => { el.outerHTML = PIC[c]; };
   function idiomPic(c) { return PIC_IMG.includes(c) ? `<img src="img/idiom${c}.webp" alt="" onerror="opgPicFail(this,${c})">` : PIC[c]; }
   // 每章的成语故事、选择题、好心有好报
