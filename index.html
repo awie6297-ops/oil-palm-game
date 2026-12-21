@@ -1685,6 +1685,71 @@
       return mergeParts(parts);
     });
   }
+  // ================= 第 10 段：去背图片（面向镜头的平面）=================
+  // img/art/名字.webp；h = 在园子里的高度。图没载好或载不到，就用回原来的 3D 模型
+  const ART = { palm_ripe: { h: 4.3 }, palm_bare: { h: 4.3 }, palm_yellow: { h: 4.3 }, palm_yellow_ripe: { h: 4.3 }, palm_young: { h: 2.3 }, palm_young_y: { h: 2.3, src: 'palm_young', tint: 0xe8d060 } };
+  const artTime = { value: 0 }, artMats = [];
+  Object.keys(ART).forEach(n => {
+    const a = ART[n], im = new Image();
+    im.onload = () => {
+      a.ratio = im.naturalWidth / im.naturalHeight;
+      const tex = new T.Texture(im); tex.needsUpdate = true; tex.anisotropy = 4;
+      a.mat = new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: T.DoubleSide });
+      if (/^palm/.test(n)) a.mat.onBeforeCompile = sh => {   // 树顶随风弯
+        sh.uniforms.uT = artTime;
+        sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          float ph = modelMatrix[3].x * 0.7 + modelMatrix[3].z;
+          #ifdef USE_INSTANCING
+            ph += instanceMatrix[3].x * 0.7 + instanceMatrix[3].z;
+          #endif
+          transformed.x += sin(uT + ph) * 0.05 * uv.y * uv.y + sin(uT * 2.3 + ph * 1.7 + uv.x * 5.0) * 0.012 * uv.y;`);
+      };
+      a.mat.userData.tint = a.tint ? new T.Color(a.tint) : null; artMats.push(a.mat);
+      a.geo = new T.PlaneGeometry(a.h * a.ratio, a.h, 6, 6); a.geo.translate(0, a.h / 2, 0);
+      a.ready = true;
+      if (world.spots) world.spots.forEach(g => { g.userData.sig = ''; });
+    };
+    im.src = 'img/art/' + (a.src || n) + '.webp';
+  });
+  const artFaces = new Set();
+  function artMesh(n, scale = 1) {
+    const m = new T.Mesh(ART[n].geo, ART[n].mat); m.scale.setScalar(scale); m.userData.art = true;
+    const g = new T.Group(), sh = new T.Mesh(G('blob', () => new T.CircleGeometry(1, 20)), artShadow);
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.05; sh.scale.set(ART[n].h * ART[n].ratio * 0.3, ART[n].h * 0.2, 1);
+    g.add(m); g.add(sh); g.userData.face = m;
+    return g;
+  }
+  const artShadow = new T.MeshBasicMaterial({ color: 0x1f3d14, transparent: true, opacity: 0.28, depthWrite: false });
+  // 背景的油棕林也换成图片
+  function artDecor() {
+    if (!world.decor || world.artDecor) return;
+    const n = world.decorMax, im = new T.InstancedMesh(ART.palm_ripe.geo, ART.palm_ripe.mat, n);
+    im.frustumCulled = false; world.artDecor = im; world.artPos = [];
+    const M4 = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3();
+    for (let i = 0; i < n; i++) { world.decor.getMatrixAt(i, M4); M4.decompose(P, Q, S); world.artPos.push([P.x, P.z, S.y, i % 2 ? 1 : -1]); }
+    scene.add(im); world.decor.visible = false; world.artYaw = null;
+  }
+  const _am = new T.Matrix4(), _ae = new T.Euler(0, 0, 0, 'YXZ'), _aq = new T.Quaternion(), _ap = new T.Vector3(), _as = new T.Vector3();
+  function syncArt() {
+    artTime.value = tick * 0.03;
+    if (!world.artDecor && ART.palm_ripe.ready) artDecor();
+    const dx = camera.position.x - controls.target.x, dz = camera.position.z - controls.target.z, dy = camera.position.y - controls.target.y;
+    const yaw = Math.atan2(dx, dz), pitch = -Math.atan2(dy, Math.hypot(dx, dz)) * 0.55;
+    world.spots.forEach(g => g.children.forEach(c => { const m = c.userData.face; if (m) m.rotation.set(pitch, yaw, 0, 'YXZ'); }));
+    if (world.artDecor) {
+      world.artDecor.count = Math.min(world.decor.count, world.decorMax);
+      const key = yaw.toFixed(3) + pitch.toFixed(3);
+      if (world.artYaw !== key) {
+        world.artYaw = key; _ae.set(pitch, yaw, 0); _aq.setFromEuler(_ae);
+        world.artPos.forEach((p, i) => world.artDecor.setMatrixAt(i, _am.compose(_ap.set(p[0], 0, p[1]), _aq, _as.set(p[2] * p[3], p[2], p[2]))));
+        world.artDecor.instanceMatrix.needsUpdate = true;
+      }
+    }
+    // 跟着早晚和下雨变亮变暗
+    const b = state.isRain ? 0.72 : 1;
+    const c = C1.copy(sunLight.color).lerp(C2.setHex(0xffffff), 0.6).multiplyScalar(b * 1.06);
+    artMats.forEach(m => { m.color.copy(c); if (m.userData.tint) m.color.multiply(m.userData.tint); });
+  }
   function oneBunchGeo() {
     return G('bunch1', () => {
       const parts = [], r = rnd(3);
@@ -2032,7 +2097,7 @@
     const yellow = sp.stage === 4 && p.food < 35;
     const ripe = kind === 'mature' && sp.ripe && p.ripeFruit >= 0.4;
     const weedLv = sp.stage === 4 && p.weed >= 30 && sp.weedAmt !== 0 ? Math.min(3, Math.floor(p.weed / 25)) : 0;
-    const sig = [p.id, kind, yellow, ripe, weedLv].join('|');
+    const sig = [p.id, kind, kind === 'young' ? sp.age : '', yellow, ripe, weedLv].join('|');
     if (g.userData.sig !== sig) {
       g.userData.sig = sig;
       while (g.children.length) g.remove(g.children[0]);
@@ -2059,11 +2124,16 @@
           g.add(mk(mergeParts(parts), VCOL));
         }
       } else {
+        const an = kind === 'mature' ? (yellow ? (ripe ? 'palm_yellow_ripe' : 'palm_yellow') : ripe ? 'palm_ripe' : 'palm_bare') : kind === 'young' ? (yellow ? 'palm_young_y' : 'palm_young') : '';
+        const k = 0.92 + (i % 3) * 0.07, art = an && ART[an].ready ? artMesh(an, kind === 'young' ? k * (0.6 + 0.13 * sp.age) : k) : null;
+        if (art) g.add(art);
+        else {
         const pg = palmGeo(kind, yellow, 1 + i);
         if (pg.trunk) g.add(mk(pg.trunk, VCOL));
         const crown = mk(pg.crown, VCOL); crown.position.y = pg.top; g.add(crown);
         g.userData.crown = crown;
         if (ripe) { const bn = mk(bunchGeo(), VCOL); bn.position.y = pg.top; g.add(bn); }
+        }
         if (weedLv) {
           const r = rnd(90 + i), parts = [];
           for (let k = 0; k < 8 + weedLv * 6; k++) { const a = r() * 6.28, d = 0.7 + r() * 0.8; parts.push({ geo: G('weedCone', () => new T.ConeGeometry(0.09, 1, 5)), m: mat4(Math.cos(a) * d, 0.2 * weedLv, Math.sin(a) * d, (r() - 0.5) * 0.5, 0, (r() - 0.5) * 0.5, 1, 0.3 + weedLv * 0.18, 1), color: k % 2 ? 0x3f6212 : 0x65a30d }); }
@@ -3842,7 +3912,7 @@
   function render3D() {
     const p = getPlot();
     for (let i = 0; i < 6; i++) syncSpot(i, p);
-    syncHouse(); syncFamily(); syncStation(); syncLorryIdle(); syncUncle(); syncActors(); syncFruits(); syncSky();
+    syncHouse(); syncFamily(); syncStation(); syncLorryIdle(); syncUncle(); syncActors(); syncFruits(); syncSky(); syncArt();
     if (fly) {
       const k = Math.min(1, (performance.now() - fly.start) / fly.ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       camera.position.lerpVectors(fly.fromP, fly.toP, e);
