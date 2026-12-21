@@ -52,7 +52,11 @@
     max-width: 1160px; margin: 0 auto; display: flex; align-items: center;
     justify-content: space-between; gap: 6px; flex-wrap: wrap;
   }
-  .brand { display: flex; align-items: center; gap: 7px; }
+  .brand { display: flex; align-items: center; gap: 7px; flex: 1 1 auto; min-width: 0; } .brand > div:nth-child(2) { min-width: 0; }
+  .share-top { margin-left: auto; flex: 0 0 auto; background: #f59e0b; color: #fff; font-size: 14px; font-weight: 900; border-radius: 999px; padding: 9px 13px; box-shadow: 0 3px 0 #b45309; white-space: nowrap; }
+  .share-top.ts-share { position: absolute; top: max(16px, calc(env(safe-area-inset-top) + 4px)); right: 66px; z-index: 2; margin: 0; }
+  @media (max-width: 379px) { .share-top.ts-share { right: 62px; font-size: 12.5px; padding: 9px 8px; } }
+  @media (max-width: 349px) { .share-top.ts-share { top: auto; bottom: 12px; right: 12px; } }
   .brand-icon {
     width: 30px; height: 30px; border-radius: 9px;
     background: linear-gradient(135deg, #2ec168, #198242);
@@ -448,7 +452,6 @@
   .ts-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .ts-row:empty { display: none; }
   .ts-row .ts-switch { font-size: 16px; padding: 9px 16px; }
-  .ts-board { max-height: 38vh; overflow-y: auto; flex: 0 0 auto; }
   .uncle-pic { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid #16a34a; background: #dcfce7; }
   .ts-content { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center;
     padding: max(22px, env(safe-area-inset-top)) 14px 64px; }
@@ -493,10 +496,16 @@
   .ts-meta { font-size: 14px; font-weight: 800; color: #475569; }
   .ts-meta.money { color: #b45309; }
   .ts-meta.new { color: #16a34a; }
-  .ts-board { margin-top: 14px; width: 100%; max-width: 420px; background: rgba(255,255,255,0.9); border-radius: 16px; padding: 10px 14px; }
-  .ts-board-h { font-size: 15px; font-weight: 900; color: #14532d; margin-bottom: 4px; }
-  .ts-board-row { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; padding: 3px 0; color: #1f2937; }
-  .ts-board-row b { color: #92400e; }
+  .rk-top { background: #f0fdf4; border: 1px solid #86efac; border-radius: 12px; padding: 8px 10px; font-size: 15px; color: #14532d; margin-bottom: 8px; }
+  .rk-list { max-height: 48vh; overflow-y: auto; -webkit-overflow-scrolling: touch; text-align: left; }
+  .rk-row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-bottom: 1px solid #e5e7eb; color: #1f2937; }
+  .rk-row.me { background: #fef9c3; border-radius: 10px; }
+  .rk-no { flex: 0 0 30px; text-align: center; font-size: 17px; font-weight: 900; color: #64748b; }
+  .rk-n { flex: 1; min-width: 0; font-size: 16px; font-weight: 900; overflow-wrap: anywhere; }
+  .rk-n small { display: inline-block; margin-left: 5px; background: #16a34a; color: #fff; font-size: 11px; border-radius: 999px; padding: 1px 7px; }
+  .rk-c { text-align: right; font-size: 15px; color: #92400e; font-variant-numeric: tabular-nums; } .rk-c small { display: block; font-size: 11.5px; color: #64748b; }
+  .rk-on { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
+  .rk-msg { font-size: 12.5px; color: #64748b; margin-top: 7px; }
   .ts-menu-btn { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 2; width: 46px; height: 46px; border-radius: 50%;
     background: rgba(255,255,255,0.92); font-size: 22px; box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
   .ts-menu { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 54px); right: 12px; z-index: 3; display: none; flex-direction: column;
@@ -579,15 +588,16 @@
           <span class="pill chap" id="hudChapter">📖 1/6</span>
         </div>
       </div>
+      <button class="share-top" id="btnShare" data-i18n="shareBtn">📤 分享</button>
     </div>
     <div class="hud-right">
       <div class="stat-pill money">💰 <span id="hudCash">RM 1,000</span></div>
       <div class="stat-pill star" title="好名声与口碑">🤝 <span id="hudRep">20</span></div><div class="stat-pill star">⭐ <span id="hudBadges">0/12</span></div>
       <button class="save-btn" id="btnSave" title="保存当前进度" data-i18n="save">💾 存档</button>
+      <button class="icon-btn" id="btnRank" title="榜单">🏆</button>
       <button class="icon-btn" id="btnSwitch" title="切换小园主/登录页">👤</button>
       <button class="icon-btn" id="btnDadDash" title="爸爸后台：查看全员进度">📊</button>
       <button class="icon-btn" id="btnSettings" title="自定义玩家名字">⚙️</button>
-      <button class="icon-btn" id="btnShare" title="复制游戏链接分享给朋友">📤</button>
       <button class="icon-btn" id="btnLang" title="语言 Language Bahasa">🌐</button>
       <button class="icon-btn" id="btnMute" title="开关声音">🔊</button>
       <button class="icon-btn" id="btnReset" title="重新开始">🔄</button>
@@ -660,15 +670,15 @@
     </div>
     <div class="ts-gap"></div>
     <div class="ts-start" id="tsStart"></div>
-    <div class="ts-board" id="tsBoard"></div>
   </div>
   <div class="ts-lang" id="tsLang"><button data-lang="zh">华文</button><button data-lang="en">English</button><button data-lang="ms">Melayu</button></div>
+  <button class="share-top ts-share" id="tsShareTop" data-i18n="shareBtn">📤 分享</button>
   <button class="ts-menu-btn" id="tsMenuBtn" title="大人用的设定">⚙️</button>
   <div class="ts-menu" id="tsMenu">
     <button id="tsDad" data-i18n="tsDad">📊 爸爸后台</button>
     <button id="tsNames" data-i18n="tsNames">✏️ 改名字</button>
     <button id="tsShare" data-i18n="tsShare">📤 分享游戏</button>
-    <button id="tsFam" data-i18n="tsFam">☁️ 家人一起玩（家庭码）</button>
+    <button id="tsFam" data-i18n="tsFam">📱 换手机接着玩</button>
   </div>
 </div>
 
@@ -699,7 +709,7 @@
 </div>
 
 <script>
-/* ===== 云端存档（家庭码）— 小小油棕园主 ===== */
+/* ===== 云端存档 — 小小油棕园主（每部手机自动存，不用输入任何码；榜单全部人一个）===== */
 (function () {
   var SB_URL = 'https://miydogedtthswibetngj.supabase.co';
   var SB_KEY = 'sb_publishable_amPqTCii7bg5J1WRa7V5eQ_zhJRKM71';
@@ -734,7 +744,7 @@
     lsDel(SINCE_KEY);
   }
   var fam = cleanCode(lsGet(FAM_KEY));
-  // 不用家庭码也能玩：第一次打开自动配一个（看不到），家人用「分享 → 家人」的链接就会接上同一个
+  // 不用家庭码也能玩：第一次打开自动配一个（看不到），换手机用「换手机接着玩」的链接就会接上同一个
   if (!fam) { fam = newCode(); lsSet(FAM_KEY, fam); lsDel(SINCE_KEY); }
 
   function rpc(name, body, sync) {
@@ -864,50 +874,19 @@
     document.body.appendChild(m);
     return m;
   }
-  function setFamily(code) {
-    lsSet(FAM_KEY, code);
-    lsDel(SINCE_KEY);
-    var u = new URL(location.href); u.searchParams.delete('fam');
-    location.replace(u.toString());
-  }
-
-  function askFamily(canClose) {
+  // 换手机接着玩：把自己的链接传给自己（不用记码）
+  function showMoveInfo() {
+    var u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('fam', fam);
     var m = modal(
-      '<h3>☁️ ' + t3('云端存档', 'Cloud save', 'Simpanan awan') + '</h3>' +
-      '<div>' + t3('用<b>家庭码</b>保存进度。<br>同一个家庭码，换手机也能接着玩。', 'Progress is saved with a <b>family code</b>.<br>Use the same code on another phone to keep playing.', 'Kemajuan disimpan dengan <b>kod keluarga</b>.<br>Guna kod yang sama di telefon lain untuk terus bermain.') + '</div>' +
-      '<button class="b1" id="opgNew">🏡 ' + t3('我是新家庭（开新家庭码）', 'New family (make a new code)', 'Keluarga baharu (buat kod baharu)') + '</button>' +
-      '<button class="b2" id="opgJoin">🔑 ' + t3('我有家庭码（输入）', 'I have a family code', 'Saya ada kod keluarga') + '</button>' +
-      (canClose ? '<button class="b3" id="opgClose">' + t3('关闭', 'Close', 'Tutup') + '</button>' : ''));
-    m.querySelector('#opgNew').onclick = function () {
-      var c = newCode();
-      m.querySelector('.opg-box').innerHTML =
-        '<h3>' + t3('你的家庭码', 'Your family code', 'Kod keluarga kamu') + '</h3><div class="opg-code">' + c + '</div>' +
-        '<div>' + t3('请记下来。家人用同一个码就能一起看进度。', 'Write it down. Family members using the same code share progress.', 'Catat kod ini. Ahli keluarga yang guna kod sama boleh kongsi kemajuan.') + '</div>' +
-        '<button class="b1" id="opgOk">' + t3('好，开始玩', 'OK, let\'s play', 'OK, jom main') + '</button>';
-      m.querySelector('#opgOk').onclick = function () { setFamily(c); };
+      '<h3>📱 ' + t3('换手机接着玩', 'Continue on another phone', 'Sambung di telefon lain') + '</h3>' +
+      '<div>' + t3('进度已经自动保存。把你的<b>专用链接</b>传给自己，在新手机打开，就能接着玩。', 'Your progress saves by itself. Send your <b>own link</b> to yourself and open it on the new phone.', 'Kemajuan disimpan sendiri. Hantar <b>pautan kamu</b> kepada diri sendiri dan buka di telefon baharu.') + '</div>' +
+      '<div style="color:#b45309;font-size:14px;margin-top:6px">⚠️ ' + t3('这个链接不要传给别人，不然他会玩到你的进度。请朋友来玩，用「分享游戏」。', 'Do not send this link to others, or they will play your save. To invite friends, use "Share game".', 'Jangan hantar pautan ini kepada orang lain. Untuk ajak kawan, guna "Kongsi permainan".') + '</div>' +
+      '<button class="b1" id="opgCopy">📋 ' + t3('复制我的专用链接', 'Copy my own link', 'Salin pautan saya') + '</button><button class="b3" id="opgClose">' + t3('关闭', 'Close', 'Tutup') + '</button>');
+    m.querySelector('#opgCopy').onclick = function () {
+      var b = this, ok = function () { b.textContent = '✅ ' + t3('复制好了', 'Copied', 'Sudah disalin'); };
+      var old = function () { var t = document.createElement('textarea'); t.value = u.toString(); document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) {} t.remove(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u.toString()).then(ok, old); else old();
     };
-    m.querySelector('#opgJoin').onclick = function () {
-      m.querySelector('.opg-box').innerHTML =
-        '<h3>' + t3('输入家庭码', 'Enter family code', 'Masukkan kod keluarga') + '</h3><input id="opgIn" maxlength="20" placeholder="' + t3('例如', 'e.g.', 'cth') + ' AB3K9XQ2">' +
-        '<div id="opgErr" style="color:#dc2626;min-height:22px"></div>' +
-        '<button class="b1" id="opgGo">' + t3('加入', 'Join', 'Sertai') + '</button><button class="b3" id="opgBack">' + t3('返回', 'Back', 'Kembali') + '</button>';
-      m.querySelector('#opgGo').onclick = function () {
-        var c = cleanCode(m.querySelector('#opgIn').value);
-        if (c.length < 6) { m.querySelector('#opgErr').textContent = t3('家庭码最少 6 个字', 'The code needs at least 6 characters', 'Kod perlu sekurang-kurangnya 6 aksara'); return; }
-        setFamily(c);
-      };
-      m.querySelector('#opgBack').onclick = function () { m.remove(); askFamily(canClose); };
-    };
-    var cl = m.querySelector('#opgClose');
-    if (cl) cl.onclick = function () { m.remove(); };
-  }
-
-  function showFamilyInfo() {
-    var m = modal(
-      '<h3>☁️ ' + t3('家庭码', 'Family code', 'Kod keluarga') + '</h3><div class="opg-code">' + fam + '</div>' +
-      '<div>' + (online ? t3('✅ 已连接云端，进度会自动保存', '✅ Connected — progress saves automatically', '✅ Bersambung — kemajuan disimpan secara automatik') : t3('⚠️ 现在没网，进度先存在手机，有网会自动上传', '⚠️ No internet now. Progress is kept on this phone and uploads later.', '⚠️ Tiada internet. Kemajuan disimpan di telefon dan dimuat naik kemudian.')) + '</div>' +
-      '<button class="b2" id="opgSwitch">' + t3('换别的家庭码', 'Use another code', 'Guna kod lain') + '</button><button class="b3" id="opgClose">' + t3('关闭', 'Close', 'Tutup') + '</button>');
-    m.querySelector('#opgSwitch').onclick = function () { m.remove(); askFamily(true); };
     m.querySelector('#opgClose').onclick = function () { m.remove(); };
   }
 
@@ -922,33 +901,20 @@
     noticeShown = true;
     var b = document.createElement('button');
     b.id = 'opgRefresh';
-    b.textContent = t3('🔄 家人有新进度，按这里更新', '🔄 Family has new progress — tap to update', '🔄 Keluarga ada kemajuan baharu — tekan untuk kemas kini');
+    b.textContent = t3('🔄 有新进度，按这里更新', '🔄 New progress — tap to update', '🔄 Ada kemajuan baharu — tekan untuk kemas kini');
     b.onclick = function () { flush(); setTimeout(function () { location.reload(); }, 600); };
     document.body.appendChild(b);
   }
 
-  // 分享：给家人（带家庭码）或给朋友（自己开新家庭）
-  window.opgFamilyInfo = function () { if (fam) showFamilyInfo(); else askFamily(true); };
-  window.opgShare = function (doShare) {
-    var base = new URL(location.href); base.searchParams.delete('fam');
-    if (!fam) { doShare(base.toString()); return; }
-    var m = modal(
-      '<h3>📤 ' + t3('分享给谁？', 'Share with whom?', 'Kongsi dengan siapa?') + '</h3>' +
-      '<button class="b1" id="opgFam">👨‍👩‍👧 ' + t3('家人（一起用同一个进度）', 'Family (same progress)', 'Keluarga (kemajuan sama)') + '</button>' +
-      '<button class="b2" id="opgFri">🧑‍🤝‍🧑 ' + t3('朋友（他们自己开新家庭）', 'Friends (their own new family)', 'Kawan (keluarga baharu sendiri)') + '</button>' +
-      '<button class="b3" id="opgClose">' + t3('取消', 'Cancel', 'Batal') + '</button>');
-    m.querySelector('#opgFam').onclick = function () {
-      m.remove(); var u = new URL(base); u.searchParams.set('fam', fam); doShare(u.toString());
-    };
-    m.querySelector('#opgFri').onclick = function () { m.remove(); doShare(base.toString()); };
-    m.querySelector('#opgClose').onclick = function () { m.remove(); };
-  };
+  window.opgMoveInfo = showMoveInfo;
+  // 分享：谁有这个链接都可以玩，自动上榜（一定拿掉 fam，不然朋友会玩到自己的存档）
+  window.opgShare = function (doShare) { var u = new URL(location.href); u.search = ''; u.hash = ''; doShare(u.toString()); };
+  // 全部玩家的榜单（只读）
+  window.opgBoard = function () { return rpc('opg_board', { p_fam: fam }); };
 
   function initUI() {
-    if (!fam) { askFamily(false); return; }
     badge = document.createElement('div');
     badge.id = 'opgBadge';
-    badge.onclick = showFamilyInfo;
     document.body.appendChild(badge);
     setBadge();
   }
@@ -980,10 +946,11 @@
     tsBadge: ['🌴 3D 油棕园', '🌴 3D Oil Palm Farm', '🌴 Ladang Sawit 3D'],
     tsTitle: ['小小油棕园主', 'Little Palm Planter', 'Pekebun Sawit Cilik'],
     tsSub: ['跟着四眼仔伯伯，从一片老芭做到百万园主！', 'Follow Uncle Four-Eyes from one old plot to a million!', 'Ikut Pak Cik Empat Mata, dari satu lot lama hingga jutawan!'],
+    shareBtn: ['📤 分享', '📤 Share', '📤 Kongsi'],
     tsDad: ['📊 爸爸后台', '📊 Parents\' page', '📊 Halaman ibu bapa'],
     tsNames: ['✏️ 改名字', '✏️ Edit names', '✏️ Tukar nama'],
     tsShare: ['📤 分享游戏', '📤 Share game', '📤 Kongsi permainan'],
-    tsFam: ['☁️ 家人一起玩（家庭码）', '☁️ Play with family (family code)', '☁️ Main bersama keluarga (kod keluarga)']
+    tsFam: ['📱 换手机接着玩', '📱 Continue on another phone', '📱 Sambung di telefon lain']
   };
   function S(k) { const a = STR[k]; return a ? tr(a[0], a[1], a[2]) : k; }
   function applyStatic() {
@@ -6361,6 +6328,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
   });
   document.getElementById('btnNextMonth').addEventListener('click', nextMonth);
   document.getElementById('btnSave').addEventListener('click', () => saveState(true));
+  document.getElementById('btnRank').addEventListener('click', () => { if (!busy) openRank(); });
   document.getElementById('btnSwitch').addEventListener('click', () => {
     if (busy) return;
     saveState();
@@ -6422,14 +6390,14 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     if (navigator.share && /^https?:/i.test(url)) {
       navigator.share({
         title: S('tsTitle'),
-        text: tr('一起来玩《小小油棕园主》，学投资理财、懂感恩孝顺、挑战百万富翁！还可以自定义孩子名字哦！', 'Play "Little Palm Planter" — learn about money, gratitude and kindness, and aim for a million!', 'Main "Pekebun Sawit Cilik" — belajar tentang wang, bersyukur dan berbuat baik, dan cuba jadi jutawan!'),
+        text: tr('一起来玩《小小油棕园主》！打开链接，打自己的名字就能玩，看谁的钱最多，排在榜单第一名！', 'Play "Little Palm Planter" — learn about money, gratitude and kindness, and aim for a million!', 'Main "Pekebun Sawit Cilik" — belajar tentang wang, bersyukur dan berbuat baik, dan cuba jadi jutawan!'),
         url
       }).catch(() => {});
       return;
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(
-        () => toast(tr('📤 已复制游戏链接！发给朋友打开后也能自定义名字独立玩！', '📤 Link copied! Friends can open it and play on their own!', '📤 Pautan disalin! Kawan boleh buka dan main sendiri!'), 'good'),
+        () => toast(tr('📤 已复制游戏链接！朋友打开就能玩，打自己的名字，自动上榜！', '📤 Link copied! Friends can open it and play on their own!', '📤 Pautan disalin! Kawan boleh buka dan main sendiri!'), 'good'),
         () => fallbackCopy(url)
       );
     } else {
@@ -6739,6 +6707,39 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     return getPlayerList().find(x => !getSlotData(x.id, x.n)) || null;
   }
 
+  // ---------- 2026-12-22 四眼仔：一个榜单。有链接就能玩，自动用名字上榜；看得到有几个人在玩 ----------
+  let rankData = null, rankTimer = 0;
+  function setRankBtn() {
+    const b = document.getElementById('tsRank'); if (!b) return;
+    b.textContent = tr('🏆 榜单', '🏆 Ranking', '🏆 Carta') + (rankData ? tr(` · ${rankData.total} 人在玩`, ` · ${rankData.total} players`, ` · ${rankData.total} pemain`) : '');
+  }
+  function loadRank() {
+    if (!window.opgBoard) return Promise.resolve(null);
+    return window.opgBoard().then(d => { if (d && Array.isArray(d.list)) rankData = d; return d; });
+  }
+  function rankHtml() {
+    if (!rankData) return `<div class="rk-msg">${tr('现在没网，看不到榜单。有网再打开看看。', 'No internet right now. Please try again later.', 'Tiada internet sekarang. Cuba lagi nanti.')}</div>`;
+    const cur = document.getElementById('titleScreen').classList.contains('open') ? (lastPlayer() || {}).id : state.slotId;
+    const row = x => `<div class="rk-row ${x.me ? 'me' : ''}"><span class="rk-no">${['🥇', '🥈', '🥉'][x.r - 1] || x.r}</span><span class="rk-n">${escapeHtml(x.n)}${x.w ? ' 👑' : ''}${x.on ? ' <i class="rk-on"></i>' : ''}${x.me && x.me === cur ? `<small>${tr('这是你', 'You', 'Kamu')}</small>` : ''}</span><span class="rk-c"><b>RM ${Number(x.c || 0).toLocaleString()}</b><small>${tr(`第 ${x.m} 个月`, `Month ${x.m}`, `Bulan ${x.m}`)}</small></span></div>`;
+    return `<div class="rk-top">👥 ${tr(`一共 <b>${rankData.total}</b> 个人在玩`, `<b>${rankData.total}</b> players in all`, `<b>${rankData.total}</b> pemain semuanya`)}　<i class="rk-on"></i> ${tr(`现在 <b>${rankData.now}</b> 个人在线`, `<b>${rankData.now}</b> online now`, `<b>${rankData.now}</b> dalam talian`)}</div>
+      <div class="rk-list">${rankData.list.map(row).join('')}</div>
+      <div class="rk-msg">${tr('按现金排名 · 👑 = 到过 RM 1,000 万', 'Ranked by cash · 👑 = reached RM 10 million', 'Ikut wang tunai · 👑 = pernah capai RM 10 juta')}</div>`;
+  }
+  function openRank() {
+    clearInterval(rankTimer);
+    showModal({
+      icon: '🏆', title: tr('油棕园主榜单', 'Palm planter ranking', 'Carta pekebun sawit'),
+      body: `<div id="rkBody">${rankData ? rankHtml() : `<div class="rk-msg">${tr('正在读榜单……', 'Loading…', 'Memuatkan…')}</div>`}</div>`,
+      choices: [
+        { label: tr('📤 叫朋友一起来玩', '📤 Invite friends', '📤 Ajak kawan'), btnClass: 'btn-3d blue', onClick: () => shareGameLink() },
+        { label: tr('关闭', 'Close', 'Tutup'), btnClass: 'btn-3d', onClick: null }
+      ]
+    });
+    const go = () => loadRank().then(() => { const el = document.getElementById('rkBody'); if (!el) return; const l = el.querySelector('.rk-list'), y = l ? l.scrollTop : 0; el.innerHTML = rankHtml(); const l2 = el.querySelector('.rk-list'); if (l2) l2.scrollTop = y; setRankBtn(); });
+    go();   // 注意：这里不可以 saveState()，开场时 state 还是空的，会盖掉 p1 的存档
+    rankTimer = setInterval(() => { if (!document.getElementById('rkBody') || !document.getElementById('modalBg').classList.contains('open')) { clearInterval(rankTimer); return; } go(); }, 15000);
+  }
+
   function promptNameSelect() {
     const ts = document.getElementById('titleScreen');
     const list = getPlayerList();
@@ -6752,29 +6753,18 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     document.getElementById('tsPlay').addEventListener('click', () => last ? startPlayer(last.id) : startNewPlayer());
     document.getElementById('tsWho')?.addEventListener('click', openWhoModal);
 
-    const board = list.map(x => ({ ...x, d: getSlotData(x.id, x.n) })).filter(x => x.d).sort((a, b) => b.d.cash - a.d.cash);
-    const bEl = document.getElementById('tsBoard');
-    const hall = hallList().slice().sort((a, b) => String(a.at).localeCompare(String(b.at)));
-    bEl.style.display = board.length > 1 || hall.length ? 'block' : 'none';
-    bEl.innerHTML = board.length <= 1 ? '' : `<div class="ts-board-h">${tr('🏆 家族荣誉榜', '🏆 Family leaderboard', '🏆 Carta keluarga')}</div>` + board.slice(0, 15).map((x, i) =>
-      `<div class="ts-board-row"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${x.ico} ${escapeHtml(x.n)}</span><b>RM ${Number(x.d.cash || 0).toLocaleString()}</b></div>`).join('');
-    if (hall.length) bEl.innerHTML += `<div class="ts-board-h"${board.length > 1 ? ' style="margin-top:8px"' : ''}>${L2(['👑 千万富翁纪念榜', '👑 Multi-millionaire hall of fame'])}</div>` + hall.map(h =>
-      `<div class="ts-board-row"><span>👑 ${escapeHtml(h.n || '')}</span><b style="font-size:12px">${fmtWhen(h.at)} · ${L2(['第', 'M'])}${h.m}${L2(['月', ''])}</b></div>`).join('');
-
-    // 荣誉榜收起来，按一下才打开，不挡住主画面
+    // 一个榜单，全部玩家一起排
     const tsRow = document.createElement('div');
     tsRow.className = 'ts-row';
     const whoBtn = document.getElementById('tsWho');
     if (whoBtn) tsRow.appendChild(whoBtn);
-    if (bEl.innerHTML) {
-      const rk = document.createElement('button');
-      rk.className = 'ts-switch'; rk.id = 'tsRank';
-      rk.textContent = tr('🏆 荣誉榜', '🏆 Leaderboard', '🏆 Carta');
-      rk.addEventListener('click', () => { bEl.style.display = bEl.style.display === 'none' ? 'block' : 'none'; });
-      tsRow.appendChild(rk);
-    }
-    bEl.style.display = 'none';
+    const rk = document.createElement('button');
+    rk.className = 'ts-switch'; rk.id = 'tsRank';
+    rk.addEventListener('click', openRank);
+    tsRow.appendChild(rk);
     box.appendChild(tsRow);
+    setRankBtn();
+    loadRank().then(setRankBtn);
 
     document.getElementById('tsMenu').classList.remove('open');
     document.getElementById('modalBg').classList.remove('open');
@@ -6807,7 +6797,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
   function startNewPlayer() {
     const slot = freeSlot();
     if (!slot) {
-      showModal({ icon: '😅', title: tr('位子满了', 'No free spots', 'Tiada tempat kosong'), body: tr('这个家庭已经有 15 个人在玩了。请爸爸妈妈在 ⚙️ 爸爸后台 或 改名字 里整理一下。', '15 people already play in this family. Ask a parent to tidy up in ⚙️ settings.', '15 orang sudah bermain dalam keluarga ini. Minta ibu bapa kemas di ⚙️ tetapan.') });
+      showModal({ icon: '😅', title: tr('位子满了', 'No free spots', 'Tiada tempat kosong'), body: tr('这部手机已经有 15 个人在玩了。请爸爸妈妈在 ⚙️ 爸爸后台 或 改名字 里整理一下。', '15 people already play in this family. Ask a parent to tidy up in ⚙️ settings.', '15 orang sudah bermain dalam keluarga ini. Minta ibu bapa kemas di ⚙️ tetapan.') });
       return;
     }
     const custom = loadCustomNames(); custom[slot.id] = '新园主';
@@ -6818,7 +6808,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
   function askPlayerName(pid) {
     document.getElementById('mIcon').textContent = '🌱';
     document.getElementById('mTitle').textContent = tr('欢迎来到油棕园！你叫什么名字？', 'Welcome to the farm! What is your name?', 'Selamat datang ke ladang! Siapa nama kamu?');
-    document.getElementById('mBody').innerHTML = tr('打你的名字，以后打开游戏就会记得你。', 'Type your name so the game remembers you.', 'Taip nama kamu supaya permainan ingat kamu.');
+    document.getElementById('mBody').innerHTML = tr('打你的名字，会出现在 🏆 榜单上，大家都看得到。<br>小朋友用小名就好，不用打全名。', 'Type your name. Everyone can see it on the 🏆 ranking.<br>Kids: a nickname is best, not your full name.', 'Taip nama kamu. Semua orang nampak di 🏆 carta.<br>Kanak-kanak: guna nama panggilan sahaja.');
     document.getElementById('mTip').style.display = 'none';
     const cWrap = document.getElementById('mChoices');
     cWrap.innerHTML = `<input class="name-input" id="newName" maxlength="10" placeholder="${tr('例如：小明', 'e.g. Amy', 'cth: Aina')}" autocomplete="off">
@@ -6873,8 +6863,9 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     document.getElementById('titleScreen').addEventListener('click', e => { if (!menu.contains(e.target)) menu.classList.remove('open'); });
     document.getElementById('tsDad').addEventListener('click', () => { menu.classList.remove('open'); openDadDashboardModal(true); });
     document.getElementById('tsNames').addEventListener('click', () => { menu.classList.remove('open'); openNameSettingsModal(true); });
+    document.getElementById('tsShareTop').addEventListener('click', () => { menu.classList.remove('open'); shareGameLink(); });
     document.getElementById('tsShare').addEventListener('click', () => { menu.classList.remove('open'); shareGameLink(); });
-    document.getElementById('tsFam').addEventListener('click', () => { menu.classList.remove('open'); if (window.opgFamilyInfo) window.opgFamilyInfo(); });
+    document.getElementById('tsFam').addEventListener('click', () => { menu.classList.remove('open'); if (window.opgMoveInfo) window.opgMoveInfo(); });
     document.getElementById('btnCamReset').addEventListener('click', () => { if (has3D) resetCamera(true); });
     document.querySelectorAll('#tsLang [data-lang]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setLang(b.dataset.lang); }));
     document.getElementById('btnLang').addEventListener('click', () => {
