@@ -245,6 +245,8 @@
   .idiom-word { font-size: 30px; font-weight: 900; color: #7c2d12; letter-spacing: 4px; }
   .idiom-py { font-size: 15px; font-weight: 800; color: #b45309; margin-bottom: 6px; }
   .idiom-pic img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-radius: 14px; margin: 4px 0 8px; background: #e8f3dc; }
+  .idiom-pic.wide img { aspect-ratio: 16 / 7; object-position: 50% 45%; }
+  .ge-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-radius: 18px; border: 3px solid #fde68a; }
   .idiom-pic svg { width: 100%; height: auto; display: block; border-radius: 14px; margin: 4px 0 8px; }
   .idiom-story { font-size: 15px; line-height: 1.65; color: #1f2937; text-align: left; background: #fffbeb; border-radius: 12px; padding: 10px 12px; }
   .book-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
@@ -1207,6 +1209,9 @@
     setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 250); }, 2300);
   }
 
+  // 重要画面的图（img/名字.webp）；载不到就不显示
+  function scenePic(n, wide) { return `<div class="idiom-pic${wide ? ' wide' : ''}"><img src="img/${n}.webp" alt="" onerror="this.parentNode.remove()"></div>`; }
+  window.opgGrandFail = el => { el.outerHTML = grandSceneSvg(); };
   function showModal({ icon, title, body, tip, choices }) {
     document.getElementById('mIcon').textContent = icon || '🌴';
     document.getElementById('mTitle').textContent = title || '';
@@ -1418,7 +1423,7 @@
     return `<div class="ge-card">
       <div class="ge-crown">👑</div>
       <h1>${L2(['千万富翁 · 大结局', 'Multi-millionaire · The End'])}</h1>
-      ${grandSceneSvg()}
+      <img class="ge-img" src="img/grand.webp" alt="" onerror="opgGrandFail(this)">
       <div class="ge-chips">${chips.map(c => `<span>${c}</span>`).join('')}</div>
       <div class="ge-letter"><div class="ge-lh">💌 ${L2(['爸爸妈妈想对你说', 'A note from Mum and Dad'])}</div>${blocks.map(b => `<p>${b.join('<br>')}</p>`).join('')}<div class="ge-motto">${L2(['通关不是结束，<br>是新的开始。', 'Clearing the game is not the end —<br>it is a new beginning.'])}</div></div>
       <div class="ge-end" style="animation-delay:2.2s">
@@ -3100,7 +3105,7 @@
     showModal({
       icon: '🤖',
       title: tr(`AI 小组第 ${state.month} 月报告`, `AI team report — month ${state.month}`, `Laporan pasukan AI — bulan ${state.month}`),
-      body: aiReportHtml() + `<div class="ai-q">❓ ${Q.q}</div>`,
+      body: scenePic('ai', true) + aiReportHtml() + `<div class="ai-q">❓ ${Q.q}</div>`,
       choices: opts.map(o => ({
         label: o.l, btnClass: 'btn-3d blue',
         onClick: () => {
@@ -3138,7 +3143,7 @@
     showModal({
       icon: m.ico,
       title: tr(`新成员加入 AI 小组：${T3(m.name)}`, `New AI team member: ${T3(m.name)}`, `Ahli baharu pasukan AI: ${T3(m.name)}`),
-      body: `<div class="idiom-story">${T3(m.job)}${lv === 3 ? tr('<br><br>🎉 三位 AI 帮手都到齐了！', '<br><br>🎉 All three AI helpers are here!', '<br><br>🎉 Ketiga-tiga pembantu AI sudah lengkap!') : ''}</div>`,
+      body: `${scenePic('ai')}<div class="idiom-story">${T3(m.job)}${lv === 3 ? tr('<br><br>🎉 三位 AI 帮手都到齐了！', '<br><br>🎉 All three AI helpers are here!', '<br><br>🎉 Ketiga-tiga pembantu AI sudah lengkap!') : ''}</div>`,
       tip: tr('AI 很聪明，但它只是帮手。重要的决定，要你自己想清楚。', 'AI is clever, but it is only a helper. You make the important decisions.', 'AI bijak, tetapi ia hanya pembantu. Kamu yang buat keputusan penting.'),
       choices: [{ label: tr('看看报告', 'See the report', 'Lihat laporan'), btnClass: 'btn-3d', onClick: () => openAIReport() }]
     });
@@ -3211,7 +3216,7 @@
     showModal({
       icon: '👑',
       title: tr(`恭喜${state.playerName || ''}！你是百万园主了！`, `Congratulations, ${state.playerName || ''}! You are a millionaire planter!`, `Tahniah, ${state.playerName || ''}! Kamu pekebun jutawan!`),
-      body: certificateHtml(),
+      body: scenePic('million') + certificateHtml(),
       choices: [
         { label: tr('🎉 太开心啦！', '🎉 Hooray!', '🎉 Hore!'), btnClass: 'btn-3d', onClick: then || null },
         ...(then ? [] : [{ label: tr('🔄 重新开始新挑战', '🔄 Start a new challenge', '🔄 Cabaran baharu'), btnClass: 'btn-3d blue', onClick: () => { resetGameKeepPlayer(); saveState(); renderUI(); promptNameSelect(); } }])
@@ -5192,7 +5197,7 @@
     showModal({
       icon: who[0],
       title: L2(['🛒 去巴刹买菜，有人问你要不要卖园！', '🛒 At the market, someone wants to buy your land!']),
-      body: `${L2(['你去巴刹买菜，', 'You went to the market to buy food. '])}<b>${L2(who[1])}</b>${L2(['走过来说：', ' comes over and says:'])}<br>${L2(say)}${facts}${gossip}${check}${uncleA}`,
+      body: `${scenePic('market', true)}${L2(['你去巴刹买菜，', 'You went to the market to buy food. '])}<b>${L2(who[1])}</b>${L2(['走过来说：', ' comes over and says:'])}<br>${L2(say)}${facts}${gossip}${check}${uncleA}`,
       tip: L2(['先想：他为什么要买？价钱比它值多少钱高还是低？他有没有催你？', 'Think first: why does he want it? Is the price above or below what it is worth? Is he rushing you?']),
       choices
     });
@@ -5253,7 +5258,7 @@
     showModal({
       icon: '🏞️',
       title: afterSale ? L2(['💰 有人知道你手上有钱了！', '💰 People heard you have money now!']) : L2(['🛒 去巴刹买菜，有人问你要不要买园', '🛒 At the market, people offer you land']),
-      body: (afterSale ? L2(['你刚卖了园，手上有一笔钱。今天去巴刹买菜，三个人来找你，问你要不要买园：', 'You just sold land and have money. At the market today, three people ask if you want to buy their land:']) : L2(['你去巴刹买菜，三个人来问你要不要买园：', 'At the market, three people ask if you want to buy their land:'])) +
+      body: scenePic('market', true) + (afterSale ? L2(['你刚卖了园，手上有一笔钱。今天去巴刹买菜，三个人来找你，问你要不要买园：', 'You just sold land and have money. At the market today, three people ask if you want to buy their land:']) : L2(['你去巴刹买菜，三个人来问你要不要买园：', 'At the market, three people ask if you want to buy their land:'])) +
         landRef() + `<div style="font-size:11.5px;color:#64748b;margin:2px 0 4px;">${L2([`你现在有 <b>${rmF(state.cash)}</b>。买到的园会放进 ${slot.id} 段的空位。`, `You have <b>${rmF(state.cash)}</b>. The land you buy goes into the empty Plot ${slot.id}.`])}</div>`,
       tip: L2(['大块不一定好，便宜不一定好。先算每英亩多少钱，再看有没有地契、会不会水灾。', 'Big isn\'t always good; cheap isn\'t always good. Work out the price per acre, then check the land title and flood risk.']),
       choices: list.map(c => {
@@ -5457,7 +5462,7 @@
     showModal({
       icon: c.ico,
       title: L2(['🛒 去巴刹买菜……', '🛒 At the market…']),
-      body: `<div class="sc-say"><div class="sc-face"><span class="sc-emoji">${c.ico}</span></div><div class="sc-bub"><b>${L2(c.who)}</b>${say}</div></div><div class="sm-ask">🤔 ${L2(['你自己想一想：你会怎么做？', 'Think for yourself: what will you do?'])}</div>`,
+      body: `${scenePic('market', true)}<div class="sc-say"><div class="sc-face"><span class="sc-emoji">${c.ico}</span></div><div class="sc-bub"><b>${L2(c.who)}</b>${say}</div></div><div class="sm-ask">🤔 ${L2(['你自己想一想：你会怎么做？', 'Think for yourself: what will you do?'])}</div>`,
       choices: c.o.map(o => ({ cls: 'sc-opt', html: `<span class="sc-ot">${L2(o.t)}</span>`, onClick: () => doScam(c, o, amt) }))
     });
   }
@@ -5527,7 +5532,7 @@
     const small = niceAmt(min * 0.1);
     showModal({
       icon: P.who[0], title: L2(['🛒 去巴刹买菜，有人跟你讲“赚大钱”', '🛒 At the market, someone pitches "big money"']),
-      body: `<div class="sc-say"><div class="sc-face"><span class="sc-emoji">${P.who[0]}</span></div><div class="sc-bub"><b>${L2(P.who[1])}</b>${say}</div></div>` +
+      body: `${scenePic('market', true)}<div class="sc-say"><div class="sc-face"><span class="sc-emoji">${P.who[0]}</span></div><div class="sc-bub"><b>${L2(P.who[1])}</b>${say}</div></div>` +
         `<div class="sm-ask">💰 ${L2(['你现在有', 'You have'])} <b>${rmF(state.cash)}</b> · 🤔 ${L2(['你自己想一想，要不要投？', 'Think for yourself — invest or not?'])}</div>`,
       choices: [
         { cls: 'sc-opt', html: `<span class="sc-ot">${L2([`投 ${rmF(min)}`, `Invest ${rmF(min)}`])}</span>`, onClick: () => invGo(P, min) },
@@ -5559,7 +5564,7 @@
   function openBankOffer() {
     const B = pick(BANK_OFFERS), amt = niceAmt(state.cash * 0.3);
     showModal({ icon: B.who[0], title: L2(['🛒 去巴刹买菜，顺路经过银行', '🛒 On the way to the market, you pass the bank']),
-      body: `<div class="sc-say"><div class="sc-face"><span class="sc-emoji">${B.who[0]}</span></div><div class="sc-bub"><b>${L2(B.who[1])}</b>${L2(B.say)}</div></div><div class="sm-ask">🤔 ${L2(['你自己想一想，要不要放？', 'Think for yourself — put money in or not?'])}</div>`,
+      body: `${scenePic('market', true)}<div class="sc-say"><div class="sc-face"><span class="sc-emoji">${B.who[0]}</span></div><div class="sc-bub"><b>${L2(B.who[1])}</b>${L2(B.say)}</div></div><div class="sm-ask">🤔 ${L2(['你自己想一想，要不要放？', 'Think for yourself — put money in or not?'])}</div>`,
       choices: [
         { cls: 'sc-opt', html: `<span class="sc-ot">${L2([`放 ${rmF(amt)}，一年后拿回`, `Put in ${rmF(amt)} for a year`])}</span>`, onClick: () => { if (state.cash < amt) return; state.cash -= amt; const x = LX(); x.bank = x.bank || []; x.bank.push({ n: B.n, amt, y: B.y, at: state.month + 12 }); sfxCoin(); saveState(); renderUI(); toast(L2([`🏦 放了 ${rmF(amt)}，12 个月后拿回本金 + 利息`, `🏦 Deposited ${rmF(amt)} — back with interest in 12 months`]), 'good'); } },
         { cls: 'sc-opt', html: `<span class="sc-ot">${L2(['不用了', 'No thanks'])}</span>`, onClick: null }
