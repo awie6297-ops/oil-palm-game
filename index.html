@@ -228,12 +228,29 @@
   }
 
   /* Responsive Narrow / Mobile Single-Screen Stack */
-  @media (max-width: 780px) {
-    .wrap { grid-template-columns: 1fr; grid-template-rows: 1.25fr 0.95fr; padding: 5px; gap: 5px; }
-    .left-col, .right-col { padding: 6px; gap: 4px; }
-    .canvas-box { min-height: 115px; }
-    .btn-3d { padding: 7px 10px; font-size: 12px; }
+  /* 2026-12-22 四眼仔：画面的框要大。手机改成可以往下滑，园子先占一大块 */
+  @media (max-width: 780px), (max-height: 480px) {
+    body { height: auto; min-height: 100dvh; max-height: none; overflow-y: auto; }
+    .wrap { display: flex; flex-direction: column; flex: none; padding: 4px; gap: 6px; overflow: visible; }
+    .left-col, .right-col { padding: 5px; gap: 5px; overflow: visible; }
+    .canvas-box { flex: none; height: max(46dvh, 82vw); max-height: 72dvh; min-height: 260px; }
+    .panel-body { overflow: visible; padding-bottom: 44px; }
+    .btn-3d { padding: 10px 10px; font-size: 14px; }
   }
+  @media (max-height: 480px) { .canvas-box { height: 78dvh; min-height: 220px; } }
+  .cam-big { right: auto; left: 6px; background: #f59e0b; color: #fff; font-size: 14px; padding: 7px 12px; }
+  .big-top, .big-bar { display: none; }
+  body.big-on .toast-wrap { bottom: auto; top: 92px; } body.big-on #opgBadge { bottom: 64px; }
+  .canvas-box.big { position: fixed; inset: 0; z-index: 80; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
+  .canvas-box.big .canvas-hint { display: none; }
+  .canvas-box.big .cam-reset { top: max(8px, env(safe-area-inset-top)); font-size: 14px; padding: 8px 12px; }
+  .canvas-box.big .cam-big { left: max(8px, env(safe-area-inset-left)); }
+  .canvas-box.big .big-top { display: block; position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); top: max(9px, env(safe-area-inset-top)); background: rgba(255,255,255,0.92); color: #14532d; font-size: 14px; font-weight: 900; border-radius: 999px; padding: 6px 12px; white-space: nowrap; pointer-events: none; }
+  .canvas-box.big .big-bar { display: flex; position: absolute; z-index: 3; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom)); justify-content: center; flex-wrap: wrap; gap: 7px; padding: 0 8px; pointer-events: none; }
+  .big-bar button { pointer-events: auto; background: #16a34a; color: #fff; font-size: 15px; font-weight: 900; border-radius: 999px; padding: 10px 15px; box-shadow: 0 3px 0 #14532d; }
+  .big-bar button.nx { background: #2563eb; box-shadow: 0 3px 0 #1e3a8a; }
+  .big-bar button:disabled { opacity: 0.55; }
+  @media (max-width: 480px) { .canvas-box.big .big-top { top: calc(max(8px, env(safe-area-inset-top)) + 44px); } }
 
   /* Toast & Modal */
   .toast-wrap {
@@ -618,6 +635,8 @@
 
     <div class="canvas-box">
       <canvas id="gameCanvas"></canvas>
+      <button class="cam-reset cam-big" id="btnBig">⛶ 放大</button>
+      <div class="big-top" id="bigTop"></div><div class="big-bar" id="bigBar"></div>
       <button class="cam-reset" id="btnCamReset" title="镜头回正" data-i18n="camReset">🎥 回正</button>
       <div class="canvas-hint" data-i18n="camHint">👆 一指拖动转镜头 · 两指放大 · 点树也能互动</div>
     </div>
@@ -2188,7 +2207,7 @@
     world.family = new T.Group(); world.family.position.set(-7.9, 0, 1.9); scene.add(world.family);
 
     // 果站
-    world.station = makeStation(); world.station.position.set(9.9, 0, ROAD_Z - 2.2); world.station.rotation.y = -0.25; scene.add(world.station);
+    world.station = makeStation(); world.station.position.set(9.3, 0, ROAD_Z - 2.2); world.station.rotation.y = -0.25; scene.add(world.station);
 
     // 停着的罗里
     world.idleLorry = makeLorry(); world.idleLorry.position.set(-12.2, 0, ROAD_Z - 0.1); scene.add(world.idleLorry);
@@ -2559,7 +2578,8 @@
   let fly = null;
   function defaultCam() {
     const asp = camera.aspect || 1.6;
-    const d = Math.max(19, Math.min(36, 33 / asp));
+    if (asp < 0.72) return { pos: new T.Vector3(0, 25, 23), target: new T.Vector3(0, 0, -0.6) };   // 直着放大
+    const d = Math.max(18, Math.min(36, 30 / asp));
     return { pos: new T.Vector3(0, d * 0.68, d * 0.74), target: new T.Vector3(0, 0, -1.2) };
   }
   function resetCamera(animated = true) {
@@ -2683,7 +2703,7 @@
     const w = Math.max(200, rect.width), h = Math.max(120, rect.height);
     if (has3D && camera) {
       renderer.setSize(w, h, false);
-      camera.aspect = w / h; camera.updateProjectionMatrix();
+      camera.aspect = w / h; camera.fov = w / h < 0.72 ? 60 : 45; camera.updateProjectionMatrix();
     }
     const orect = sceneBox.getBoundingClientRect();
     OW = Math.max(200, orect.width); OH = Math.max(120, orect.height);
@@ -5456,6 +5476,7 @@
     else if (state.tab === 'life') renderLifeTab(body);
     else renderBadgesTab(body);
     checkChallenges();
+    renderBig(); followBusy();
     checkMillionaire();
     checkCyber();
     checkGrandEnding();
@@ -6359,7 +6380,41 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     });
   });
 
-  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('resize', () => { const a0 = has3D && camera ? camera.aspect : 0; resizeCanvas(); if (has3D && camera && camMode === 'game' && Math.abs(camera.aspect - a0) > 0.25) resetCamera(false); });
+  // ---- 2026-12-22 放大画面：占满手机；安卓会自动转成横的。常用的工作放在下面，不用关掉就能玩 ----
+  let bigOn = false;
+  function setBig(on) {
+    bigOn = on;
+    document.querySelector('.canvas-box').classList.toggle('big', on); document.body.classList.toggle('big-on', on);
+    if (on) state.tab = 'work';
+    const de = document.documentElement;
+    if (on && de.requestFullscreen) {
+      Promise.resolve().then(() => de.requestFullscreen({ navigationUI: 'hide' })).then(() => screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : null).catch(() => {});
+    } else if (!on) {
+      try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch {}
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    }
+    renderUI(); resizeCanvas(); if (has3D && camMode === 'game') resetCamera(false);
+  }
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && bigOn) setBig(false); });
+  document.getElementById('btnBig').addEventListener('click', () => setBig(!bigOn));
+  function renderBig() {
+    document.getElementById('btnBig').textContent = bigOn ? tr('✕ 缩小', '✕ Smaller', '✕ Kecilkan') : tr('⛶ 放大', '⛶ Bigger', '⛶ Besarkan');
+    if (!bigOn) return;
+    document.getElementById('bigTop').textContent = `💰 RM ${state.cash.toLocaleString()} · ${tr(`第 ${state.month} 月`, `Month ${state.month}`, `Bulan ${state.month}`)} ${state.isRain ? '🌧' : '☀️'}`;
+    const bar = document.getElementById('bigBar'); bar.innerHTML = '';
+    const p = getPlot();
+    const items = [['#bClear', p.replanting ? ['🚜 推掉老树', '🚜 Remove', '🚜 Buang'] : ['🚜 推芭', '🚜 Clear', '🚜 Tolak']], ['#bDig', ['🏗️ 挖洞', '🏗️ Dig', '🏗️ Gali']], ['#bPlant', ['🌱 种树', '🌱 Plant', '🌱 Tanam']],
+      ['#bHarvest', ['⚖️ 割果', '⚖️ Harvest', '⚖️ Tuai']], ['#bReplant', ['🔄 翻种', '🔄 Replant', '🔄 Tanam semula']], ['.fert-btn.best', ['🧪 施肥', '🧪 Fertilise', '🧪 Baja']], ['#bWeed', ['🌿 除草', '🌿 Weed', '🌿 Tebas']]];
+    const add = (el, txt, cls) => { const b = document.createElement('button'); b.textContent = txt; if (cls) b.className = cls; b.disabled = el.disabled; b.addEventListener('click', () => el.click()); bar.appendChild(b); };
+    items.forEach(([q, t]) => { const el = document.querySelector('#panelBody ' + q); if (el && !el.disabled) add(el, tr(...t)); });
+    add(document.getElementById('btnNextMonth'), tr('⏭️ 下个月', '⏭️ Next month', '⏭️ Bulan depan'), 'nx');
+  }
+  let wasBusy = false;
+  function followBusy() {   // 开始干活时，自动滑上去看画面
+    if (busy && !wasBusy && !bigOn && window.scrollY > 60) window.scrollTo({ top: 0, behavior: 'smooth' });
+    wasBusy = busy;
+  }
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
