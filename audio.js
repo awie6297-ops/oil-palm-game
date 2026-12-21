@@ -7,7 +7,8 @@
   var LEN = {"title": 38.4, "farm1": 44.651156462585035, "farm2": 38.57142857142857, "rain": 41.142857142857146, "market": 48.0, "story": 38.91891156462585, "finale": 35.55555555555556};
   var LISTS = { farm: ['farm1', 'farm2'] };                       // 一首放两遍就换一首，不会听到腻
   var GAIN = { title: 0.30, farm1: 0.30, farm2: 0.30, rain: 0.34, market: 0.27, story: 0.30, finale: 0.36 };
-  var VARS = {}, RAIN_LEN = 8, RAIN_GAIN = 0.10;
+  var VARS = {}, RAIN_LEN = 8, RAIN_GAIN = 0.05;
+  var MUSIC_VOL = 0.5, SFX_VOL = 0.6;                              // 2026-12-22 四眼仔：不要太大声。要调大小只改这两个数字
   Object.keys(POS).forEach(function (k) { var m = /^([a-z]+)(\d)$/.exec(k); if (m) (VARS[m[1]] = VARS[m[1]] || []).push(k); });
 
   var ctx = null, master, sfxBus, musBus, duckBus, ambBus, comp;
@@ -39,7 +40,7 @@
     if (!ctx) {
       try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
       comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.18; comp.connect(ctx.destination);
-      master = gain(1, comp); sfxBus = gain(1, master); duckBus = gain(duck, master); musBus = gain(1, duckBus); ambBus = gain(1, duckBus);
+      master = gain(1, comp); sfxBus = gain(SFX_VOL, master); duckBus = gain(duck, master); musBus = gain(MUSIC_VOL, duckBus); ambBus = gain(1, duckBus);
       load('sfx').catch(function () {});
       apply();
     }
