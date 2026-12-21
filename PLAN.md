@@ -126,4 +126,4 @@
   - 千万大结局记下日期时间（grandEndAt），写进永久的「👑 千万富翁纪念榜」（kid_oil_palm_hall_v1，会同步到云端），开场画面显示；重新开始也不会删
 - [x] **2026-12-20 20:15：千万结局台词换成「通关结尾字幕」**（爸爸妈妈想对你说），整段一页全部显示，不一句一句出来；华文 + English
 - [x] **第 8 段 · 换漂亮画面（2026-12-21，四眼仔看过，已上正式版）**：开场换成 Gemini 画的主画面（img/title.webp，慢慢放大 + 阳光 + 光点；图片载不到就自动用回 3D 园子）；伯伯头像统一用同一张图裁出来的（img/uncle.webp）；荣誉榜收成按钮。存档完全没动。画风：精致 3D 卡通；伯伯灰白短发、圆框眼镜、绿 Polo；男孩草帽格子衫黄雨靴，女孩草帽双辫粉衣红雨靴。下一步：六章插图、道具图。
-- [ ] **第 9 段 · 故事插图（2026-12-21，试用分支 new-look）**：六章成语故事换成 Gemini 画的图（img/idiom1–6.webp，1000 宽 webp；载不到就用回旧 SVG）。提示词页：https://claude.ai/artifact/9EL6sXkKRrGWU96d4GAqvm 。孩子小故事用 img/kid_故事id.webp + KID_IMG 名单，已画 homework、chores、teased、pocket、phone、spend、lie、delay、babyfarm。还没画：其余 6 张孩子小故事、4 张重要画面（AI 小组、巴刹、百万园主、千万大结局）。
+- [ ] **第 9 段 · 故事插图（2026-12-21，试用分支 new-look）**：六章成语故事换成 Gemini 画的图（img/idiom1–6.webp，1000 宽 webp；载不到就用回旧 SVG）。提示词页：https://claude.ai/artifact/9EL6sXkKRrGWU96d4GAqvm 。孩子小故事用 img/kid_故事id.webp + KID_IMG 名单，已画 homework、chores、teased、pocket、phone、spend、lie、delay、babyfarm、babytoy、together、mango。还没画：其余 3 张孩子小故事、4 张重要画面（AI 小组、巴刹、百万园主、千万大结局）。
