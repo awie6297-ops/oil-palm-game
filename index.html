@@ -244,6 +244,7 @@
   /* 第 3 段：成语故事 */
   .idiom-word { font-size: 30px; font-weight: 900; color: #7c2d12; letter-spacing: 4px; }
   .idiom-py { font-size: 15px; font-weight: 800; color: #b45309; margin-bottom: 6px; }
+  .idiom-pic img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-radius: 14px; margin: 4px 0 8px; background: #e8f3dc; }
   .idiom-pic svg { width: 100%; height: auto; display: block; border-radius: 14px; margin: 4px 0 8px; }
   .idiom-story { font-size: 15px; line-height: 1.65; color: #1f2937; text-align: left; background: #fffbeb; border-radius: 12px; padding: 10px 12px; }
   .book-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
@@ -2580,6 +2581,10 @@
       ${[0, 1, 2, 3, 4].map(i => `<g transform="translate(${50 + i * 50},${120})">${Array.from({ length: i + 1 }, (_, k) => `<ellipse cx="0" cy="${-k * 9}" rx="16" ry="5" fill="#eab308" stroke="#a16207" stroke-width="1.5"/>`).join('')}</g>`).join('')}
       <text x="22" y="34" font-size="13" font-weight="900" fill="#92400e">1 → 2 → 3 → 4 → 5 …</text><text x="252" y="40" font-size="30">🐷</text></svg>`
   };
+  // 已经换成图片（img/idiom章.webp）的章；没有的、或图片载不到的，用上面的简单插图
+  const PIC_IMG = [1];
+  window.opgPicFail = (el, c) => { el.outerHTML = PIC[c]; };
+  function idiomPic(c) { return PIC_IMG.includes(c) ? `<img src="img/idiom${c}.webp" alt="" onerror="opgPicFail(this,${c})">` : PIC[c]; }
   // 每章的成语故事、选择题、好心有好报
   const IDIOMS = {
     1: {
@@ -2729,7 +2734,7 @@
     showModal({
       icon: '📖',
       title: tr(`第 ${c} 章成语故事`, `Chapter ${c} idiom story`, `Cerita peribahasa Bab ${c}`),
-      body: `${idiomHead(c)}<div class="idiom-pic">${PIC[c]}</div><div class="idiom-story">${T3(d.story)}</div>`,
+      body: `${idiomHead(c)}<div class="idiom-pic">${idiomPic(c)}</div><div class="idiom-story">${T3(d.story)}</div>`,
       choices: [
         { label: state.idiomDone.includes(c) ? tr('✅ 再答一次题', '✅ Try the question again', '✅ Cuba soalan lagi') : tr(`✏️ 答题（答对 +RM ${QUIZ_CASH.toLocaleString()} ⭐）`, `✏️ Answer the question (+RM ${QUIZ_CASH.toLocaleString()} ⭐)`, `✏️ Jawab soalan (+RM ${QUIZ_CASH.toLocaleString()} ⭐)`), btnClass: 'btn-3d', onClick: () => openIdiomQuiz(c, fromChapter) },
         ...(fromChapter ? [] : [{ label: tr('关上', 'Close', 'Tutup'), btnClass: 'btn-3d blue', onClick: null }])
