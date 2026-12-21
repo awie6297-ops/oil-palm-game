@@ -99,13 +99,16 @@
   .top-strip {
     flex-shrink: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   }
-  .plot-switch { display: flex; gap: 4px; flex-shrink: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; } .plot-switch .plot-pill { flex-shrink: 0; white-space: nowrap; }
+  .plot-switch { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; flex: 1 1 100%; }
+  .plot-switch .plot-pill { font-size: 13px; padding: 5px 2px; line-height: 1.2; white-space: nowrap; }
+  .plot-pill small { display: block; font-size: 10.5px; font-weight: 800; opacity: 0.85; }
+  @media (max-width: 780px) { .plot-switch { grid-template-columns: repeat(3, 1fr); } }
   .plot-pill {
     padding: 4px 9px; border-radius: 9px; font-size: 11.5px; font-weight: 900;
     border: 1.5px solid var(--border); background: #f8fbf5; color: var(--muted);
   }
   .plot-pill.active { background: var(--green); color: #fff; border-color: var(--green-dark); }
-  .plot-pill.locked { border-style: dashed; opacity: 0.72; }
+  .plot-pill.locked { border-style: dashed; border-color: #94a3b8; background: #f1f5f9; color: #475569; }
 
   .mentor {
     flex: 1; min-width: 180px; display: flex; align-items: center; gap: 6px;
@@ -4891,7 +4894,7 @@
     showModal({
       icon: '💧',
       title: tr('买 C芭：选哪一种？要几英亩？', 'Your 3rd farm: choose Plot C!', 'Ladang ke-3: pilih Lot C!'),
-      body: tr('有几种不同大小、条件和价格的园地可选，想好再下手：', 'There are 3 kinds of land at different prices. Think before you buy:', 'Ada 3 jenis tanah dengan harga berbeza. Fikir dahulu sebelum beli:'),
+      body: tr('有几种不同大小、条件和价格的园地可选，想好再下手：', 'There are 3 kinds of land at different prices. Think before you buy:', 'Ada 3 jenis tanah dengan harga berbeza. Fikir dahulu sebelum beli:') + buyCashLine(3200),
       tip: tr('有水源的园地虽贵，但旱季不怕干、长期产果最稳最多！', 'Land with water costs more, but it never dries out and gives the most fruit in the long run!', 'Tanah berair lebih mahal, tetapi tidak kering dan beri paling banyak buah dalam jangka panjang!'),
       choices: [
         {
@@ -5154,6 +5157,24 @@
   function getPlotBPrice() {
     return state.hasInsiderTip ? 2300 : 2800;
   }
+  // 按到还没买的园：能买就直接打开买园画面；还没轮到就说清楚先买哪一块
+  function tapLockedPlot(pl) {
+    const first = state.plots.find(q => !q.unlocked), fresh = q => !q.soldOff;
+    const open = q => { if (q.id === 'B' && fresh(q)) openBuyLandModal(); else if (q.id === 'C' && fresh(q)) openBuyPlotCModal(); else openLandMarket(); };
+    if (pl === first || (pl.id === 'C' && fresh(pl))) return open(pl);
+    showModal({
+      icon: '🔒', title: L2([`${pl.id}芭还没开放`, `Plot ${pl.id} is not open yet`]),
+      body: L2([`园子要一块一块买。先买 <b>${first.id}芭</b>，再慢慢买到 <b>${pl.id}芭</b>，最多可以有 6 块园！`, `Buy your land one plot at a time. Get <b>Plot ${first.id}</b> first, then work your way to <b>Plot ${pl.id}</b>. You can own up to 6 plots!`]) + buyCashLine(first.id === 'B' && fresh(first) ? getPlotBPrice() : first.id === 'C' && fresh(first) ? 3200 : 0),
+      choices: [
+        { label: L2([`🏞️ 去买 ${first.id}芭`, `🏞️ Buy Plot ${first.id}`]), btnClass: 'btn-3d', onClick: () => setTimeout(() => open(first), 60) },
+        { label: L2(['先不买', 'Not now']), btnClass: 'btn-3d blue', onClick: null }
+      ]
+    });
+  }
+  function buyCashLine(min) {
+    const lack = min - state.cash;
+    return landBox(`💰 ${L2(['你现在有', 'You have'])} <b>${rmF(state.cash)}</b>${min ? `<br>${L2(['最便宜的要', 'The cheapest costs'])} <b>${rmF(min)}</b> · ${lack > 0 ? `<b style="color:#dc2626">${L2([`还差 ${rmF(lack)}，割果卖钱慢慢存！`, `${rmF(lack)} more to go — harvest and save!`])}</b>` : `<b style="color:#15803d">${L2(['✅ 钱够了！', '✅ You have enough!'])}</b>`}` : ''}`, '#fffbeb', '#fcd34d');
+  }
   function openBuyLandModal() {
     const plotB = state.plots[1];
     if (busy || plotB.unlocked || plotB.soldOff) return;
@@ -5161,7 +5182,7 @@
     showModal({
       icon: '🗺️',
       title: tr('买 B芭：要几英亩？', 'Buy more land: Plot B!', 'Beli tanah lagi: Lot B!'),
-      body: tr(`价格 <b>${pHtml}</b>${state.hasInsiderTip ? '（贵人信息差立省 RM 500！）' : ''}。买下后你可以选择新芭的种植布局，重新派推土机开芭、挖洞、放底肥、种新油棕！`, `Price <b>${pHtml}</b>${state.hasInsiderTip ? ' (friend\'s tip saves RM 500!)' : ''}. Choose the layout, then clear, dig, fertilize and plant again!`, `Harga <b>${pHtml}</b>${state.hasInsiderTip ? ' (maklumat kawan jimat RM 500!)' : ''}. Pilih susunan, kemudian buka, gali, baja dan tanam lagi!`),
+      body: tr(`价格 <b>${pHtml}</b>${state.hasInsiderTip ? '（贵人信息差立省 RM 500！）' : ''}。买下后你可以选择新芭的种植布局，重新派推土机开芭、挖洞、放底肥、种新油棕！`, `Price <b>${pHtml}</b>${state.hasInsiderTip ? ' (friend\'s tip saves RM 500!)' : ''}. Choose the layout, then clear, dig, fertilize and plant again!`, `Harga <b>${pHtml}</b>${state.hasInsiderTip ? ' (maklumat kawan jimat RM 500!)' : ''}. Pilih susunan, kemudian buka, gali, baja dan tanam lagi!`) + buyCashLine(getPlotBPrice()),
       tip: tr('平地选 30尺标准排法，斜坡地选梯田布局更有层次感！', 'Flat land suits a standard 30-foot layout; slopes suit terraces!', 'Tanah rata sesuai susunan 30 kaki; cerun sesuai teres!'),
       choices: [
         {
@@ -5446,17 +5467,16 @@
 
     // Plot switcher
     const ps = document.getElementById('plotSwitch');
-    const nextNew = state.plots.find(pl => !pl.unlocked && !pl.soldOff);
-    ps.innerHTML = state.plots.filter(pl => pl.unlocked || pl.soldOff || pl === nextNew).map(pl => `
+    // 2026-12-22 四眼仔：A–F 六块全部显示，没买的有锁头，按了就告诉你怎么买
+    ps.innerHTML = state.plots.map(pl => `
       <button class="plot-pill ${pl.id === state.activePlotId ? 'active' : ''} ${!pl.unlocked ? 'locked' : ''}" data-pid="${pl.id}">
-        ${pl.unlocked ? (pl.ripeFruit >= 0.4 ? '🟠 ' : '🌴 ') : pl.soldOff ? '🏷️ ' : '🔒 '}${!pl.unlocked && pl.soldOff ? L2([pl.id + '芭空位', 'Plot ' + pl.id + ' empty']) : plotName(pl)}
+        ${pl.unlocked ? (pl.ripeFruit >= 0.4 ? '🟠' : '🌴') : '🔒'} ${pl.unlocked ? `${tr(pl.id + '芭', 'Plot ' + pl.id, 'Lot ' + pl.id)}<small>${plotAcres(pl)} ${tr('英亩', 'ac', 'ekar')}${pl.water ? ' 💧' : ''}</small>` : `${tr(pl.id + '芭', 'Plot ' + pl.id, 'Lot ' + pl.id)}<small>${tr('按这里买', 'Tap to buy', 'Tekan beli')}</small>`}
       </button>
     `).join('');
-    { const on = ps.querySelector('.plot-pill.active'); if (on && ps.scrollWidth > ps.clientWidth) ps.scrollLeft = on.offsetLeft - ps.offsetLeft - 20; }
     ps.querySelectorAll('[data-pid]').forEach(b => b.addEventListener('click', () => {
       if (busy) return;
       const target = state.plots.find(x => x.id === b.dataset.pid);
-      if (!target.unlocked) { state.tab = 'life'; renderUI(); return; }
+      if (!target.unlocked) { tapLockedPlot(target); return; }
       state.activePlotId = target.id;
       renderUI();
     }));
