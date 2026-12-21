@@ -591,6 +591,19 @@
   body.cyber-shake > header, body.cyber-shake > main, body.cyber-shake > div:not(#cyber), body.cyber-shake .cy-box { animation: cyShake 0.32s linear infinite; }
   @media (prefers-reduced-motion: reduce) { .cy-red, body.cyber-shake > *, body.cyber-shake .cy-box { animation: none !important; } }
   @media (max-width: 520px) { .sb-text { font-size: 18px; } .sb-face { flex-basis: 52px; height: 52px; } .story-box { gap: 9px; padding: 10px 11px 20px; } }
+  /* 2026-12-22 音乐开关 + 轻轻的动作 */
+  .mus-btn { position: relative; }
+  .ts-menu-btn.ts-music { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 56px); }
+  .mus-btn.off::after { content: ''; position: absolute; left: 18%; right: 18%; top: 50%; height: 3px; margin-top: -1px; border-radius: 2px; background: #dc2626; transform: rotate(-45deg); }
+  .fly-coin { position: fixed; left: 0; top: 0; z-index: 90; font-size: 22px; line-height: 1; pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .btn-3d, .icon-btn, .tab-btn, .plot-pill { transition: scale 0.13s ease-out; }
+    .btn-3d:active:not(:disabled), .icon-btn:active, .tab-btn:active, .plot-pill:active { scale: 0.96; }
+    .modal-bg.open .modal-card { animation: mcPop 0.24s cubic-bezier(.3,1.35,.6,1); }
+    .modal-bg.open .m-big { animation: mcIco 0.5s 0.08s cubic-bezier(.3,1.6,.6,1) backwards; }
+  }
+  @keyframes mcPop { from { opacity: 0; scale: 0.94; } to { opacity: 1; scale: 1; } }
+  @keyframes mcIco { from { scale: 0.5; } to { scale: 1; } }
 </style>
 </head>
 <body>
@@ -613,13 +626,14 @@
     <div class="hud-right">
       <div class="stat-pill money">💰 <span id="hudCash">RM 1,000</span></div>
       <div class="stat-pill star" title="好名声与口碑">🤝 <span id="hudRep">20</span></div><div class="stat-pill star">⭐ <span id="hudBadges">0/12</span></div>
+      <button class="icon-btn" id="btnMute" title="开关声音">🔊</button>
+      <button class="icon-btn mus-btn" id="btnMusic" title="开关音乐">🎵</button>
       <button class="save-btn" id="btnSave" title="保存当前进度" data-i18n="save">💾 存档</button>
       <button class="icon-btn" id="btnRank" title="榜单">🏆</button>
       <button class="icon-btn" id="btnSwitch" title="切换小园主/登录页">👤</button>
       <button class="icon-btn" id="btnDadDash" title="爸爸后台：查看全员进度">📊</button>
       <button class="icon-btn" id="btnSettings" title="自定义玩家名字">⚙️</button>
       <button class="icon-btn" id="btnLang" title="语言 Language Bahasa">🌐</button>
-      <button class="icon-btn" id="btnMute" title="开关声音">🔊</button>
       <button class="icon-btn" id="btnReset" title="重新开始">🔄</button>
     </div>
   </div>
@@ -695,6 +709,7 @@
   </div>
   <div class="ts-lang" id="tsLang"><button data-lang="zh">华文</button><button data-lang="en">English</button><button data-lang="ms">Melayu</button></div>
   <button class="share-top ts-share" id="tsShareTop" data-i18n="shareBtn">📤 分享</button>
+  <button class="ts-menu-btn ts-music mus-btn" id="tsMusic" title="开关音乐">🎵</button>
   <button class="ts-menu-btn" id="tsMenuBtn" title="大人用的设定">⚙️</button>
   <div class="ts-menu" id="tsMenu">
     <button id="tsDad" data-i18n="tsDad">📊 爸爸后台</button>
@@ -730,6 +745,7 @@
   </div>
 </div>
 
+<script src="audio.js"></script>
 <script>
 /* ===== 云端存档 — 小小油棕园主（每部手机自动存，不用输入任何码；榜单全部人一个）===== */
 (function () {
@@ -1249,13 +1265,17 @@
       o.start(); o.stop(audioCtx.currentTime + dur);
     } catch {}
   }
-  function sfxRumble() { beep(95, 0.12, 'sawtooth', 0.04); }
-  function sfxThud() { beep(140, 0.1, 'square', 0.045); }
-  function sfxPlant() { beep(440, 0.07, 'triangle', 0.05); setTimeout(() => beep(660, 0.09, 'triangle', 0.05), 65); }
-  function sfxHorn() { beep(390, 0.13, 'sawtooth', 0.05); setTimeout(() => beep(390, 0.19, 'sawtooth', 0.05), 170); }
-  function sfxCoin() { beep(740, 0.08, 'sine', 0.06); setTimeout(() => beep(1046, 0.15, 'sine', 0.06), 80); }
-  function sfxFanfare() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.16), i * 85)); }
-  function sfxOops() { beep(210, 0.16, 'sawtooth', 0.045); }
+  // 2026-12-22：声音都在 audio.js；载不到时自动用回旧的“哔哔”声
+  const SND = window.OPGSound || null;
+  if (SND) SND.muted = () => !!state.muted;
+  function fx(name, o) { return !!SND && SND.play(name, o); }
+  function sfxBig() { fx('big', { exact: true }) || sfxFanfare(); }                 // 过关、买地、结婚等大事
+  function sfxRumble() { fx('dozer', { vol: 0.7 }) || beep(95, 0.12, 'sawtooth', 0.04); }
+  function sfxThud() { fx('dig') || beep(140, 0.1, 'square', 0.045); }
+  function sfxPlant() { if (fx('plop')) return; beep(440, 0.07, 'triangle', 0.05); setTimeout(() => beep(660, 0.09, 'triangle', 0.05), 65); }
+  function sfxCoin() { if (fx('coin')) return; beep(740, 0.08, 'sine', 0.06); setTimeout(() => beep(1046, 0.15, 'sine', 0.06), 80); }
+  function sfxFanfare() { if (fx('win', { exact: true })) return; [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.16), i * 85)); }
+  function sfxOops() { if (fx('oops', { exact: true })) return; beep(210, 0.16, 'sawtooth', 0.045); }
 
   function toast(msg, kind = '') {
     const w = document.getElementById('toastWrap');
@@ -1297,6 +1317,7 @@
     });
 
     document.getElementById('modalBg').classList.add('open');
+    if (!SND || SND.quiet(0.25)) fx('open', { vol: 0.6 });
     if (typeof pyAuto === 'function') pyAuto();
   }
 
@@ -1314,7 +1335,7 @@
 
   function showRealRewardTicket(taskName) {
     const name = state.playerName || tr('小园主', 'little planter', 'pekebun cilik');
-    sfxFanfare();
+    sfxBig();
     if (typeof confetti === 'function') confetti({ particleCount: 110, spread: 80, origin: { y: 0.55 } });
     showModal({
       icon: '🎁',
@@ -1498,7 +1519,7 @@
     ov.scrollTop = 0;
     ov.classList.add('open');
     document.getElementById('modalBg').classList.remove('open');
-    sfxFanfare();
+    sfxBig();
     const boom = n => { if (typeof confetti === 'function') confetti({ particleCount: 120, spread: 100, startVelocity: 45, origin: { x: Math.random() * 0.6 + 0.2, y: 0.35 }, zIndex: 130 }); if (n > 1) setTimeout(() => boom(n - 1), 700); };
     setTimeout(() => boom(5), 400);
     const close = () => { ov.classList.remove('open'); ov.innerHTML = ''; };
@@ -1529,7 +1550,7 @@
     ov.innerHTML = `<div class="cy-red"></div><div class="cy-box"><div class="cy-ico">🚨</div><div class="cy-h">${L2(['你被攻击了！', 'You are under attack!'])}</div><div class="cy-s">${L2(['网络攻击', 'CYBER ATTACK'])}</div><div class="cy-p">${L2(['你的手机被网络攻击了，<br>银行存款减半！', 'Your phone was hit by a cyber attack.<br>Your bank savings are cut in half!'])}</div><div class="cy-sms" id="cySms"></div><div class="cy-n" id="cyNum">${rmF(before)}</div><button class="btn-3d amber cy-b" id="cyBtn" style="visibility:hidden">${L2(['怎么办？问伯伯', 'What now? Ask Uncle'])}</button></div>`;
     document.body.appendChild(ov); document.body.classList.add('cyber-shake');
     try { if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400, 150, 700]); } catch {}
-    let k = 0; const siren = setInterval(() => { beep(k++ % 2 ? 520 : 760, 0.38, 'sawtooth', 0.05); if (k > 9) clearInterval(siren); }, 420);
+    let k = 0; const siren = setInterval(() => { k++ % 2 || fx('siren', { exact: true, vol: 0.7 }) || beep(520, 0.38, 'sawtooth', 0.05); if (k > 9) clearInterval(siren); }, 420);
     // 银行短信一条一条跳出来
     const parts = [0.18, 0.27, 0.24, 0.31], tm = new Date();
     parts.forEach((q, i) => setTimeout(() => {
@@ -2334,6 +2355,9 @@
     const weedLv = sp.stage === 4 && p.weed >= 30 && sp.weedAmt !== 0 ? Math.min(3, Math.floor(p.weed / 25)) : 0;
     const sig = [p.id, kind, kind === 'young' ? sp.age : '', yellow, ripe, weedLv].join('|');
     if (g.userData.sig !== sig) {
+      const was = (g.userData.sig || '').split('|');
+      if (was[0] === p.id && was[1] === 'stage3' && kind === 'seed') { g.userData.pop = 'grow'; g.userData.popAt = tick; }
+      else if (was[0] !== p.id) { g.userData.pop = ''; g.scale.set(1, 1, 1); }
       g.userData.sig = sig;
       while (g.children.length) g.remove(g.children[0]);
       g.userData.crown = null;
@@ -2381,6 +2405,9 @@
       }
     }
     const shakeX = sp.shake > 0 ? Math.sin(tick * 1.4) * sp.shake * 0.018 : 0;
+    if (sp.shake > 0 && g.userData.shook !== true && g.userData.pop !== 'grow') { g.userData.pop = 'squash'; g.userData.popAt = tick; }
+    g.userData.shook = sp.shake > 0;
+    spotPop(g);
     g.position.set(wx(pos.x) + shakeX, 0, wz(pos.y));
     if (g.userData.crown) {
       g.userData.crown.rotation.z = Math.sin(tick * 0.03 + i) * 0.04;
@@ -2499,7 +2526,7 @@
       } else if (a.type === 'lorry' || a.type === 'sportscar') {
         if (u.loads) u.loads.forEach((b, k) => { b.visible = k < (a.load || 0); });
         const wig = a.stuck ? Math.sin(tick * 0.9) * 0.08 : 0;
-        m.position.x += wig; m.position.y = a.stuck ? Math.abs(Math.sin(tick * 0.9)) * 0.05 : 0;
+        m.position.x += wig; m.position.y = a.stuck ? Math.abs(Math.sin(tick * 0.9)) * 0.05 : moving ? Math.abs(Math.sin(tick * 0.45)) * 0.035 : 0;
         if (moving || a.stuck) u.wheels.forEach(w => { w.rotation.z -= a.stuck ? 0.5 : 0.25; });
       } else if (a.type === 'drone') {
         const goal = a.job === 'cut' ? (a.action === 'chop' ? 2.3 : 3.0) : (a.action === 'weed' ? 1.1 : 1.9);
@@ -2749,7 +2776,7 @@
     if (tag === 'uncle') { talkToUncle(); return; }
     if (tag === 'house') {
       houseBounce = 18;
-      sfxFanfare();
+      fx('house', { exact: true }) || sfxFanfare();
       spawnParticles(76, H * 0.22, ['#f472b6', '#fbbf24', '#4ade80'], 14, { speed: 2.6, size: 4 });
       addFloatText(90, H * 0.14, T3(HOUSE_LINES[Math.floor(Math.random() * HOUSE_LINES.length)]), '#fef08a');
       return;
@@ -3110,7 +3137,7 @@
           }
           const first = !state.idiomDone.includes(c);
           if (first) { state.idiomDone.push(c); state.cash += QUIZ_CASH; }
-          sfxFanfare();
+          fx('right', { exact: true }) || sfxFanfare();
           if (typeof confetti === 'function') confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 }, zIndex: 120 });
           saveState(); renderUI();
           showModal({
@@ -3315,7 +3342,7 @@
         onClick: () => {
           const ch = k.c[i];
           applyKidFx(ch.fx);
-          if (ch.good) sfxFanfare(); else sfxOops();
+          if (ch.good) { fx('right', { exact: true }) || sfxFanfare(); } else sfxOops();
           saveState(); renderUI();
           if (ch.fx.rep > 0) checkInsiderTipUnlock();
           showModal({
@@ -3571,7 +3598,7 @@
   function playFinale() {
     if (story) { setTimeout(playFinale, 800); return; }
     document.getElementById('modalBg').classList.remove('open');
-    sfxFanfare(); setTimeout(sfxFanfare, 350);
+    sfxBig();
     if (typeof confetti === 'function') { confetti({ particleCount: 160, spread: 100, origin: { y: 0.5 }, zIndex: 120 }); setTimeout(() => confetti({ particleCount: 120, spread: 120, origin: { y: 0.4 }, zIndex: 120 }), 500); }
     playStory({
       card: { n: tr('第 6 章', 'Chapter 6', 'Bab 6'), t: tr('百万园主！👑', 'Millionaire! 👑', 'Jutawan! 👑'), s: chName(6) },
@@ -3992,6 +4019,7 @@
     if (o.arrive && has3D) {
       const s = SHOTS.road;
       camera.position.set(...s.p); controls.target.set(...s.t); fly = null;
+      fx('lorry', { delay: 0.2, vol: 0.6 });
       arrive = { start: performance.now(), cb: () => { story && (story.shots = o.shots.slice(1)); story && (story.i = -1); storyNext(); } };
     } else {
       storyShot(0);
@@ -4014,7 +4042,7 @@
     const txt = story.lines[story.i]; let k = 0;
     story.full = false; el.textContent = '';
     if (pyOn && LANG === 'zh') k = txt.length - 1;
-    beep(520 + Math.random() * 120, 0.05, 'sine', 0.035);
+    fx('talk') ? (fx('talk', { delay: 0.13 }), setTimeout(() => fx('talk'), 260)) : beep(520 + Math.random() * 120, 0.05, 'sine', 0.035);
     story.timer = setInterval(() => {
       k += LANG === 'zh' ? 1 : 2;
       el.textContent = txt.slice(0, k);
@@ -4144,7 +4172,7 @@
   function playChapterDone(c) {
     state.chapter = c + 1;
     saveState();
-    sfxFanfare();
+    sfxBig();
     if (typeof confetti === 'function') confetti({ particleCount: 120, spread: 90, origin: { y: 0.5 }, zIndex: 120 });
     playStory({
       card: { n: tr(`第 ${c} 章`, `Chapter ${c}`, `Bab ${c}`), t: tr('完成啦！🎉', 'Complete! 🎉', 'Selesai! 🎉'), s: chName(c) },
@@ -4453,7 +4481,7 @@
           const i = list[k], pos = getSpotPos(i, p);
           moveActor(worker, pos.x - 22, pos.y + 8, 3.8, () => {
             worker.action = 'fert'; worker.actionTimer = 26;
-            sfxPlant(); p.spots[i].stage = 3;
+            fx('fert') || sfxPlant(); p.spots[i].stage = 3;
             spawnParticles(pos.x, pos.y, ['#c68b44', '#8b5a2b', '#f2c97d'], 18, { speed: 2.3, size: 3.8 });
             addFloatText(pos.x, pos.y - 20, tr('撒底肥!', 'Fertilizer!', 'Baja!'), '#fed7aa');
             setTimeout(() => { worker.action = 'walk'; k++; step(); }, 420);
@@ -4527,7 +4555,7 @@
       const pos = getSpotPos(idx, p);
       moveActor(w, pos.x - (mlv >= 3 ? 0 : 24), pos.y + 12, wsp, () => {
         w.action = 'weed';
-        sfxRumble();
+        fx(mlv >= 3 ? 'drone' : 'weed') || sfxRumble();
         // Continuous grass clippings burst while worker cuts!
         const burst = setInterval(() => {
           spawnParticles(pos.x + (Math.random() - 0.5) * 16, pos.y + 12, ['#4d7c0f', '#65a30d', '#a3e635'], 5, { speed: 2.6, size: 3.4 });
@@ -4585,7 +4613,7 @@
         const pos = getSpotPos(list[k], p);
         moveActor(worker, pos.x - 24, pos.y + 10, 4.0, () => {
           worker.action = 'fert';
-          sfxPlant();
+          fx('fert') || sfxPlant();
           // Throw 2 distinct waves of fertilizer pellets visibly from worker's hand to tree base!
           const throwWave = () => {
             if (state.isRain && !cfg.rainSafe) {
@@ -4647,7 +4675,7 @@
     busy = true; renderUI();
     const roadY = H * 0.84;
     const lorry = { type: 'lorry', x: -100, y: roadY, load: 0, stuck: false };
-    actors.push(lorry); sfxHorn();
+    actors.push(lorry); sfxHorn(); fx('lorry', { delay: 0.35, vol: 0.55 });
 
     // 2026-12-21：装了涵管也没有百分之百安全——大约每 5–6 次雨天运果会卡一次（升级后更少）
     let muddy = state.isRain && !hasTool('bridge');
@@ -4659,7 +4687,7 @@
     }
     if (muddy) {
       moveActor(lorry, W * 0.46, roadY, 3.6, () => {
-        lorry.stuck = true; sfxOops();
+        lorry.stuck = true; fx('mud') || sfxOops();
         spawnParticles(lorry.x, roadY + 10, ['#78350f', '#92400e', '#451a03'], 18, { speed: 3.2, size: 4.5 });
         addFloatText(lorry.x, roadY - 32, hasTool('bridge') ? L2(['雨太大，还是卡泥了!', 'Too much rain — stuck anyway!']) : tr('卡泥啦！需要小涵管桥!', 'Stuck in mud! Need a culvert bridge!', 'Tersangkut lumpur! Perlu jambatan pembetung!'), '#fde047');
         setTimeout(() => {
@@ -4683,7 +4711,7 @@
         if (idx >= 6) {
           moveActor(w, lorry.x, roadY - 8, 4.8, () => {
             actors = actors.filter(a => a !== w);
-            sfxHorn();
+            sfxHorn(); fx('lorry', { delay: 0.3, vol: 0.6 });
             moveActor(lorry, W + 110, roadY, 5.0, () => {
               actors = actors.filter(a => a !== lorry);
               const mult = [1, 1.25, 1.4, 1.6][toolLv('sickle')] * [1, 1, 1.1, 1.2][toolLv('lorry')];
@@ -4700,7 +4728,8 @@
               busy = false;
 
               if (station.id === 'siyanzai') {
-                sfxCoin();
+                if (fx('scale', { exact: true })) fx('cash', { exact: true, delay: 0.75 }); else sfxCoin();
+                flyCoins();
                 spawnParticles(W * 0.78, roadY - 22, ['#fbbf24', '#f59e0b', '#fef08a'], 24, { speed: 3.4, size: 4.5 });
                 addFloatText(W * 0.72, roadY - 44, `${stationName('四眼仔油棕')} +RM ${net.toLocaleString()}!`, '#fef08a');
                 const vipTxt = vipBonus > 1 ? tr('（含贵人 VIP +10%）', ' (incl. VIP +10%)', ' (termasuk VIP +10%)') : '';
@@ -4708,7 +4737,7 @@
                 toast(tr(`🧾 单据 ${paidTons} 吨，和你估的一样${vipTxt}！实拿 RM ${net.toLocaleString()} · 名声 +5`, `🧾 Receipt: ${paidTons} t, same as your guess${vipTxt}! You got RM ${net.toLocaleString()} · Reputation +5`, `🧾 Resit: ${paidTons} tan, sama dengan anggaran${vipTxt}! Dapat RM ${net.toLocaleString()} · Nama baik +5`), 'good');
                 state.siyanSales = (state.siyanSales || 0) + 1; earnBadge('station'); checkChallenges(); checkInsiderTipUnlock();
               } else {
-                sfxOops();
+                if (fx('scale', { exact: true })) setTimeout(sfxOops, 750); else sfxOops();
                 state.cheatedCount = (state.cheatedCount || 0) + 1;
                 addFloatText(W * 0.72, roadY - 44, `RM ${net}`, '#fca5a5');
                 showModal({
@@ -4736,7 +4765,7 @@
         moveActor(w, pos.x - (slv >= 3 ? 0 : 18), pos.y + 8, hsp, () => {
           w.action = 'chop';
           p.spots[idx].shake = 10;
-          sfxThud();
+          if (fx('chop')) { if (slv >= 3) fx('drone', { vol: 0.6 }); setTimeout(() => fx('fall'), 230); } else sfxThud();
           // Spawn a falling bright orange fruit bunch that drops & bounces!
           fallingFruits.push({ x: pos.x + 6, y: pos.y - 16, vy: -1.5, groundY: pos.y + 12, life: 36 });
           setTimeout(() => {
@@ -4932,7 +4961,7 @@
     if (acres) { plotC.acres = acres; plotC.cost = cost; }
     state.activePlotId = 'C';
     state.tab = 'work';
-    sfxFanfare();
+    sfxBig();
     if (typeof confetti === 'function') confetti({ particleCount: 95, spread: 80, origin: { y: 0.58 } });
     toast(tr(`🎉 成功买下 ${plotName(plotC)}！准备开荒种下第三片油棕林！`, `🎉 You bought ${plotName(plotC)}! Time to clear and plant your third farm!`, `🎉 Kamu beli ${plotName(plotC)}! Masa untuk buka dan tanam ladang ketiga!`), 'good');
     earnBadge('plotc');
@@ -5136,7 +5165,7 @@
     if (busy || state.married) return;
     if (!spend(2200)) return;
     state.married = true;
-    sfxFanfare();
+    sfxBig();
     if (typeof confetti === 'function') confetti({ particleCount: 85, spread: 70, origin: { y: 0.6 } });
     toast(tr('💍 恭喜成家！夫妻一起打拼，以后农资和工具都省 10%！', '💍 Congratulations on your wedding! Working as a team saves 10% on supplies and tools!', '💍 Tahniah atas perkahwinan! Bekerja sebagai pasukan jimat 10% bekalan dan alatan!'), 'good');
     earnBadge('marry');
@@ -5213,7 +5242,7 @@
     if (acres) { plotB.acres = acres; plotB.cost = cost; }
     state.activePlotId = 'B';
     state.tab = 'work';
-    sfxFanfare();
+    sfxBig();
     if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
     toast(tr(`🎉 买下 ${plotName(plotB)}！快派推土机重新开荒吧！`, '🎉 You bought Plot B! Send in the bulldozer!', '🎉 Kamu beli Lot B! Hantar jentolak!'), 'good');
     earnBadge('expand');
@@ -5282,7 +5311,7 @@
       const tipMsg = state.isRain ? tr('雨季宜施有机肥，防冲刷！', 'Rainy season — use organic fertilizer!', 'Musim hujan — guna baja organik!') : (state.basePrice >= 860 ? tr(`果价走高 RM ${state.basePrice}，快割果卖好价！`, `Price is high (RM ${state.basePrice}) — good time to sell!`, `Harga tinggi (RM ${state.basePrice}) — masa baik untuk jual!`) : tr('晴天好作业，抓紧除草施肥！', 'Sunny — great for weeding and fertilizing!', 'Cerah — sesuai untuk tebas dan baja!'));
       monthlyNote += tr(` · 贵人内幕：${tipMsg}`, ` · Friend\'s tip: ${tipMsg}`, ` · Tip kawan: ${tipMsg}`);
     }
-    sfxPlant();
+    fx('month', { exact: true }) || sfxPlant(); if (state.isRain) fx('thunder', { delay: 0.7, vol: 0.7 });
     toast(tr(`进入第 ${state.month} 个月（${state.isRain ? '🌧 下大雨' : '☀️ 大晴天'}）${monthlyNote}`, `Month ${state.month} (${state.isRain ? '🌧 heavy rain' : '☀️ sunny'})${monthlyNote}`, `Bulan ${state.month} (${state.isRain ? '🌧 hujan lebat' : '☀️ cerah'})${monthlyNote}`));
 
     // Story Event H: 兄弟姐妹和睦考验（家和万事兴！）
@@ -5404,7 +5433,7 @@
   }
 
   function sfxHorn() {
-    if (state.muted) return;
+    if (state.muted || fx('horn', { exact: true, vol: 0.7 })) return;
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const now = audioCtx.currentTime;
@@ -5459,7 +5488,7 @@
     wp.textContent = state.isRain ? tr('🌧 大雨', '🌧 Rain', '🌧 Hujan') : tr('☀️ 晴天', '☀️ Sunny', '☀️ Cerah');
     wp.className = 'pill ' + (state.isRain ? 'rain' : 'sun');
     document.getElementById('hudFamily').textContent = !state.married ? tr('👤 单身园主', '👤 Single', '👤 Bujang') : (state.kids === 0 ? tr('💑 幸福夫妻', '💑 Married', '💑 Berkahwin') : tr(`👨‍👩‍👧‍👦 夫妻+${state.kids}娃`, `👨‍👩‍👧‍👦 Family +${state.kids}`, `👨‍👩‍👧‍👦 Keluarga +${state.kids}`));
-    document.getElementById('hudCash').textContent = `RM ${state.cash.toLocaleString()}`;
+    showCash();
     document.getElementById('hudRep').textContent = state.reputation ?? 20;
     document.getElementById('hudBadges').textContent = `${state.badges.length}/${BADGES.length}`;
     document.getElementById('btnMute').textContent = state.muted ? '🔇' : '🔊';
@@ -5501,6 +5530,77 @@
     checkCyber();
     checkGrandEnding();
   }
+
+  // ---- 2026-12-22 动作手感：轻轻的，不震屏。只改画面，不改钱、不改存档 ----
+  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let cashShown = null, cashSlot = null, cashRaf = 0;
+  function showCash() {   // 现金数字滚上去；state.cash 早就算好了，这里只是显示
+    const el = document.getElementById('hudCash'), to = state.cash, put = v => { cashShown = v; el.textContent = `RM ${v.toLocaleString()}`; };
+    const same = cashSlot === state.slotId + '|' + state.playerName; cashSlot = state.slotId + '|' + state.playerName;
+    if (el.dataset.to === String(to) && same && cashRaf) return;
+    cancelAnimationFrame(cashRaf); cashRaf = 0;
+    if (cashShown === null || !same || cashShown === to || calm() || document.getElementById('titleScreen').classList.contains('open')) { el.dataset.to = to; return put(to); }
+    const from = cashShown, t0 = performance.now(), ms = to > from ? 800 : 350;
+    el.dataset.to = to;
+    if (to > from) { const pill = el.parentNode; if (pill.animate) pill.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.1)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' }); }
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      put(k >= 1 ? to : Math.round(from + (to - from) * e));
+      cashRaf = k >= 1 ? 0 : requestAnimationFrame(step);
+    };
+    cashRaf = requestAnimationFrame(step);
+  }
+  function flyCoins() {   // 卖果的钱币飞进钱包
+    if (calm() || !document.body.animate) return;
+    const a = document.querySelector('.canvas-box').getBoundingClientRect(), b = document.getElementById(bigOn ? 'bigTop' : 'hudCash').getBoundingClientRect();
+    const x0 = a.left + a.width * 0.74, y0 = a.top + a.height * 0.66, x1 = b.left + 8, y1 = Math.max(6, b.top + b.height / 2 - 10);
+    for (let i = 0; i < 8; i++) {
+      const c = document.createElement('div'); c.className = 'fly-coin'; c.textContent = '🪙'; document.body.appendChild(c);
+      const sx = x0 + (Math.random() - 0.5) * 60, sy = y0 + (Math.random() - 0.5) * 30, mx = (sx + x1) / 2 + (Math.random() - 0.5) * 70, my = Math.min(sy, y1) + (Math.max(sy, y1) - Math.min(sy, y1)) * 0.35;
+      const an = c.animate([{ transform: `translate(${sx}px,${sy}px) scale(.3)`, opacity: 0 }, { transform: `translate(${sx}px,${sy - 26}px) scale(1.1)`, opacity: 1, offset: 0.2 }, { transform: `translate(${mx}px,${my}px) scale(1)`, opacity: 1, offset: 0.65 }, { transform: `translate(${x1}px,${y1}px) scale(.6)`, opacity: 0.2 }], { duration: 850, delay: 250 + i * 55, easing: 'ease-in-out', fill: 'both' });
+      an.onfinish = an.oncancel = () => c.remove();
+      setTimeout(() => c.remove(), 2500);
+    }
+  }
+  // 小苗“啵”一声冒出来、割果时树弹一下；结束时一定回到原来大小
+  function spotPop(g) {
+    const u = g.userData; if (!u.pop) return;
+    const k = (tick - u.popAt) / (u.pop === 'grow' ? 26 : 30);
+    if (k >= 1 || calm()) { u.pop = ''; g.scale.set(1, 1, 1); return; }
+    if (u.pop === 'grow') { const q = k - 1, e = Math.max(0.02, 1 + 2.7 * q * q * q + 1.7 * q * q); g.scale.set(e, e, e); }
+    else { const w = Math.sin(k * Math.PI * 3) * (1 - k) * (1 - k); g.scale.set(1 + w * 0.09, 1 - w * 0.13, 1 + w * 0.09); }
+  }
+
+  // ---- 2026-12-22 背景音乐：看现在在哪里，自动换曲子 ----
+  let marketAt = 0;
+  function musicTick() {
+    if (!SND) return;
+    const open = id => { const e = document.getElementById(id); return !!e && e.classList.contains('open'); };
+    const now = performance.now(), modal = open('modalBg'), title = open('titleScreen');
+    if (!title && state.muted) { let v = '0'; try { v = localStorage.getItem('opg_music'); } catch {} if (v === null) { SND.setMusic(false); syncMusicBtn(); } }   // 以前就关了声音的人，不要突然有音乐
+    if (marketAt && !modal && now - marketAt > 6000) marketAt = 0;
+    const vid = document.querySelector('#fhVideo, #mudVideo'), vidOn = modal && vid && !vid.muted && !vid.paused;
+    const lesson = !!story || (modal && !!document.querySelector('#mBody .idiom-pic, #mBody .idiom-story'));
+    SND.scene(cyberOn ? null : open('grandEnd') ? 'finale' : title ? 'title' : story ? 'story' : marketAt ? 'market' : lesson ? 'story' : state.isRain ? 'rain' : 'farm');
+    SND.duck(open('grandEnd') ? 1 : vidOn ? 0 : lesson ? 0.6 : modal ? 0.55 : 1);   // 讲故事、弹窗时音乐变小声；开真实视频的声音时音乐停
+    SND.rain(!title && !cyberOn && !open('grandEnd') && state.isRain);
+    if (!title && !modal && !story && !state.isRain && Math.random() < 0.025) fx('bird', { vol: 0.8 });   // 偶尔几声鸟叫
+    SND.tick();
+  }
+  setInterval(musicTick, 300);
+  function syncMusicBtn() {
+    ['btnMusic', 'tsMusic'].forEach(id => { const b = document.getElementById(id); b.classList.toggle('off', !SND || !SND.music); b.title = tr('开关音乐', 'Music on/off', 'Muzik'); b.setAttribute('aria-pressed', String(!!SND && SND.music)); });
+  }
+  ['btnMusic', 'tsMusic'].forEach(id => document.getElementById(id).addEventListener('click', e => {   // 注意：这里不可以 saveState()
+    e.stopPropagation(); if (!SND) return;
+    SND.setMusic(!SND.music); syncMusicBtn(); musicTick();
+    toast(SND.music ? tr('🎵 音乐开了', '🎵 Music on', '🎵 Muzik dibuka') : tr('🎵 音乐关了（音效还在）', '🎵 Music off (sounds still on)', '🎵 Muzik ditutup'));
+  }));
+  syncMusicBtn();
+  document.addEventListener('click', e => {   // 按钮轻轻“嗒”一声；动作本身有声音时就不加
+    if (!e.target.closest || !e.target.closest('button')) return;
+    setTimeout(() => { if (SND && SND.quiet(0.06)) fx('tap', { vol: 0.5 }); }, 0);
+  }, true);
 
   function renderWorkTab(el, p) {
     const st = overallStage(p);
@@ -5566,7 +5666,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
       const nx = lv === 0 ? t : TOOL_UP[t.id][lv - 1];
       if (!spend(discount(nx.price))) return;
       if (lv === 0) state.tools.push(t.id); else { state.toolLv = state.toolLv || {}; state.toolLv[t.id] = lv + 1; }
-      sfxFanfare();
+      fx('buy') || sfxFanfare();
       if (lv && typeof confetti === 'function') confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
       const n = nx === t ? T3(t.name) : L2(nx.name);
       toast(lv ? L2([`⬆️ 升级成 ${nx.icon} ${n}！`, `⬆️ Upgraded to ${nx.icon} ${n}!`]) : tr(`买到 ${t.icon} ${n}！`, `Bought ${t.icon} ${n}!`, `Dibeli ${t.icon} ${n}!`), 'good');
@@ -5963,7 +6063,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
   function goMarket() {
     const x = LX();
     if (busy || x.shop === state.month) return;
-    x.shop = state.month;
+    x.shop = state.month; marketAt = performance.now();
     if (state.cash >= 30) state.cash -= 30;
     sfxCoin();
     // 2026-12-20：巴刹里除了园地买卖，还有诈骗套路和“赚大钱”投资项目（每次都换）
