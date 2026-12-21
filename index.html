@@ -591,6 +591,25 @@
   body.cyber-shake > header, body.cyber-shake > main, body.cyber-shake > div:not(#cyber), body.cyber-shake .cy-box { animation: cyShake 0.32s linear infinite; }
   @media (prefers-reduced-motion: reduce) { .cy-red, body.cyber-shake > *, body.cyber-shake .cy-box { animation: none !important; } }
   @media (max-width: 520px) { .sb-text { font-size: 18px; } .sb-face { flex-basis: 52px; height: 52px; } .story-box { gap: 9px; padding: 10px 11px 20px; } }
+  /* 2026-12-22 孩子来帮忙 */
+  .kh-face { flex: none; width: 58px; height: 58px; border-radius: 50%; overflow: hidden; background: #dcf2c9; border: 2px solid #86c98f; display: block; }
+  .kh-face img { width: 100%; height: auto; display: block; margin-top: 1px; }
+  .kh-say { display: flex; gap: 10px; align-items: flex-start; text-align: left; margin: 6px 0; }
+  .kh-bub { flex: 1; min-width: 0; background: #f0fdf4; border: 2px solid #a7e4be; border-radius: 16px; padding: 10px 12px; font-size: 16px; line-height: 1.55; color: #1f2937; }
+  .kh-bub > b:first-child { display: block; font-size: 15px; color: #15803d; }
+  .kh-pic img { aspect-ratio: 16 / 8; }
+  .kh-d { font-size: 13.5px; font-weight: 600; color: #4b5563; }
+  .kh-r { font-size: 16px; line-height: 1.6; color: #1f2937; margin: 4px 0 8px; }
+  .kh-chips { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .kh-list { display: grid; gap: 9px; margin: 4px 0 8px; }
+  .kh-row { display: flex; gap: 10px; text-align: left; background: #f7fbf3; border: 2px solid #d5e8c8; border-radius: 16px; padding: 10px; }
+  .kh-main { flex: 1; min-width: 0; }
+  .kh-n { font-size: 18px; font-weight: 900; color: #14532d; } .kh-n small { font-size: 13.5px; font-weight: 700; color: #4b5563; }
+  .kh-t { font-size: 13.5px; line-height: 1.5; color: #4b5563; }
+  .kh-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 13.5px; font-weight: 800; color: #374151; } .kh-btns:empty { display: none; }
+  .kh-b { min-width: 44px; min-height: 40px; padding: 6px 11px; border-radius: 12px; border: 2px solid #b9d8ab; background: #fff; font-size: 14.5px; font-weight: 800; color: #14532d; }
+  .kh-b.on { background: #1f8a4c; border-color: #1f8a4c; color: #fff; } .kh-b.go { background: #f59e0b; border-color: #f59e0b; color: #1f2937; } .kh-b:disabled { opacity: 0.45; }
+  .kh-log { text-align: left; font-size: 13.5px; line-height: 1.6; background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: 12px; padding: 8px 11px; margin: 6px 0; color: #78350f; }
   /* 2026-12-22 音乐开关 + 轻轻的动作 */
   .mus-btn { position: relative; }
   .ts-menu-btn.ts-music { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 56px); }
@@ -2228,7 +2247,7 @@
     // 家
     world.house = makeHouse(); world.house.position.set(-13.2, 0, -6.4); world.house.rotation.y = 0.35; scene.add(world.house);
     world.house.userData.tap = 'house';
-    world.family = new T.Group(); world.family.position.set(-7.9, 0, 1.9); scene.add(world.family);
+    world.family = new T.Group(); world.family.position.set(-7.9, 0, 1.9); world.family.userData.tap = 'family'; scene.add(world.family);
 
     // 果站
     world.station = makeStation(); world.station.position.set(9.3, 0, ROAD_Z - 2.2); world.station.rotation.y = -0.25; scene.add(world.station);
@@ -2415,17 +2434,35 @@
     }
   }
 
+  const kidTags = {};
+  function kidTag(k, h) {
+    const key = LANG + k;
+    if (!kidTags[key]) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 80; const x = c.getContext('2d');
+      x.font = '900 52px "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      let q = 52; while (x.measureText(kn(k)).width > 236) { q -= 3; x.font = `900 ${q}px sans-serif`; }
+      x.lineWidth = 12; x.lineJoin = 'round'; x.strokeStyle = '#14532d'; x.strokeText(kn(k), 128, 42); x.fillStyle = '#fff'; x.fillText(kn(k), 128, 42);
+      kidTags[key] = new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false });
+    }
+    const s = new T.Sprite(kidTags[key]); s.scale.set(0.86, 0.27, 1); s.position.y = h + 0.16; return s;
+  }
   function syncFamily() {
     const kids = state.kids > 0 ? state.kids : Math.min(3, state.harmonyCount || 0);
     const fam = ART.mama.ready && ART.boy.ready && ART.girl.ready;
-    const sig = `${state.married}|${kids}|${fam}`;
+    const kx = state.kids > 0 ? KX().list.slice(0, 4) : [];
+    const sig = `${state.married}|${kids}|${fam}|${LANG}|${kx.map(k => kidStage(k) + (k.uni ? 'u' : '')).join()}`;
     if (world.family.userData.sig !== sig) {
       world.family.userData.sig = sig;
       while (world.family.children.length) world.family.remove(world.family.children[0]);
       let x = 0;
       if (fam) {
         if (state.married) { const w = artMesh('mama'); world.family.add(w); x += 0.95; }
-        for (let k = 0; k < kids; k++) { const kd = artMesh(k % 2 ? 'girl' : 'boy', 1 - Math.floor(k / 2) * 0.12); kd.position.set(x, 0, 0.3 * (k % 2)); world.family.add(kd); x += 0.85; }
+        if (kx.length) kx.forEach((q, k) => {
+          if (q.uni) return;   // 去城里读书了
+          const st = kidStage(q), sc = [0.5, 0.74, 0.95, 1.16][st], kd = artMesh(KH[k].art, sc);
+          kd.position.set(x, 0, 0.3 * (k % 2)); kd.add(kidTag(k, ART[KH[k].art].h * sc)); world.family.add(kd); x += st === 0 ? 0.72 : 0.88;
+        });
+        else for (let k = 0; k < kids; k++) { const kd = artMesh(k % 2 ? 'girl' : 'boy', 1 - Math.floor(k / 2) * 0.12); kd.position.set(x, 0, 0.3 * (k % 2)); world.family.add(kd); x += 0.85; }
       } else {
       if (state.married) { const w = makePerson({ shirt: 0xec4899, dress: true, hair: 0x1f2937, longHair: true, scale: 1.05 }); w.position.set(x, 0, 0); w.rotation.y = 0.3; world.family.add(w); x += 0.75; }
       const kc = [0x3b82f6, 0xf59e0b, 0x10b981, 0xa855f7];
@@ -2754,7 +2791,7 @@
     const rect = renderer.domElement.getBoundingClientRect();
     const ndc = new T.Vector2((clientX - rect.left) / rect.width * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     const ray = new T.Raycaster(); ray.setFromCamera(ndc, camera);
-    const targets = [world.house, world.idleLorry, world.uncle, ...world.spots].filter(Boolean);
+    const targets = [world.house, world.idleLorry, world.uncle, state.kids > 0 ? world.family : null, ...world.spots].filter(Boolean);
     const hits = ray.intersectObjects(targets, true);
     let tag = null, idx = -1;
     for (const h of hits) {
@@ -2774,6 +2811,7 @@
     const p = getPlot();
     const roadY = H * 0.84;
     if (tag === 'uncle') { talkToUncle(); return; }
+    if (tag === 'family') { openKidPanel(); return; }
     if (tag === 'house') {
       houseBounce = 18;
       fx('house', { exact: true }) || sfxFanfare();
@@ -3342,7 +3380,7 @@
         onClick: () => {
           const ch = k.c[i];
           applyKidFx(ch.fx);
-          if (ch.good) { fx('right', { exact: true }) || sfxFanfare(); } else sfxOops();
+          if (ch.good) { fx('right', { exact: true }) || sfxFanfare(); khTrigger('story', 0.6); } else sfxOops();
           saveState(); renderUI();
           if (ch.fx.rep > 0) checkInsiderTipUnlock();
           showModal({
@@ -3372,6 +3410,301 @@
     return true;
   }
   // ================= 第 4 段 完 =================
+
+  // ================= 第 16 段：孩子长大来帮忙（2026-12-22 四眼仔定）=================
+  // 存档只多一个 kidx 字段；旧存档已经生的孩子从小学开始。只写 华文 + English。
+  const KH = [
+    { n: ['小妤', 'Xiao Yu'], art: 'girl', p: ['稳重 · 会照顾人', 'Steady and caring'], perk: ['她顾的园，树特别健康', 'Palms in her care stay extra healthy'] },
+    { n: ['小妍', 'Xiao Yan'], art: 'girl', p: ['细心 · 会看树', 'Careful, reads the trees'], perk: ['她施肥特别有效', 'Her fertilising works better'] },
+    { n: ['小桐', 'Xiao Tong'], art: 'girl', p: ['爱机器 · 手脚快', 'Loves machines, works fast'], perk: ['除草半价，长大自己开罗里省运费', 'Half-price weeding; later drives the lorry herself'] },
+    { n: ['小泽', 'Xiao Ze'], art: 'boy', p: ['会算账 · 爱问为什么', 'Good with sums, always asks why'], perk: ['卖果多 5%，上中学后会提醒你小心骗局', 'Sells for 5% more; from secondary school he helps you spot scams'] }
+  ];
+  const KSTAGE = [['👶 宝宝', '👶 Baby'], ['🧒 小学生', '🧒 Primary'], ['👦 中学生', '👦 Secondary'], ['🧑 大人', '🧑 Grown up']];
+  const KCAN = [['还小，陪他玩就好', 'Too little — just play together'], ['会除草', 'Can weed'], ['会除草、施肥', 'Can weed and fertilise'], ['整块园都会：割果、除草、施肥', 'Runs a whole plot: harvest, weed, fertilise']];
+  const KFEE = [800, 2000], KGROW = [3, 8, 15], KREAD = 200;
+  const kn = i => L2(KH[i % 4].n), kta = i => KH[i % 4].art === 'girl' ? '她' : '他';
+  function KX() {
+    if (!state.kidx || !Array.isArray(state.kidx.list)) {
+      state.kidx = { list: [], ev: [], last: 0, log: [] };
+      const n = state.kids || 0;
+      for (let i = 0; i < n; i++) state.kidx.list.push(newKid(Math.min(7, 3 + (n - 1 - i))));   // 旧存档：直接从小学开始，大的先长
+    }
+    const x = state.kidx;
+    while (x.list.length < (state.kids || 0)) x.list.push(newKid(0));
+    x.list.forEach(k => { if (k.job && !state.plots.some(p => p.id === k.job && p.unlocked)) k.job = null; });   // 园卖掉了，就没有工作
+    return x;
+  }
+  function newKid(g) { return { g, edu: 0, heart: 3, job: null, off: 0, uni: 0, skill: false, read: 0, ask: 0 }; }
+  function kidStage(k) { return k.g < KGROW[0] ? 0 : k.edu >= 2 && k.g >= KGROW[2] ? 3 : k.edu >= 1 && k.g >= KGROW[1] ? 2 : 1; }
+  function kidReady(k) { return kidStage(k) >= 1 && !k.off && !k.uni; }
+  function kidGrad(k) { return k.uni ? 0 : k.edu === 0 && k.g >= KGROW[1] ? 1 : k.edu === 1 && k.g >= KGROW[2] ? 2 : 0; }   // 可以升中学 / 学一门本事
+  function kidHeart(k, n) { k.heart = Math.max(0, Math.min(10, k.heart + n)); }
+  function kidOf(pid) { return state.kidx && Array.isArray(state.kidx.list) ? state.kidx.list.findIndex(k => k.job === pid) : -1; }
+  function freePlots() { return state.plots.filter(p => p.unlocked && overallStage(p) === 4 && kidOf(p.id) < 0); }
+  function kidNeed(p, st) {   // 这块园最需要做什么（孩子做得到的）
+    if (st >= 3 && p.ripeFruit >= 0.4) return 'harv';
+    if (st >= 2 && !p.didFert && p.food < 60) return 'fert';
+    if (!p.didWeed && p.weed >= 30) return 'weed';
+    return '';
+  }
+  // 孩子真的去做：钱照样付，只是不用你按。回传做了什么
+  function kidDo(i, p) {
+    const x = KX(), k = x.list[i], st = kidStage(k), done = []; let poor = false;
+    if (overallStage(p) !== 4) return { done, poor };
+    if (st >= 3 && p.ripeFruit >= 0.4) {
+      const mult = [1, 1.25, 1.4, 1.6][toolLv('sickle')] * [1, 1, 1.1, 1.2][toolLv('lorry')];
+      const tons = +(p.ripeFruit * mult).toFixed(2), vip = getInsiderTier() >= 3 ? 1.1 : 1;
+      const net = Math.max(80, Math.round(tons * (state.basePrice - 20) * vip * (i === 3 ? 1.05 : 1)) - (hasTool('lorry') || i === 2 ? 0 : 100));
+      p.ripeFruit = 0; p.ripeWait = 0; p.spots.forEach(s => { s.ripe = false; });
+      state.cash += net; done.push(L2([`卖果 +${rmF(net)}`, `sold fruit +${rmF(net)}`]));
+    }
+    if (st >= 1 && !p.didWeed && p.weed >= 15) {
+      const c = Math.round(discount(weedCost() * opMult(p)) * (i === 2 ? 0.5 : 1));
+      if (state.cash >= c) { state.cash -= c; p.weed = 0; p.didWeed = true; p.spots.forEach(s => { s.weedAmt = 0; }); p.health = Math.min(100, p.health + 6); done.push(L2(['除草', 'weeded'])); } else poor = true;
+    }
+    if (st >= 2 && !p.didFert && p.food < 90) {
+      const [cost, food] = state.isRain ? [100, 26] : maxAge(p) >= 5 ? [130, 44] : [110, 38], c = discount(cost * opMult(p));   // 下雨天会自己选有机肥
+      if (state.cash >= c) { state.cash -= c; p.food = Math.min(100, p.food + food + (i === 1 ? 10 : 0) + (k.heart >= 6 ? 5 : 0)); p.didFert = true; p.health = Math.min(100, p.health + 5); done.push(state.isRain ? L2(['放有机肥', 'organic fertiliser']) : L2(['施肥', 'fertilised'])); } else poor = true;
+    }
+    if (done.length) p.health = Math.min(100, p.health + (i === 0 ? 5 : 0) + (k.heart >= 6 ? 3 : 0));
+    return { done, poor };
+  }
+  // 每个月开始：孩子大一点，顾园的先把园子做好
+  function kidsWork() {
+    const x = KX(); if (!x.list.length) return;
+    const lines = [], cur = getPlot(), did = [];
+    x.list.forEach((k, i) => {
+      const was = kidStage(k); k.g += 1;
+      if (was === 0 && kidStage(k) === 1) lines.push(L2([`🎒 ${kn(i)}上小学了，会帮忙除草了！`, `🎒 ${kn(i)} started school and can help weed!`]));
+      if (k.off > 0) { k.off--; if (!k.off) lines.push(L2([`${kn(i)}心情好了，又想帮忙了`, `${kn(i)} feels better and wants to help again`])); return; }
+      if (k.uni) return;
+      const go = [k.job && state.plots.find(p => p.id === k.job)].filter(Boolean);
+      if (k.skill) { const more = freePlots().find(p => !did.includes(p.id)); if (more) go.push(more); }   // 学成回来的，一个人多顾一块
+      go.forEach(p => {
+        did.push(p.id);
+        const r = kidDo(i, p), nm = tr(p.id + '芭', 'Plot ' + p.id, 'Lot ' + p.id);
+        if (r.done.length) lines.push(`${kn(i)} · ${nm}：${r.done.join(L2(['、', ', ']))}`);
+        if (r.poor) lines.push(L2([`${kn(i)} · ${nm}：钱不够，有些工做不到`, `${kn(i)} · ${nm}: not enough cash to finish`]));
+        if (r.done.length && p === cur) { const q = getSpotPos(1, p); addFloatText(q.x, q.y - 40, `🧒 ${kn(i)}：${r.done.join(' ')}`, '#fef08a'); }
+      });
+    });
+    x.log = lines.slice(0, 8); x.logM = state.month;
+    if (lines.length) toast('🧒 ' + lines.slice(0, 3).join('　') + (lines.length > 3 ? ' …' : ''), 'good');
+  }
+
+  // ---- 等画面空了才跳出来，不会盖掉别的窗口 ----
+  let khTimer = 0;
+  function khWhenFree(fn, first = 900) {
+    clearInterval(khTimer); const slot = state.slotId + '|' + state.playerName, t0 = performance.now();
+    khTimer = setInterval(() => {
+      if (performance.now() - t0 < first) return;
+      const open = id => { const e = document.getElementById(id); return !!e && e.classList.contains('open'); };
+      if (slot !== state.slotId + '|' + state.playerName || open('titleScreen') || open('grandEnd') || performance.now() - t0 > 120000) { clearInterval(khTimer); return; }
+      if (story || busy || cyberOn || open('modalBg')) return;
+      clearInterval(khTimer); fn();
+    }, 350);
+  }
+  const khFace = i => `<span class="kh-face"><img src="img/art/${KH[i % 4].art}.webp" alt="" onerror="this.remove()"></span>`;
+  const khSay = (i, txt) => `<div class="kh-say">${khFace(i)}<div class="kh-bub"><b>${kn(i)}</b>${txt}</div></div>`;
+  const khIdiom = d => d ? landIdiom(d[0], d[1], d[2]) : '';
+
+  // ---- 孩子自己开口：要不要我帮忙？ ----
+  const KWHY = {
+    study: ['我今天在学校学到怎样照顾油棕！', 'I learned how to look after oil palms at school today!'],
+    story: ['你刚才教我的，我记住了。我也想帮家里。', 'I remember what you just taught me. I want to help our family too.'],
+    love: ['你对爸妈、对兄弟姐妹那么好，我也要学你！', 'You are so good to the family — I want to be like you!'],
+    rain: ['下大雨，工人来不及做，我可以帮忙。', 'It is raining hard and the workers are behind. I can help.'],
+    harv: ['我看到树上的果都红了，再不割就烂了！', 'The fruit is all red. If nobody cuts it, it will rot!'],
+    fert: ['我去看过，叶子有点黄，树肚子饿了。', 'I went to look. The leaves are yellowing — the palms are hungry.'],
+    weed: ['那边的草长得快要比我高了！', 'The weeds over there are nearly taller than me!'],
+    idle: ['我长大了，想学做工，不想一直玩手机。', 'I am bigger now. I want to learn to work, not just play on the phone.']
+  };
+  const KDOES = [null, ['除草', 'the weeding'], ['除草和施肥（我会戴手套、穿水鞋）', 'the weeding and fertilising (with gloves and boots on)'], ['整块园：割果、除草、施肥', 'the whole plot: harvest, weeding and fertilising']];
+  function pickOffer(needOnly) {
+    const x = KX(), pl = freePlots(); let best = null;
+    x.list.forEach((k, i) => {
+      if (k.job || !kidReady(k)) return;
+      pl.forEach(p => { const w = kidNeed(p, kidStage(k)), s = (w === 'harv' ? 30 + p.ripeFruit : w === 'fert' ? 20 + (60 - p.food) / 6 : w === 'weed' ? 10 + p.weed / 10 : 0) + Math.random() * 3; if ((w || !needOnly) && (!best || s > best.s)) best = { s, i, p, w }; });
+    });
+    return best;
+  }
+  function openKidOffer(b, why) {
+    const x = KX(), k = x.list[b.i], p = b.p, st = kidStage(k), w = b.w || 'idle';
+    if (k.job || !kidReady(k) || !p.unlocked || kidOf(p.id) >= 0) return;
+    x.last = state.month;
+    const line = L2(KWHY[why] || KWHY[state.isRain && Math.random() < 0.5 ? 'rain' : w]);
+    const end = (t, d) => { saveState(); renderUI(); fx('right', { exact: true }) || sfxFanfare(); toast(t + (d && d.length ? '：' + d.join(L2(['、', ', '])) : ''), 'good'); };
+    fx('talk');
+    showModal({
+      icon: '🙋', title: L2([`${kn(b.i)}想帮忙！`, `${kn(b.i)} wants to help!`]),
+      body: khSay(b.i, L2([`${line}<br><b>${plotName(p)}</b>交给我好吗？我来做${KDOES[st][0]}。`, `${line}<br>Can I look after <b>${plotName(p)}</b>? I will do ${KDOES[st][1]}.`])),
+      choices: [
+        { cls: 'sc-opt', html: `<span class="sc-ot">✅ ${L2(['好，这块园交给你', 'Yes, this plot is yours'])}</span><span class="kh-d">${L2(['以后每个月自动做，肥料和工钱照付', 'Done every month from now on; you still pay the costs'])}</span>`, onClick: () => { k.job = p.id; kidHeart(k, 1); const r = kidDo(b.i, p); end(L2([`${kn(b.i)}开始顾 ${p.id}芭`, `${kn(b.i)} now looks after Plot ${p.id}`]), r.done); } },
+        { cls: 'sc-opt', html: `<span class="sc-ot">🤝 ${L2(['来，我们一起做', 'Come, let\'s do it together'])}</span><span class="kh-d">${L2(['只做这一次，感情 ❤️ +2', 'Just this once, ❤️ +2'])}</span>`, onClick: () => { kidHeart(k, 2); const r = kidDo(b.i, p); end(L2([`和${kn(b.i)}一起做，好开心`, `Working with ${kn(b.i)} was fun`]), r.done); } },
+        { cls: 'sc-opt', html: `<span class="sc-ot">📚 ${L2(['乖，先把书读好', 'Thank you — study first'])}</span><span class="kh-d">${L2(['这次不帮，长大快 1 个月', 'No help this time; grows up 1 month sooner'])}</span>`, onClick: () => { k.g += 1; kidHeart(k, 1); end(L2([`${kn(b.i)}去温习了，学得更快`, `${kn(b.i)} went to study and learns faster`])); } }
+      ]
+    });
+  }
+  function khTrigger(why, chance) {   // 读书、听故事、孝顺之后，孩子会自己来问
+    if (!(state.kids > 0) || Math.random() > chance) return;
+    const b = pickOffer(false); if (b) khWhenFree(() => { if (freePlots().includes(b.p)) openKidOffer(b, why); });
+  }
+
+  // ---- 升学：要读书才会长本事 ----
+  function openKidGrad(i) {
+    const k = KX().list[i], lv = kidGrad(k); if (!lv) return;
+    const fee = KFEE[lv - 1]; k.ask = state.month;
+    const pay = () => { if (!spend(fee)) { saveState(); renderUI(); return; } k.edu = lv; kidHeart(k, 1); saveState(); renderUI(); sfxBig(); if (typeof confetti === 'function') confetti({ particleCount: 60, spread: 65, origin: { y: 0.6 }, zIndex: 120 });
+      showModal({ icon: '🎓', title: lv === 1 ? L2([`${kn(i)}上中学了！`, `${kn(i)} is in secondary school!`]) : L2([`${kn(i)}长大成人了！`, `${kn(i)} is all grown up!`]),
+        body: khSay(i, lv === 1 ? L2(['谢谢你让我读书！我学会施肥了，以后放肥也可以叫我。', 'Thank you for sending me to school! I can fertilise now, so ask me any time.']) : L2(['我学会管一整块园了。割果、除草、施肥，都放心交给我！', 'I can run a whole plot now. Leave the harvest, weeding and fertilising to me!'])) + khIdiom(lv === 1 ? ['学以致用', 'xué yǐ zhì yòng', ['把学到的东西，用在生活里。', 'Put what you learn to use.']] : ['青出于蓝', 'qīng chū yú lán', ['学生比老师更厉害，孩子比父母更能干。', 'The student outdoes the teacher.']]),
+        choices: [{ label: L2(['加油，孩子！', 'Go for it!']), btnClass: 'btn-3d', onClick: () => { if (!k.job) khTrigger('study', 1); } }] }); };
+    showModal({
+      icon: '🎒', title: lv === 1 ? L2([`${kn(i)}小学毕业了`, `${kn(i)} finished primary school`]) : L2([`${kn(i)}中学毕业了`, `${kn(i)} finished secondary school`]),
+      body: khSay(i, lv === 1 ? L2(['我想上中学，学怎样看树、怎样放肥。可以吗？', 'I want to go to secondary school and learn about trees and fertiliser. May I?']) : L2(['我想再学管园和开车，以后整块园我来顾！', 'I want to learn farm management and driving, so I can run a whole plot!'])),
+      choices: [
+        { cls: 'sc-opt', html: `<span class="sc-ot">🎓 ${L2([`让${kta(i)}读，付学费 ${rmF(fee)}`, `Pay the school fee, ${rmF(fee)}`])}</span><span class="kh-d">${L2(lv === 1 ? ['读了就会施肥', 'Learns to fertilise'] : ['读了就会割果、卖果，一个人管一块园', 'Learns to harvest and run a plot alone'])}</span>`, onClick: pay },
+        { cls: 'sc-opt', html: `<span class="sc-ot">⏳ ${L2(['先等一等', 'Wait a while'])}</span><span class="kh-d">${L2([`过几个月${kta(i)}会再问你`, 'Asks again in a few months'])}</span>`, onClick: () => { saveState(); renderUI(); } }
+      ]
+    });
+  }
+
+  // ---- 会接着发生的故事（每个只来一次） ----
+  const khFind = f => { const x = KX(), a = x.list.map((k, i) => i).filter(i => f(x.list[i], i)); return a.length ? a[Math.floor(Math.random() * a.length)] : -1; };
+  const KEVENTS = [
+    { id: 'toomuch', pic: 'lie', need: () => khFind(k => kidReady(k) && kidStage(k) >= 2 && k.job && k.g >= 9), ico: '😰',
+      t: ['肥料放太多了！', 'Too much fertiliser!'], s: ['对不起……我想让树长快一点，把三包肥都倒在一棵树下，叶子烧焦了。', 'I am sorry… I wanted the palm to grow faster, so I put three bags under one tree. The leaves got burnt.'],
+      o: [{ t: ['蹲下来，教他一棵放多少', 'Kneel down and show how much each palm needs'], good: 1, h: 3, r: ['他很用心地记下来。以后更细心了！', 'Your child writes it all down and is more careful from now on!'] },
+        { t: ['大声骂他一顿', 'Shout at him'], h: -3, off: 3, r: ['孩子低着头哭了，这几个月不敢再帮忙。你可以去「看孩子」跟他说声对不起。', 'Your child cried and is afraid to help for a few months. You can say sorry on the children page.'] },
+        { t: ['以后不准他碰，自己做', 'Never let him touch it again'], h: -1, quit: 1, r: ['园子又要你自己顾了。孩子没有机会学，就永远不会。', 'Now you must do it all yourself. Without a chance to try, a child never learns.'] }],
+      idi: ['循循善诱', 'xún xún shàn yòu', ['有耐心，一步一步教，孩子才听得进去。', 'Teach patiently, step by step.']] },
+    { id: 'exam', pic: 'homework', need: () => khFind(k => kidReady(k) && kidStage(k) <= 2 && k.job), ico: '📝',
+      t: ['考试快到了', 'Exams are coming'], s: ['老师说我最近功课退步了……可是园子的草又长高了，我先去除草好不好？', 'My teacher says my marks are dropping… but the weeds are tall again. Shall I do the weeding first?'],
+      o: [{ t: ['这个月停工，先温习', 'No farm work this month — study'], good: 1, h: 2, g: 2, r: ['考了好成绩！书读好了，将来帮得更多。', 'Great marks! With good learning, you can help much more later.'] },
+        { t: ['园子要紧，先做工', 'The farm matters more'], h: -1, g: -1, r: ['草除掉了，可是考试不及格，要多读一个月。', 'The weeds are gone, but the exam went badly. It will take an extra month to catch up.'] }],
+      idi: ['本末倒置', 'běn mò dào zhì', ['把重要的和不重要的弄反了。小孩子，读书先。', 'Putting the less important thing first. For a child, study comes first.']] },
+    { id: 'pay', pic: 'pocket', need: () => khFind(k => kidReady(k) && k.job && k.g >= 5), ico: '🐷',
+      t: ['我可以有零用钱吗？', 'Can I have pocket money?'], s: ['我帮忙做工几个月了。同学说做工应该有工钱，我可以拿一点吗？', 'I have helped for months. My friends say work should be paid. May I have a little?'],
+      o: [{ t: ['给 RM 100，教他存一半', 'Give RM 100 and teach saving half'], good: 1, h: 3, cash: -100, r: ['他买了一个小猪扑满，把一半存起来，做工更起劲！', 'He bought a piggy bank, saved half, and works even harder!'] },
+        { t: ['给 RM 1,000，让他随便花', 'Give RM 1,000 to spend freely'], h: 1, cash: -1000, r: ['钱两天就花光了，买了一堆不需要的东西。', 'It was gone in two days, on things he did not need.'] },
+        { t: ['自己家的工，不用给', 'It is family work — no pay'], h: -1, r: ['他有点失望。一句谢谢、一点鼓励，孩子会记很久。', 'He is a little sad. A thank-you and some encouragement mean a lot.'] }],
+      idi: ['多劳多得', 'duō láo duō dé', ['多做工，就多得到。', 'The more you work, the more you earn.']] },
+    { id: 'quarrel', pic: 'quarrel', need: () => { const a = KX().list.filter(kidReady); return a.length >= 2 && a.some(k => k.job) ? khFind(kidReady) : -1; }, ico: '😤',
+      t: ['抢着顾同一块园', 'Fighting over one plot'], s: ['这块园是我先说要顾的！他又来跟我抢，还说我做得比他慢！', 'I said I would look after this plot first! Now they want it too, and say I am slow!'],
+      o: [{ t: ['一起分工：一个人看树，一个人除草', 'Share it: one checks trees, one weeds'], good: 1, all: 2, r: ['兄弟姐妹笑了，两个人一起做，半天就做完！', 'They laughed, worked together and finished in half a day!'] },
+        { t: ['谁大声就给谁', 'Give it to whoever is louder'], all: -1, r: ['声音小的那个躲起来哭。大声不等于有道理。', 'The quiet one hid and cried. Being loud does not mean being right.'] },
+        { t: ['两个都不准做', 'Neither of you may do it'], all: -1, r: ['两个都生气了，草也没有人除。', 'Both are upset, and nobody did the weeding.'] }],
+      idi: ['齐心协力', 'qí xīn xié lì', ['大家一条心，一起出力。', 'One heart, working together.']] },
+    { id: 'thunder', pic: 'carry', need: () => state.isRain ? khFind(k => kidReady(k) && k.job) : -1, ico: '⛈️',
+      t: ['打雷了，他还要出去', 'Thunder, and still wants to go'], s: ['外面在打雷，可是我今天的工还没做完。我跑快一点，应该没事吧？', 'It is thundering, but my work is not done. If I run fast it should be fine, right?'],
+      o: [{ t: ['不行，等雨停再去', 'No — wait until it stops'], good: 1, h: 2, r: ['一道闪电打在远远的树上，好险！园里没有东西比人更重要。', 'Lightning hit a palm far away. That was close! Nothing on the farm matters more than you.'] },
+        { t: ['快去快回', 'Be quick then'], h: -1, cash: -200, r: ['他淋雨发烧，看医生花了 RM 200。打雷的时候，树下和空地都很危险！', 'He caught a fever; the doctor cost RM 200. In a thunderstorm, trees and open ground are both dangerous!'] }],
+      idi: ['欲速不达', 'yù sù bù dá', ['太急，反而做不到。安全最重要。', 'More haste, less speed. Safety first.']] },
+    { id: 'sick', pic: 'chores', need: () => { const a = KX().list.filter(kidReady); return a.length && state.month >= 6 ? khFind(kidReady) : -1; }, ico: '🤒',
+      t: ['你累到发烧了', 'You are tired and feverish'], s: ['你躺着休息，今天换我们来！我们煮了粥，园子也分好工了。', 'You rest — today it is our turn! We made porridge and shared out the farm work.'],
+      o: [{ t: ['好，谢谢你们，我休息', 'Thank you — I will rest'], good: 1, all: 2, work: 1, r: ['孩子们把能做的工都做了！会休息的人，才能走得远。', 'The children did all the work they could! Those who rest go further.'] },
+        { t: ['不行，我自己来', 'No, I will do it myself'], all: -1, cash: -300, r: ['你硬撑，病得更重，看医生花了 RM 300。相信孩子，也是爱他们。', 'You pushed on and got worse; the doctor cost RM 300. Trusting your children is love too.'] }],
+      idi: ['同舟共济', 'tóng zhōu gòng jì', ['坐在同一条船，一起过难关。', 'In the same boat, facing trouble together.']] },
+    { id: 'city', pic: 'teased', need: () => state.cash >= 5000 ? khFind(k => kidReady(k) && kidStage(k) === 3 && !k.skill) : -1, ico: '🏙️',
+      t: ['我想去城里读大学', 'I want to go to university'], s: ['我考上大学了！要去 4 个月，园子要辛苦你。学费 RM 3,000……我可以去吗？', 'I got into university! I would be away 4 months, and the fee is RM 3,000… May I go?'],
+      o: [{ t: ['去吧！家里有我（付 RM 3,000）', 'Go! I will manage (pay RM 3,000)'], good: 1, h: 3, cash: -3000, uni: 4, r: ['你在路口挥手，直到车子看不见。4 个月后，他会带着新本事回来。', 'You waved until the car was out of sight. In 4 months he will be back with new skills.'] },
+        { t: ['留下来，园子需要你', 'Stay — the farm needs you'], h: -2, r: ['他留下来了，可是常常望着远方。爱他，有时候是放手。', 'He stayed, but often gazes far away. Sometimes love means letting go.'] }],
+      idi: ['鹏程万里', 'péng chéng wàn lǐ', ['前途像大鹏鸟飞得又高又远。', 'A future that reaches far, like a great bird in flight.']] },
+    { id: 'thanks', pic: 'together', need: () => khFind(k => kidReady(k) && kidStage(k) === 3 && k.heart >= 7 && k.g >= 18), ico: '💚',
+      t: ['以后换我照顾你', 'Now I will take care of you'], s: ['小时候你一步一步教我。现在我长大了，这包是我第一次自己赚的钱，给你。以后换我照顾你。', 'You taught me step by step when I was small. This is the first money I earned myself — it is for you. From now on I will take care of you.'],
+      o: [{ t: ['抱一抱他，说我以你为荣', 'Hug him: I am proud of you'], good: 1, all: 2, cash: 5000, legacy: 2, r: ['你收下 RM 5,000，更收下孩子的心。这是种什么树都换不来的果。', 'You receive RM 5,000 — and your child\'s heart. No palm can grow fruit this sweet.'] },
+        { t: ['钱你留着，好好过日子', 'Keep the money and live well'], good: 1, all: 3, legacy: 2, r: ['孩子红了眼睛，全家抱在一起。', 'His eyes filled with tears and the whole family hugged.'] }],
+      idi: ['乌鸦反哺', 'wū yā fǎn bǔ', ['小乌鸦长大后，会找食物喂老乌鸦：孩子长大了孝顺父母。', 'A grown crow feeds its old parents: children caring for those who raised them.']] }
+  ];
+  function openKidEvent(e, i) {
+    const x = KX(), k = x.list[i]; x.ev.push(e.id); x.last = state.month; saveState(); fx('talk');
+    const he = t => LANG !== 'zh' && KH[i % 4].art === 'girl' ? t.replace(/\bhe\b/g, 'she').replace(/\bHe\b/g, 'She').replace(/\bhim\b/g, 'her').replace(/\bhis\b/g, 'her').replace(/\bHis\b/g, 'Her').replace(/\bhimself\b/g, 'herself') : LANG === 'zh' && KH[i % 4].art === 'girl' ? t.replace(/他们/g, '§').replace(/其他/g, '¤').replace(/他/g, '她').replace(/§/g, '他们').replace(/¤/g, '其他') : t;
+    const order = e.o.map((_, q) => q).sort(() => Math.random() - 0.5);
+    showModal({
+      icon: e.ico, title: L2(e.t), body: `<div class="idiom-pic kh-pic"><img src="img/kid_${e.pic}.webp" alt="" onerror="this.parentNode.remove()"></div>` + khSay(i, e.id === 'quarrel' ? L2(e.s) : he(L2(e.s))),
+      choices: order.map(q => ({ cls: 'sc-opt', html: `<span class="sc-ot">${he(L2(e.o[q].t))}</span>`, onClick: () => {
+        const o = e.o[q];
+        if (o.h) kidHeart(k, o.h); if (o.all) x.list.forEach(z => kidHeart(z, o.all));
+        if (o.g) k.g = Math.max(3, k.g + o.g); if (o.off) k.off = o.off; if (o.quit) k.job = null;
+        if (o.uni) k.uni = state.month + o.uni;
+        if (o.cash) state.cash = Math.max(0, state.cash + o.cash);
+        if (o.legacy) applyStoryFx({ legacy: o.legacy });
+        let did = [];
+        if (o.work) { const busyP = []; x.list.forEach((z, n) => { if (!kidReady(z)) return; const p = (z.job && state.plots.find(a => a.id === z.job)) || freePlots().find(a => !busyP.includes(a.id)); if (p) { busyP.push(p.id); const r = kidDo(n, p); if (r.done.length) did.push(`${kn(n)} · ${tr(p.id + '芭', 'Plot ' + p.id, 'Lot ' + p.id)}：${r.done.join(L2(['、', ', ']))}`); } }); }
+        saveState(); renderUI(); if (o.good) { fx('right', { exact: true }) || sfxFanfare(); } else sfxOops();
+        const chips = (o.h || o.all ? `<span class="sc-chip ${(o.h || o.all) > 0 ? 'g' : 'b'}">❤️ ${(o.h || o.all) > 0 ? '+' : ''}${o.h || o.all}</span>` : '') + (o.cash ? `<span class="sc-chip ${o.cash > 0 ? 'g' : 'b'}">💰 ${o.cash > 0 ? '+' : '−'}${rmF(Math.abs(o.cash))}</span>` : '');
+        showModal({ icon: o.good ? '🌟' : '🤔', title: o.good ? L2(['做得好！', 'Well done!']) : L2(['下次可以更好', 'You can do better next time']),
+          body: `<div class="kh-r">${he(L2(o.r))}</div>${did.length ? `<div class="kh-log">${did.join('<br>')}</div>` : ''}<div class="kh-chips">${chips}</div>${khIdiom(e.idi)}`,
+          choices: [{ label: L2(['记住了！', 'I will remember!']), btnClass: 'btn-3d', onClick: null }] });
+      } }))
+    });
+  }
+  function openKidHome(i) {
+    const k = KX().list[i]; k.uni = 0; k.skill = true; saveState(); renderUI(); sfxBig();
+    if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 80, origin: { y: 0.55 }, zIndex: 120 });
+    showModal({ icon: '🎓', title: L2([`${kn(i)}大学毕业回来了！`, `${kn(i)} is back from university!`]),
+      body: khSay(i, L2(['我回来了！我学会用新方法管园，除了自己那块，还可以<b>多顾一块</b>没人顾的园。', 'I am home! With what I learned I can manage my own plot and <b>one more</b> that nobody looks after.'])) + khIdiom(['满载而归', 'mǎn zài ér guī', ['带着满满的收获回家。', 'Coming home with a full load.']]),
+      choices: [{ label: L2(['欢迎回家！', 'Welcome home!']), btnClass: 'btn-3d', onClick: null }] });
+  }
+  // 每个月最多一件孩子的事；有就回传 true，别的小故事让一让
+  function kidMonth() {
+    const x = KX(); if (!x.list.length) return false;
+    const back = x.list.findIndex(k => k.uni && state.month >= k.uni);
+    if (back >= 0) { khWhenFree(() => openKidHome(back)); return true; }
+    const gr = x.list.findIndex(k => kidGrad(k) && (!k.ask || state.month - k.ask >= 4));
+    if (gr >= 0) { khWhenFree(() => openKidGrad(gr)); return true; }
+    if (state.month - (x.last || 0) < 2) return false;
+    if (Math.random() < 0.55) {
+      const b = pickOffer(true);
+      if (b) { khWhenFree(() => openKidOffer(b, '')); return true; }
+    }
+    if (Math.random() < 0.5) {
+      const list = KEVENTS.filter(e => !x.ev.includes(e.id)).map(e => [e, e.need()]).filter(a => a[1] >= 0);
+      if (list.length) { const [e, i] = list[Math.floor(Math.random() * list.length)]; khWhenFree(() => openKidEvent(e, i)); return true; }
+    }
+    return false;
+  }
+  // 巴刹遇到人：小泽上了中学，会帮你想一想（不直接说答案）
+  function kidHint(c) {
+    const k = state.kids >= 4 ? KX().list[3] : null; if (!k || !kidReady(k) || kidStage(k) < 2) return '';
+    return khSay(3, c.scam ? L2(['等一下！我觉得怪怪的。他为什么要那么急？我们先查清楚，好吗？', 'Wait! Something feels odd. Why the hurry? Can we check first?']) : L2(['我算过、也看过了，好像没有怪怪的地方。你觉得应该怎么做才对？', 'I checked and nothing seems odd. What do you think is the right thing to do?']));
+  }
+
+  // ---- 看孩子 ----
+  function kidPanelHtml() {
+    const x = KX(), own = ownedPlots();
+    const row = (k, i) => {
+      const st = kidStage(k), g = kidGrad(k), next = st < 3 && !g ? Math.max(0, KGROW[st] - k.g) : 0;
+      const status = k.uni ? L2([`🏙️ 在城里读大学，还有 ${Math.max(1, k.uni - state.month)} 个月回来`, `🏙️ At university, back in ${Math.max(1, k.uni - state.month)} mo`]) : k.off ? L2([`😢 被骂了，不敢帮忙（还有 ${k.off} 个月）`, `😢 Upset, not helping (${k.off} mo left)`]) : `${L2(KCAN[st])}${next ? L2([` · 再 ${next} 个月升级`, ` · grows in ${next} mo`]) : ''}`;
+      const btn = (a, t, c = '', dis = false) => `<button class="kh-b ${c}" data-kh="${a}:${i}" ${dis ? 'disabled' : ''}>${t}</button>`;
+      return `<div class="kh-row">${khFace(i)}<div class="kh-main"><div class="kh-n">${kn(i)} <small>${L2(KSTAGE[st])} · ❤️ ${k.heart}/10</small></div>
+        <div class="kh-t">${L2(KH[i % 4].p)}：${L2(KH[i % 4].perk)}</div><div class="kh-t">${status}${k.skill ? L2([' · 🎓 多顾一块', ' · 🎓 one extra plot']) : ''}</div>
+        ${kidReady(k) ? `<div class="kh-btns"><span>${L2(['顾哪块园：', 'Looks after:'])}</span>${own.map(p => { const o = kidOf(p.id); return btn('job-' + p.id, p.id + L2(['芭', '']), o === i ? 'on' : '', o >= 0 && o !== i); }).join('')}</div>` : ''}
+        <div class="kh-btns">${g ? btn('grad', `🎓 ${L2(['升学', 'Next school'])} ${rmF(KFEE[g - 1])}`, 'go') : ''}${k.off ? btn('sorry', L2([`🤗 跟${kta(i)}说对不起`, '🤗 Say sorry']), 'go') : ''}${!k.uni && st >= 1 && st < 3 ? btn('read', k.read === state.month ? L2(['📚 这个月读过了', '📚 Done this month']) : `📚 ${L2([`给${kta(i)}读书`, 'Buy lessons'])} ${rmF(KREAD)}`, '', k.read === state.month) : ''}</div></div></div>`;
+    };
+    return `<div class="kh-list">${x.list.map(row).join('')}</div>${x.log && x.log.length ? `<div class="kh-log"><b>${L2([`第 ${x.logM} 月做了什么`, `Work done in month ${x.logM}`])}</b><br>${x.log.join('<br>')}</div>` : ''}<div class="kh-t">${L2(['一个孩子顾一块园，每个月自动做；肥料和工钱照付。读书长大快 1 个月。', 'One child, one plot, done every month; you still pay the costs. Lessons make them grow 1 month sooner.'])}</div>`;
+  }
+  function openKidPanel() {
+    if (busy || !(state.kids > 0)) return;
+    showModal({ icon: '👨‍👩‍👧‍👦', title: L2(['孩子来帮忙', 'The children help out']), body: `<div id="khPanel">${kidPanelHtml()}</div>`, choices: [{ label: L2(['好', 'OK']), btnClass: 'btn-3d', onClick: null }] });
+    const box = document.getElementById('khPanel');
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-kh]'); if (!b || b.disabled) return;
+      const [a, n] = b.dataset.kh.split(':'), i = +n, x = KX(), k = x.list[i];
+      if (a === 'grad') { document.getElementById('modalBg').classList.remove('open'); openKidGrad(i); return; }
+      if (a === 'sorry') { k.off = 0; kidHeart(k, 3); fx('right', { exact: true }); toast(L2([`${kn(i)}抱住你：“没关系，我再试一次！”`, `${kn(i)} hugs you: "It's OK, I'll try again!"`]), 'good'); }
+      else if (a === 'read') { if (k.read === state.month || !spend(KREAD)) return; k.read = state.month; k.g += 1; kidHeart(k, 1); fx('buy'); toast(L2([`📚 ${kn(i)}读得很开心，长大快 1 个月！`, `📚 ${kn(i)} enjoyed the lessons and grows 1 month sooner!`]), 'good'); if (!k.job) khTrigger('study', 1); }
+      else if (a.startsWith('job-')) { const pid = a.slice(4); k.job = k.job === pid ? null : pid; if (k.job) { const p = state.plots.find(q => q.id === pid), r = overallStage(p) === 4 ? kidDo(i, p) : { done: [] }; toast(overallStage(p) === 4 ? L2([`${kn(i)}开始顾 ${pid}芭`, `${kn(i)} now looks after Plot ${pid}`]) + (r.done.length ? '：' + r.done.join(L2(['、', ', '])) : '') : L2([`${kn(i)}等你种好树，就开始顾 ${pid}芭`, `${kn(i)} will start once Plot ${pid} is planted`]), 'good'); fx('right', { exact: true }); } }
+      saveState(); renderUI(); box.innerHTML = kidPanelHtml(); if (typeof pyAuto === 'function') pyAuto();
+    });
+  }
+  function kidCard() {
+    if (!(state.kids > 0)) return '';
+    const x = KX(), w = x.list.map((k, i) => k.job ? `${kn(i)} → ${k.job}${L2(['芭', ''])}` : '').filter(Boolean);
+    const wait = x.list.some(k => kidGrad(k)) ? L2([' · 🎓 有孩子等升学', ' · 🎓 school fee waiting']) : '';
+    return `<div class="act-card focus"><div><div class="act-title">👨‍👩‍👧‍👦 ${L2(['孩子来帮忙', 'The children help out'])}</div><div class="act-desc">${w.length ? w.join(L2(['、', ', '])) : L2(['长大了会帮你顾园。给他读书，长得更快', 'They grow up and look after plots. Lessons help them grow'])}${wait}</div></div><button class="act-btn" id="bKids">${L2(['看孩子', 'See them'])}</button></div>`;
+  }
+  // ================= 第 16 段 完 =================
+
 
   // ================= 第 5 段：AI 小组月报、拼音按钮、百万园主证书 =================
   // ---- 记账：每次画面更新时，看现金是多了还是少了 ----
@@ -4864,7 +5197,7 @@
     state.studyLevel = (state.studyLevel || 0) + 1;
     sfxFanfare();
     toast(tr(`📚 读书升级 Lv.${state.studyLevel}！油棕果产量永久 +${state.studyLevel * 20}%！`, `📚 Study Lv.${state.studyLevel}! Fruit yield +${state.studyLevel * 20}% for good!`, `📚 Belajar Lv.${state.studyLevel}! Hasil buah +${state.studyLevel * 20}% selamanya!`), 'good');
-    earnBadge('study');
+    earnBadge('study'); khTrigger('study', 0.8);
     saveState(); renderUI();
   }
 
@@ -5020,7 +5353,7 @@
     state.filialCount = (state.filialCount || 0) + 1;
     state.reputation = (state.reputation || 20) + 25;
     sfxFanfare();
-    earnBadge('filial');
+    earnBadge('filial'); khTrigger('love', 0.6);
     const story = FILIAL_STORIES[(state.filialCount - 1) % FILIAL_STORIES.length];
     toast(`🙏 ${T3(story)} ${tr('名声', 'Reputation', 'Nama baik')} +25!`, 'good');
     checkInsiderTipUnlock();
@@ -5067,7 +5400,7 @@
     state.harmonyCount = (state.harmonyCount || 0) + 1;
     state.reputation = (state.reputation || 20) + 15;
     sfxFanfare();
-    earnBadge('harmony');
+    earnBadge('harmony'); khTrigger('love', 0.6);
     const story = HARMONY_STORIES[(state.harmonyCount - 1) % HARMONY_STORIES.length];
     toast(`🤲 ${T3(story)} ${tr(`果量永久 +${state.harmonyCount * 6}%，名声 +15！`, `Yield +${state.harmonyCount * 6}%, reputation +15!`, `Hasil +${state.harmonyCount * 6}%, nama baik +15!`)}`, 'good');
     checkInsiderTipUnlock();
@@ -5175,10 +5508,10 @@
   function doHaveKid() {
     if (busy || !state.married || state.kids >= 4) return;
     if (!spend(1600)) return;
-    state.kids += 1;
+    KX(); state.kids += 1; KX();
     sfxFanfare();
     if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
-    toast(tr(`👶 喜得第 ${state.kids} 个可爱宝宝！快看草地上多了一个小朋友！`, `👶 Baby #${state.kids} is here! Look — a new little one on the grass!`, `👶 Bayi ke-${state.kids} sudah lahir! Lihat — si kecil di atas rumput!`), 'good');
+    toast(tr(`👶 ${kn(state.kids - 1)}出生了！第 ${state.kids} 个宝宝，快看草地上！`, `👶 ${kn(state.kids - 1)} is born! Baby #${state.kids} — look on the grass!`, `👶 Bayi ke-${state.kids} sudah lahir! Lihat — si kecil di atas rumput!`), 'good');
     earnBadge('kids');
     saveState(); renderUI();
   }
@@ -5428,8 +5761,9 @@
 
     landMonth();
     storyMonth();
+    kidsWork();
     saveState(); renderUI();
-    if (!maybeLandDeal() && !(Math.random() < 0.6 && maybeHelp()) && !maybeStoryCard() && !maybeKidStory()) maybeAIReport();
+    if (!maybeLandDeal() && !kidMonth() && !(Math.random() < 0.6 && maybeHelp()) && !maybeStoryCard() && !maybeKidStory()) maybeAIReport();
   }
 
   function sfxHorn() {
@@ -5499,7 +5833,7 @@
     // 2026-12-22 四眼仔：A–F 六块全部显示，没买的有锁头，按了就告诉你怎么买
     ps.innerHTML = state.plots.map(pl => `
       <button class="plot-pill ${pl.id === state.activePlotId ? 'active' : ''} ${!pl.unlocked ? 'locked' : ''}" data-pid="${pl.id}">
-        ${pl.unlocked ? (pl.ripeFruit >= 0.4 ? '🟠' : '🌴') : '🔒'} ${pl.unlocked ? `${tr(pl.id + '芭', 'Plot ' + pl.id, 'Lot ' + pl.id)}<small>${plotAcres(pl)} ${tr('英亩', 'ac', 'ekar')}${pl.water ? ' 💧' : ''}</small>` : `${tr(pl.id + '芭', 'Plot ' + pl.id, 'Lot ' + pl.id)}<small>${tr('按这里买', 'Tap to buy', 'Tekan beli')}</small>`}
+        ${pl.unlocked ? (pl.ripeFruit >= 0.4 ? '🟠' : '🌴') : '🔒'} ${pl.unlocked ? `${tr(pl.id + '芭', 'Plot ' + pl.id, 'Lot ' + pl.id)}<small>${plotAcres(pl)} ${tr('英亩', 'ac', 'ekar')}${pl.water ? ' 💧' : ''}${kidOf(pl.id) >= 0 ? ' 🧒' : ''}</small>` : `${tr(pl.id + '芭', 'Plot ' + pl.id, 'Lot ' + pl.id)}<small>${tr('按这里买', 'Tap to buy', 'Tekan beli')}</small>`}
       </button>
     `).join('');
     ps.querySelectorAll('[data-pid]').forEach(b => b.addEventListener('click', () => {
@@ -6172,7 +6506,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     showModal({
       icon: c.ico,
       title: L2(['🛒 去巴刹买菜……', '🛒 At the market…']),
-      body: `${scenePic('market', true)}<div class="sc-say"><div class="sc-face"><span class="sc-emoji">${c.ico}</span></div><div class="sc-bub"><b>${L2(c.who)}</b>${say}</div></div><div class="sm-ask">🤔 ${L2(['你自己想一想：你会怎么做？', 'Think for yourself: what will you do?'])}</div>`,
+      body: `${scenePic('market', true)}<div class="sc-say"><div class="sc-face"><span class="sc-emoji">${c.ico}</span></div><div class="sc-bub"><b>${L2(c.who)}</b>${say}</div></div>${kidHint(c)}<div class="sm-ask">🤔 ${L2(['你自己想一想：你会怎么做？', 'Think for yourself: what will you do?'])}</div>`,
       choices: c.o.map(o => ({ cls: 'sc-opt', html: `<span class="sc-ot">${L2(o.t)}</span>`, onClick: () => doScam(c, o, amt) }))
     });
   }
@@ -6337,6 +6671,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     el.innerHTML = `<div class="act-list">
       ${storyBookCard()}
       ${landCard()}
+      ${kidCard()}
       ${head('var(--green-dark)', tr('🌟 好选择（提高产量、保护家庭、钱生钱）', '🌟 Good choices (more fruit, a safe family, money that grows)', '🌟 Pilihan baik (lebih buah, keluarga selamat, wang bertambah)'))}
       ${card('focus', tr(`📚 读书学习 Lv.${studyLv}/3`, `📚 Study Lv.${studyLv}/3`, `📚 Belajar Lv.${studyLv}/3`),
         tr(`学好油棕知识！果子产量永久 <b>+${studyLv * 20}%</b>（升一级再 +20%）`, `Learn about oil palms! Yield <b>+${studyLv * 20}%</b> for good (+20% per level)`, `Belajar tentang sawit! Hasil <b>+${studyLv * 20}%</b> selamanya (+20% setiap tahap)`),
@@ -6409,7 +6744,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
         tr('两个人一起打拼，以后农资工具全部省 10%！', 'Two people working together — 10% off supplies and tools!', 'Dua orang bekerjasama — diskaun 10% bekalan dan alatan!'),
         `<button class="act-btn ${state.married ? 'done' : 'pink'}" id="bMarry" ${state.married || busy ? 'disabled' : ''}>${state.married ? tr('已成家', 'Married', 'Berkahwin') : 'RM 2,200'}</button>`)}
       ${card('', tr(`👶 生可爱小孩（${state.kids}/4 个娃）`, `👶 Have a baby (${state.kids}/4)`, `👶 Dapat anak (${state.kids}/4)`),
-        state.married ? tr('草地上多一个小朋友，一起体验油棕园生活！', 'A new little one on the grass to share farm life!', 'Si kecil baharu di atas rumput untuk berkongsi hidup di ladang!') : tr('先成家，就可以生可爱宝宝啦！', 'Get married first, then you can have a baby!', 'Berkahwin dahulu, kemudian boleh dapat anak!'),
+        state.married ? tr('长大后会来帮你顾园：除草、施肥，再大一点会割果卖果！', 'Grows up to help you: weeding, fertilising, then harvesting!', 'Si kecil baharu di atas rumput untuk berkongsi hidup di ladang!') : tr('先成家，就可以生可爱宝宝啦！', 'Get married first, then you can have a baby!', 'Berkahwin dahulu, kemudian boleh dapat anak!'),
         `<button class="act-btn ${state.kids >= 4 ? 'done' : ''}" id="bKid" ${!state.married || state.kids >= 4 || busy ? 'disabled' : ''}>${state.kids >= 4 ? tr('儿女满堂', 'Full house', 'Rumah penuh') : 'RM 1,600'}</button>`)}
     </div>`;
 
@@ -6432,6 +6767,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     el.querySelector('#bRoad')?.addEventListener('click', doFixVillageRoad);
     el.querySelector('#bWatchRealVid')?.addEventListener('click', openFirstHarvestVideoModal);
     el.querySelector('#bMarry')?.addEventListener('click', doMarry);
+    el.querySelector('#bKids')?.addEventListener('click', openKidPanel);
     el.querySelector('#bKid')?.addEventListener('click', doHaveKid);
   }
 
