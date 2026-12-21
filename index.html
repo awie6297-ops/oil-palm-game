@@ -1689,7 +1689,8 @@
   // img/art/名字.webp；h = 在园子里的高度。图没载好或载不到，就用回原来的 3D 模型
   const ART = { palm_ripe: { h: 4.3 }, palm_bare: { h: 4.3 }, palm_yellow: { h: 4.3 }, palm_yellow_ripe: { h: 4.3 }, palm_young: { h: 2.3 }, palm_young_y: { h: 2.3, src: 'palm_young', tint: 0xe8d060 },
     palm_seed: { h: 1.6, src: 'seed' }, palm_seed_y: { h: 1.6, src: 'seed', tint: 0xe8d060 }, bush: { h: 2.05 }, lorry: { h: 2.3 }, lorry_full: { h: 2.357 },
-    bulldozer: { h: 2.5 }, excavator: { h: 3.3 }, sportscar: { h: 1.5 }, w_sack: { h: 2.1 }, w_seedling: { h: 2.1 } };
+    bulldozer: { h: 2.5 }, excavator: { h: 3.3 }, sportscar: { h: 1.5 }, w_sack: { h: 2.1 }, w_seedling: { h: 2.1 }, w_mower: { h: 2.1 }, w_sickle: { h: 2.4 },
+    uncle: { h: 2.35 }, house: { h: 3.6 }, station: { h: 3.5 } };   // 以后加 station_4: 四眼仔油棕自己的漂亮果站
   const artTime = { value: 0 }, artMats = [];
   Object.keys(ART).forEach(n => {
     const a = ART[n], im = new Image();
@@ -1728,7 +1729,7 @@
     const n = world.decorMax, im = new T.InstancedMesh(ART.palm_ripe.geo, ART.palm_ripe.mat, n);
     im.frustumCulled = false; world.artDecor = im; world.artPos = [];
     const M4 = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3();
-    for (let i = 0; i < n; i++) { world.decor.getMatrixAt(i, M4); M4.decompose(P, Q, S); world.artPos.push([P.x, P.z, S.y, i % 2 ? 1 : -1]); }
+    for (let i = 0; i < n; i++) { world.decor.getMatrixAt(i, M4); M4.decompose(P, Q, S); const hide = P.z > 4 && P.x > 4 && P.x < 17; world.artPos.push([P.x, P.z, hide ? 0.0001 : S.y, i % 2 ? 1 : -1]); }   // 果站前面不挡
     scene.add(im); world.decor.visible = false; world.artYaw = null;
   }
   // 会走动的东西：原来的 3D 模型照样算位置和方向，画面上换成图片（没有图的照旧画 3D）
@@ -1743,7 +1744,7 @@
     let t = artTwins.get(m);
     if (!a || !a.ready) return;
     if (!t || t.userData.n !== n) { if (t) scene.remove(t); t = artMesh(n); t.userData.n = n; scene.add(t); artTwins.set(m, t); }
-    t.visible = shown; m.visible = false;
+    t.visible = shown; m.visible = false; m.userData.artShown = shown;
     t.position.copy(m.position);
     // 车头在画面上朝右还是朝左
     const th = m.rotation.y - (/^w_/.test(n) ? Math.PI / 2 : 0), dot = Math.cos(th) * Math.cos(yaw) + Math.sin(th) * Math.sin(yaw);
@@ -1752,7 +1753,7 @@
   }
   // 走路摇一摇、干活动一动
   function artTilt(a) {
-    if (a.type === 'worker') return a.action === 'fert' ? -0.1 + Math.sin(tick * 0.4) * 0.07 : a.moving > 0 ? Math.sin((a.bob || 0) * 1.6) * 0.05 : 0;
+    if (a.type === 'worker') return a.action === 'chop' ? Math.sin(tick * 0.5) * 0.09 : a.action === 'weed' ? Math.sin(tick * 0.22) * 0.05 : a.action === 'fert' ? -0.1 + Math.sin(tick * 0.4) * 0.07 : a.moving > 0 ? Math.sin((a.bob || 0) * 1.6) * 0.05 : 0;
     if (a.type === 'excavator') return a.digging ? Math.sin(a.armPhase) * 0.045 - 0.03 : 0;
     if (a.type === 'bulldozer') return a.workTimer > 0 ? Math.sin(tick * 0.6) * 0.025 : 0;
     return 0;
@@ -1762,6 +1763,38 @@
     world.actorMeshes.forEach((m, a) => { keep.add(m); artTwin(m, yaw, pitch, true, artTilt(a)); });
     if (world.idleLorry) { keep.add(world.idleLorry); artTwin(world.idleLorry, yaw, pitch, world.idleLorry.visible); }
     artTwins.forEach((t, m) => { if (!keep.has(m)) { scene.remove(t); artTwins.delete(m); } });
+  }
+  // 固定的东西（伯伯、房子、果站）：把图片挂在原来的位置，藏起 3D 方块，其他功能照旧
+  function artAttach(host, n, keep) {
+    if (host.userData.artOn || !ART[n].ready) return host.userData.artG;
+    host.children.forEach(c => { if (!keep.includes(c)) c.visible = false; });
+    const g = artMesh(n); host.add(g); host.userData.artOn = true; host.userData.artG = g;
+    return g;
+  }
+  function syncFixed(yaw, pitch) {
+    const face = (host, g, z = 0) => { g.userData.face.rotation.set(pitch, yaw - host.rotation.y, z, 'YXZ'); };
+    const u = world.uncle, h = world.house, st = world.station;
+    if (u) { const g = artAttach(u, 'uncle', [u.userData.tag]); if (g) { u.userData.tag.position.y = 2.75; face(u, g, Math.sin(tick * 0.06) * 0.025); } }
+    if (h) {
+      const g = artAttach(h, 'house', []);
+      if (g) {
+        const ng = state.neglectGrowth || 0;      // 荒废：房子歪、变暗、长草
+        ['roof', 'win', 'chim', 'weeds'].forEach(k => [].concat(h.userData[k]).forEach(o => { o.visible = false; }));
+        face(h, g, ng * 0.09); g.userData.face.scale.y = 1 - ng * 0.1; ART.house.mat.userData.dim = 1 - ng * 0.45;
+        if (!h.userData.artWeeds && ART.bush.ready) {
+          h.userData.artWeeds = [[-1.5, 1.2, 0.75], [0.7, 1.4, 0.9], [1.9, 0.7, 0.65]].map(q => { const b = artMesh('bush', q[2]); b.position.set(q[0], 0, q[1]); b.userData.k = q[2]; h.add(b); return b; });
+        }
+        (h.userData.artWeeds || []).forEach(b => { b.visible = ng > 0.15; b.userData.face.scale.setScalar(b.userData.k * Math.min(1, 0.35 + ng)); face(h, b); });
+      }
+    }
+    if (st) {
+      const g = artAttach(st, 'station', []);
+      if (g && !st.userData.artSign) {
+        const b = new T.Mesh(new T.PlaneGeometry(2.5, 0.94), st.userData.sign); b.position.set(0.02, 3.16, 0.06); g.userData.face.add(b); st.userData.artSign = b;
+        g.position.z = 0.9;
+      }
+      if (g) face(st, g);
+    }
   }
   // 地面的草和泥：自己画的细纹理
   function groundTex(kind, rx, ry) {
@@ -1784,13 +1817,13 @@
     artTime.value = tick * 0.03;
     if (!world.artDecor && ART.palm_ripe.ready) artDecor();
     if (!world.artTufts && ART.bush.ready) {
-      world.artTufts = [[-0.7, 2.55, 0.42], [16.5, -5.2, 0.8], [-17.6, 1.2, 0.7], [9.5, 6.6, 0.6], [-8.5, 7.0, 0.65]].map(q => { const t = artMesh('bush', q[2]); t.position.set(q[0], 0, q[1]); scene.add(t); return t; });
+      world.artTufts = [[-0.7, 2.55, 0.42], [16.5, -5.2, 0.8], [-17.6, 1.2, 0.7], [15.5, 6.6, 0.6], [-8.5, 7.0, 0.65]].map(q => { const t = artMesh('bush', q[2]); t.position.set(q[0], 0, q[1]); scene.add(t); return t; });
     }
     (world.artTufts || []).forEach(t => t.userData.face.rotation.set(t.userData.face.rotation.x, Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z), 0, 'YXZ'));
     const dx = camera.position.x - controls.target.x, dz = camera.position.z - controls.target.z, dy = camera.position.y - controls.target.y;
     const yaw = Math.atan2(dx, dz), pitch = -Math.atan2(dy, Math.hypot(dx, dz)) * 0.55;
     world.spots.forEach(g => g.children.forEach(c => { const m = c.userData.face; if (m) m.rotation.set(pitch, yaw, 0, 'YXZ'); }));
-    syncTwins(yaw, pitch);
+    syncTwins(yaw, pitch); syncFixed(yaw, pitch);
     if (world.artDecor) {
       world.artDecor.count = Math.min(world.decor.count, world.decorMax);
       const key = yaw.toFixed(3) + pitch.toFixed(3);
@@ -1803,7 +1836,7 @@
     // 跟着早晚和下雨变亮变暗
     const b = state.isRain ? 0.72 : 1;
     const c = C1.copy(sunLight.color).lerp(C2.setHex(0xffffff), 0.6).multiplyScalar(b * 1.06);
-    artMats.forEach(m => { m.color.copy(c); if (m.userData.tint) m.color.multiply(m.userData.tint); });
+    artMats.forEach(m => { m.color.copy(c); if (m.userData.tint) m.color.multiply(m.userData.tint); if (m.userData.dim) m.color.multiplyScalar(m.userData.dim); });
   }
   function oneBunchGeo() {
     return G('bunch1', () => {
@@ -2031,7 +2064,7 @@
     world.family = new T.Group(); world.family.position.set(-11.0, 0, -5.4); scene.add(world.family);
 
     // 果站
-    world.station = makeStation(); world.station.position.set(11.9, 0, ROAD_Z - 2.2); world.station.rotation.y = -0.25; scene.add(world.station);
+    world.station = makeStation(); world.station.position.set(9.9, 0, ROAD_Z - 2.2); world.station.rotation.y = -0.25; scene.add(world.station);
 
     // 停着的罗里
     world.idleLorry = makeLorry(); world.idleLorry.position.set(-12.2, 0, ROAD_Z - 0.1); scene.add(world.idleLorry);
@@ -2516,7 +2549,7 @@
     let tag = null, idx = -1;
     for (const h of hits) {
       let o = h.object; while (o && !o.userData.tap) o = o.parent;
-      if (o && o.visible !== false) { tag = o.userData.tap; idx = o.userData.idx; break; }
+      if (o && (o.visible !== false || o.userData.artShown)) { tag = o.userData.tap; idx = o.userData.idx; break; }
     }
     if (!tag) {
       const pl = new T.Plane(new T.Vector3(0, 1, 0), 0), pt = new T.Vector3();
