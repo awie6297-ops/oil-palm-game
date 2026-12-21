@@ -2951,12 +2951,15 @@
     if (fx.weed) p.weed = Math.max(0, Math.min(100, p.weed + fx.weed));
     if (fx.star) state.kidStars = (state.kidStars || 0) + 1;
   }
+  // 已经有插图（img/kid_故事id.webp）的小故事；没有的照旧只有文字
+  const KID_IMG = ['homework', 'chores', 'teased'];
+  function kidPic(k) { return KID_IMG.includes(k.id) ? `<div class="idiom-pic"><img src="img/kid_${k.id}.webp" alt="" onerror="this.parentNode.remove()"></div>` : ''; }
   function openKidStory(k) {
     const order = k.c.map((_, i) => i).sort(() => Math.random() - 0.5);
     showModal({
       icon: k.ico,
       title: T3(k.t),
-      body: `<div class="idiom-story">${T3(k.s)}</div>`,
+      body: `${kidPic(k)}<div class="idiom-story">${T3(k.s)}</div>`,
       choices: order.map(i => ({
         label: T3(k.c[i].l), btnClass: 'btn-3d blue',
         onClick: () => {
