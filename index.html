@@ -1499,7 +1499,7 @@
   function getSpotPos(i, plot = getPlot()) {
     const col = i % 3;
     const row = Math.floor(i / 3);
-    const offset = (plot.layout === 'terrace' && row === 1) ? 0.07 : 0;
+    const offset = row === 0 ? 0.13 : 0;   // 后排错开半格：三角形种植
     return { x: W * (0.19 + offset + col * 0.26), y: H * (0.37 + row * 0.24) };
   }
 
@@ -1690,13 +1690,18 @@
   const ART = { palm_ripe: { h: 4.3 }, palm_bare: { h: 4.3 }, palm_yellow: { h: 4.3 }, palm_yellow_ripe: { h: 4.3 }, palm_young: { h: 2.3 }, palm_young_y: { h: 2.3, src: 'palm_young', tint: 0xe8d060 },
     palm_seed: { h: 1.6, src: 'seed' }, palm_seed_y: { h: 1.6, src: 'seed', tint: 0xe8d060 }, bush: { h: 2.05 }, lorry: { h: 2.3 }, lorry_full: { h: 2.357 },
     bulldozer: { h: 2.5 }, excavator: { h: 3.3 }, sportscar: { h: 1.5 }, w_sack: { h: 2.1 }, w_seedling: { h: 2.1 }, w_mower: { h: 2.1 }, w_sickle: { h: 2.4 },
-    uncle: { h: 2.35 }, house: { h: 3.6 }, station: { h: 3.5 } };   // 以后加 station_4: 四眼仔油棕自己的漂亮果站
+    uncle: { h: 2.35 }, house: { h: 3.6 }, station: { h: 3.5 },
+    station_4: { h: 4.0 },   // 四眼仔油棕自己的果站，招牌的字用程序写
+    mama: { h: 2.1 }, boy: { h: 1.45 }, girl: { h: 1.42 } };
   const artTime = { value: 0 }, artMats = [];
   Object.keys(ART).forEach(n => {
     const a = ART[n], im = new Image();
     im.onload = () => {
       a.ratio = im.naturalWidth / im.naturalHeight;
-      const tex = new T.Texture(im); tex.needsUpdate = true; tex.anisotropy = 4;
+      let tex;
+      if (n === 'station_4') { a.im = im; a.cv = document.createElement('canvas'); a.cv.width = im.naturalWidth; a.cv.height = im.naturalHeight; tex = new T.CanvasTexture(a.cv); a.tex = tex; }
+      else tex = new T.Texture(im);
+      tex.needsUpdate = true; tex.anisotropy = 4;
       a.mat = new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: T.DoubleSide });
       if (/^palm/.test(n)) a.mat.onBeforeCompile = sh => {   // 树顶随风弯
         sh.uniforms.uT = artTime;
@@ -1726,10 +1731,23 @@
   // 背景的油棕林也换成图片
   function artDecor() {
     if (!world.decor || world.artDecor) return;
-    const n = world.decorMax, im = new T.InstancedMesh(ART.palm_ripe.geo, ART.palm_ripe.mat, n);
-    im.frustumCulled = false; world.artDecor = im; world.artPos = [];
-    const M4 = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3();
-    for (let i = 0; i < n; i++) { world.decor.getMatrixAt(i, M4); M4.decompose(P, Q, S); const hide = P.z > 4 && P.x > 4 && P.x < 17; world.artPos.push([P.x, P.z, hide ? 0.0001 : S.y, i % 2 ? 1 : -1]); }   // 果站前面不挡
+    // 背景的油棕树：三角形种植，一行一行对齐玩家的 6 棵
+    const pos = [], x0 = wx(getSpotPos(3).x), a = (wx(getSpotPos(4).x) - x0) / 2, dz = a * 0.93, zB = wz(getSpotPos(0).y);
+    const add = (x, z) => pos.push([x, z, 1, 1]);
+    for (let row = 8; row >= 2; row--) for (let i = -8; i <= 10; i++) {
+      const x = x0 + (i + (row % 2 ? 0.5 : 0)) * a, z = zB - row * dz;
+      add(x, z);
+    }
+    for (let row = 1; row >= -1; row--) for (let i = -6; i <= 10; i++) {   // 园子左右两边
+      const x = x0 + (i + (row % 2 ? 0.5 : 0)) * a, z = zB - row * dz;
+      if (x < -17.5 || x > 15.5) add(x, z);
+    }
+    for (let row = 0; row < 3; row++) for (let i = -5; i <= 9; i++) {      // 路的前面（中间留空，不挡伯伯和果站）
+      const x = x0 + (i + (row % 2 ? 0.5 : 0)) * a, z = ROAD_Z + 4.6 + row * dz;
+      if (x < -17 || x > 17) add(x, z);
+    }
+    const n = pos.length, im = new T.InstancedMesh(ART.palm_ripe.geo, ART.palm_ripe.mat, n);
+    im.frustumCulled = false; world.artDecor = im; world.artPos = pos;
     scene.add(im); world.decor.visible = false; world.artYaw = null;
   }
   // 会走动的东西：原来的 3D 模型照样算位置和方向，画面上换成图片（没有图的照旧画 3D）
@@ -1771,6 +1789,18 @@
     const g = artMesh(n); host.add(g); host.userData.artOn = true; host.userData.artG = g;
     return g;
   }
+  // 把站名写在招牌上（跟着招牌的斜度）
+  function drawStation4() {
+    const a = ART.station_4; if (a.lang === LANG) return; a.lang = LANG;
+    const x = a.cv.getContext('2d'), k = a.cv.width / 1755;   // 原图里果站宽 1755
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, a.cv.width, a.cv.height); x.drawImage(a.im, 0, 0);
+    x.setTransform(k, -0.082 * k, 0, k, (733 - 102) * k, (393 - 333) * k);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    const fit = (t, px, y, col, w) => { let q = px; do { x.font = `900 ${q}px "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif`; q -= 4; } while (x.measureText(t).width > w); x.fillStyle = col; x.fillText(t, 284, y); };
+    fit(tr('四眼仔油棕', 'Four-Eyes Palm', 'Sawit Empat Mata'), 104, 84, '#14532d', 500);
+    fit(tr('油棕收购站', 'FFB buying station', 'Pusat belian BTS'), 42, 160, '#92600a', 480);
+    a.tex.needsUpdate = true;
+  }
   function syncFixed(yaw, pitch) {
     const face = (host, g, z = 0) => { g.userData.face.rotation.set(pitch, yaw - host.rotation.y, z, 'YXZ'); };
     const u = world.uncle, h = world.house, st = world.station;
@@ -1787,11 +1817,17 @@
         (h.userData.artWeeds || []).forEach(b => { b.visible = ng > 0.15; b.userData.face.scale.setScalar(b.userData.k * Math.min(1, 0.35 + ng)); face(h, b); });
       }
     }
+    world.family.children.forEach((c, k) => { if (c.userData.face) c.userData.face.rotation.set(pitch, yaw, Math.sin(tick * 0.07 + k * 1.3) * 0.03, 'YXZ'); });
     if (st) {
       const g = artAttach(st, 'station', []);
       if (g && !st.userData.artSign) {
         const b = new T.Mesh(new T.PlaneGeometry(2.5, 0.94), st.userData.sign); b.position.set(0.02, 3.16, 0.06); g.userData.face.add(b); st.userData.artSign = b;
         g.position.z = 0.9;
+      }
+      const good = state.stationSign === '四眼仔油棕';
+      if (g && ART.station_4.ready) {
+        if (!st.userData.art4) { st.userData.art4 = artMesh('station_4'); st.userData.art4.position.set(-0.75, 0, 1.0); st.add(st.userData.art4); }
+        drawStation4(); st.userData.art4.visible = good; g.visible = !good; face(st, st.userData.art4);
       }
       if (g) face(st, g);
     }
@@ -1825,7 +1861,6 @@
     world.spots.forEach(g => g.children.forEach(c => { const m = c.userData.face; if (m) m.rotation.set(pitch, yaw, 0, 'YXZ'); }));
     syncTwins(yaw, pitch); syncFixed(yaw, pitch);
     if (world.artDecor) {
-      world.artDecor.count = Math.min(world.decor.count, world.decorMax);
       const key = yaw.toFixed(3) + pitch.toFixed(3);
       if (world.artYaw !== key) {
         world.artYaw = key; _ae.set(pitch, yaw, 0); _aq.setFromEuler(_ae);
@@ -2061,7 +2096,7 @@
     // 家
     world.house = makeHouse(); world.house.position.set(-13.2, 0, -6.4); world.house.rotation.y = 0.35; scene.add(world.house);
     world.house.userData.tap = 'house';
-    world.family = new T.Group(); world.family.position.set(-11.0, 0, -5.4); scene.add(world.family);
+    world.family = new T.Group(); world.family.position.set(-7.9, 0, 1.9); scene.add(world.family);
 
     // 果站
     world.station = makeStation(); world.station.position.set(9.9, 0, ROAD_Z - 2.2); world.station.rotation.y = -0.25; scene.add(world.station);
@@ -2242,14 +2277,20 @@
 
   function syncFamily() {
     const kids = state.kids > 0 ? state.kids : Math.min(3, state.harmonyCount || 0);
-    const sig = `${state.married}|${kids}`;
+    const fam = ART.mama.ready && ART.boy.ready && ART.girl.ready;
+    const sig = `${state.married}|${kids}|${fam}`;
     if (world.family.userData.sig !== sig) {
       world.family.userData.sig = sig;
       while (world.family.children.length) world.family.remove(world.family.children[0]);
       let x = 0;
+      if (fam) {
+        if (state.married) { const w = artMesh('mama'); world.family.add(w); x += 0.95; }
+        for (let k = 0; k < kids; k++) { const kd = artMesh(k % 2 ? 'girl' : 'boy', 1 - Math.floor(k / 2) * 0.12); kd.position.set(x, 0, 0.3 * (k % 2)); world.family.add(kd); x += 0.85; }
+      } else {
       if (state.married) { const w = makePerson({ shirt: 0xec4899, dress: true, hair: 0x1f2937, longHair: true, scale: 1.05 }); w.position.set(x, 0, 0); w.rotation.y = 0.3; world.family.add(w); x += 0.75; }
       const kc = [0x3b82f6, 0xf59e0b, 0x10b981, 0xa855f7];
       for (let k = 0; k < kids; k++) { const kd = makePerson({ shirt: kc[k % 4], hair: 0x1f2937, scale: 0.62, pants: 0x334155 }); kd.position.set(x, 0, 0.25 * (k % 2)); kd.rotation.y = 0.2; world.family.add(kd); x += 0.55; }
+      }
     }
     world.family.children.forEach((c, k) => {
       c.position.y = k === 0 && state.married ? Math.abs(Math.sin(tick * 0.08)) * 0.04 : Math.abs(Math.sin(tick * 0.12 + k * 1.4)) * 0.16;
