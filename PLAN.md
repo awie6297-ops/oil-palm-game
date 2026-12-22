@@ -175,4 +175,4 @@
   - 存档只多 state.loan 和 state.drv（旧存档没有 = 没贷款）。
   - **伯伯的声音**：有伯伯说话的地方都说出来（playStory 对白、成语故事、孩子小故事、弹窗里「👴 伯伯：」）。声音是电脑合成的（Kokoro 开源模型 zm_yunjian，调低一点），180 句华文 + 180 句英文左右，在 snd/vo/，说话时音乐变小声，🔊 关了就不说。台词 → 号码 vKey()；没有声音的句子照旧只显示字。
   - **加新台词或改台词**：跑 tools/voice/corpus.py 收集台词，再跑 gen.py zh 0/1、gen.py en 0/1 做声音，最后更新 snd/vo/list.js。多音字（还钱的“还”）在 gen.py 的 speak() 里改。
-  - 等 Gemini 图：img/bank、bankrupt、jobs、comeback.webp（1000×562），放进去就会出现；没有图不显示。
+  - Gemini 图 4 张已装（2026-12-22）：img/bank、bankrupt、jobs、comeback.webp（1000×562）；载不到就不显示。
