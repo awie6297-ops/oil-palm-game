@@ -1928,7 +1928,7 @@
     scene.add(im); world.decor.visible = false; world.artYaw = null;
   }
   // 会走动的东西：原来的 3D 模型照样算位置和方向，画面上换成图片（没有图的照旧画 3D）
-  const artTwins = new Map();
+  const artTwins = new Map(), ART_ROAD = new Set(['lorry', 'sportscar', 'bulldozer', 'excavator']), CAM_TURN = 0.7;
   function artNameOf(m) {
     const k = m.userData.kind;
     const up = (id, lv, n) => toolLv(id) >= lv && ART[n].ready ? n : null;
@@ -1950,7 +1950,16 @@
     // 车头在画面上朝右还是朝左
     const th = m.rotation.y - (/^w_/.test(n) ? Math.PI / 2 : 0), dot = Math.cos(th) * Math.cos(yaw) + Math.sin(th) * Math.sin(yaw);
     if (Math.abs(dot) > 0.12) t.userData.dir = dot > 0 ? 1 : -1;
-    const f = t.userData.face; f.scale.x = t.userData.dir || 1; f.rotation.set(pitch, yaw, tilt * (t.userData.dir || 1), 'YXZ');
+    const f = t.userData.face;
+    if (ART_ROAD.has(k0)) {   // 2026-12-22 四眼仔：车子要贴着路走。车身跟着路的方向，镜头转了也不会横着滑
+      t.userData.dir = Math.cos(m.rotation.y) >= 0 ? 1 : -1;
+      if (world.bridge.visible && Math.abs(t.position.z - ROAD_Z) < 0.8) t.position.y += 0.36 * Math.max(0, Math.min(1, (3 - Math.abs(t.position.x)) / 1.6));   // 过涵管桥：慢慢上去、慢慢下来
+      const over = Math.max(0, Math.abs(yaw) - CAM_TURN) * Math.sign(yaw);   // 镜头转太侧面时，才跟着镜头转一点，不会变成一条线
+      const lean = Math.pow(Math.max(0, 1 - Math.abs(yaw - over) / 0.7), 1.5);   // 正面看才往后仰；斜着看就站直，再补回高度
+      f.scale.set(t.userData.dir, 1 + (1 - lean) * Math.min(0.35, 1 / Math.max(0.5, Math.cos(pitch)) - 1), 1); f.rotation.set(pitch * lean, over, tilt * t.userData.dir, 'YXZ');
+      return;
+    }
+    f.scale.x = t.userData.dir || 1; f.rotation.set(pitch, yaw, tilt * (t.userData.dir || 1), 'YXZ');
   }
   // 走路摇一摇、干活动一动
   function artTilt(a) {
@@ -4623,6 +4632,7 @@
       if (k >= 1) fly = null;
     }
     controls.autoRotate = camMode === 'title';
+    controls.maxAzimuthAngle = camMode === 'game' ? CAM_TURN : Infinity; controls.minAzimuthAngle = -controls.maxAzimuthAngle;   // 玩的时候左右最多转 40 度，图片才不会变形
     controls.update();
     renderer.render(scene, camera);
     drawOverlay();
