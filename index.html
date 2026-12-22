@@ -764,6 +764,7 @@
   </div>
 </div>
 
+<script src="snd/vo/list.js"></script>
 <script src="audio.js"></script>
 <script>
 /* ===== 云端存档 — 小小油棕园主（每部手机自动存，不用输入任何码；榜单全部人一个）===== */
@@ -1308,7 +1309,37 @@
   // 重要画面的图（img/名字.webp）；载不到就不显示
   function scenePic(n, wide) { return `<div class="idiom-pic${wide ? ' wide' : ''}"><img src="img/${n}.webp" alt="" onerror="this.parentNode.remove()"></div>`; }
   window.opgGrandFail = el => { el.outerHTML = grandSceneSvg(); };
+  // ================= 伯伯的声音（2026-12-22 四眼仔定：有伯伯说话的地方，都用声音说出来）=================
+  // 每一句台词算出一个号码（不看名字、数字、标点和图案），snd/vo/ 里有这个号码的 mp3 就播；没有就照旧只显示字。
+  // 改了台词，要重新做那一句的声音（做法写在 PLAN.md 第 18 段）。
+  const VOX = new Set((window.OPG_VOX || '').split(' '));
+  const vNorm = t => t.replace(/\{n\}[，,]?\s*/g, '').replace(/[A-F]芭( · [\d.,]+ 英亩)?|Plot [A-F]( · [\d.,]+ acres?)?/g, '@').replace(/\d[\d.,]*/g, '#').replace(/[^\u4e00-\u9fffA-Za-z#@]/g, '').toLowerCase();
+  function vKey(t) { let h = 2166136261; for (const c of vNorm(t)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return (LANG === 'zh' ? 'zh_' : 'en_') + h.toString(36); }
+  const vHas = t => { const k = vKey(t); return VOX.has(k) ? k : ''; };
+  function voxTexts(root) {   // 弹窗里，哪些字是伯伯说的
+    const out = [];
+    root.querySelectorAll('.idiom-story').forEach(e => out.push(e.textContent));
+    root.querySelectorAll('.sc-say').forEach(e => { const b = e.querySelector('.sc-bub'), n = b && b.querySelector('b'); if (n && n.textContent === UNCLE_NAME()) out.push(b.textContent.slice(n.textContent.length)); });
+    root.querySelectorAll('.uncle-says').forEach(e => { const q = e.lastElementChild.innerHTML.split('<br>'); q.forEach((x, i) => { const d = document.createElement('i'); d.innerHTML = x; out.push(i ? d.textContent : d.textContent.replace(UNCLE_NAME(), '')); }); });
+    (function walk(el) {
+      let run = '';
+      const flush = () => { const m = /👴\s*(?:伯伯：|Uncle: )([\s\S]+)/.exec(run); if (m) out.push(m[1]); run = ''; };
+      el.childNodes.forEach(n => { if (n.nodeType === 1 && /^(DIV|P)$/.test(n.tagName)) { flush(); walk(n); } else if (n.nodeName === 'BR') { if (!run.includes('👴')) run = ''; } else run += n.textContent; });
+      flush();
+    })(root);
+    return out;
+  }
+  let voxT = 0;
+  function voxStop() { clearTimeout(voxT); if (SND) SND.hush(); }
+  function voxModal() {
+    const l = voxTexts(document.getElementById('mBody')).map(vHas).filter(Boolean);
+    if (!SND || !l.length) return;
+    SND.preVoice(l.slice(0, 2));
+    voxT = setTimeout(() => { if (document.getElementById('modalBg').classList.contains('open')) SND.sayAll(l); }, 900);
+  }
+
   function showModal({ icon, title, body, tip, choices }) {
+    voxStop();
     document.getElementById('mIcon').textContent = icon || '🌴';
     document.getElementById('mTitle').textContent = title || '';
     document.getElementById('mBody').innerHTML = body || '';
@@ -1329,7 +1360,7 @@
         btn.textContent = c.label;
       }
       btn.addEventListener('click', () => {
-        document.getElementById('modalBg').classList.remove('open');
+        document.getElementById('modalBg').classList.remove('open'); voxStop();
         if (c.onClick) c.onClick();
       });
       cWrap.appendChild(btn);
@@ -1338,6 +1369,7 @@
     document.getElementById('modalBg').classList.add('open');
     if (!SND || SND.quiet(0.25)) fx('open', { vol: 0.6 });
     if (typeof pyAuto === 'function') pyAuto();
+    voxModal();
   }
 
   function earnBadge(id) {
@@ -4334,7 +4366,8 @@
   }
   function playStory(o) {
     if (story) return;
-    story = { lines: o.lines.map(l => fillName(T3(l))), i: -1, shots: o.shots || ['uncle'], onDone: o.onDone, timer: null, full: true };
+    voxStop();
+    story = { lines: o.lines.map(l => fillName(T3(l))), i: -1, shots: o.shots || ['uncle'], onDone: o.onDone, voice: o.lines.map(l => vHas(T3(l))), timer: null, full: true };
     document.getElementById('modalBg').classList.remove('open');
     const card = document.getElementById('storyCard');
     if (o.card) {
@@ -4375,16 +4408,21 @@
     const txt = story.lines[story.i]; let k = 0;
     story.full = false; el.textContent = '';
     if (pyOn && LANG === 'zh') k = txt.length - 1;
-    fx('talk') ? (fx('talk', { delay: 0.13 }), setTimeout(() => fx('talk'), 260)) : beep(520 + Math.random() * 120, 0.05, 'sine', 0.035);
+    const vn = story.voice[story.i], me = story, at = story.i;
+    const spoken = !!vn && !!SND && SND.say(vn, ok => {   // 伯伯亲口说；说完自动讲下一句
+      if (ok) setTimeout(() => { if (story !== me || story.i !== at) return; story.full = true; clearInterval(story.timer); el.textContent = txt; storyNext(); }, 900);
+    });
+    if (spoken && story.voice[at + 1]) SND.preVoice([story.voice[at + 1]]);
+    if (!spoken) fx('talk') ? (fx('talk', { delay: 0.13 }), setTimeout(() => fx('talk'), 260)) : beep(520 + Math.random() * 120, 0.05, 'sine', 0.035);
     story.timer = setInterval(() => {
       k += LANG === 'zh' ? 1 : 2;
       el.textContent = txt.slice(0, k);
       if (k >= txt.length) { clearInterval(story.timer); if (story) { story.full = true; pyAuto(); } }
-    }, 34);
+    }, spoken ? (LANG === 'zh' ? 150 : 105) : 34);
   }
   function endStory() {
     if (!story) return;
-    clearInterval(story.timer);
+    clearInterval(story.timer); voxStop();
     if (arrive) finishArrive();
     const cb = story.onDone;
     story = null;
@@ -4526,6 +4564,7 @@
     if (st < 4) return [getMentorText(), L2(['伯伯的秘诀：先把钱用在会赚钱的地方，车子和享受慢慢来。', 'My secret: first put money where it earns more. Cars and fun can wait.'])];
     const other = ownedPlots().find(q => q !== p && overallStage(q) === 4 && q.ripeFruit >= 0.4);
     if (treeAge(p) >= REPLANT_AT) add(`这些树 ${treeAge(p)} 个月了，果越来越少。先存够钱，按「翻种」。翻种后第 6 个月又有果。`, `These palms are ${treeAge(p)} months old and fruit is dropping. Save up and tap Replant — fruit comes back in month 6.`);
+    if (state.loan) add(`还有 ${state.loan.left} 个月贷款，每个月要先留 ${rmF(state.loan.per)} 还银行，剩下的才可以花。`, `You have ${state.loan.left} months of loan left. Keep ${rmF(state.loan.per)} for the bank each month before spending.`);
     if (p.ripeFruit >= 0.4) add('红果熟了，快割去卖！放太久会烂。选果站要看单据准不准，不要只看价钱牌。', 'The fruit is ripe — harvest it before it rots! Choose a station by honest receipts, not just the price board.');
     if (p.food < 50 && !p.didFert) add(state.isRain ? '树肚子饿了！下雨天用有机肥，化肥会被水冲走。' : '树肚子饿了！每个月施一次肥，果会多很多。', state.isRain ? 'The palms are hungry! Use organic in the rain; chemical fertilizer washes away.' : 'The palms are hungry! Fertilise once a month for much more fruit.');
     if (p.weed >= 45 && !p.didWeed) add('野草长高了，会抢树的肥料。叫人去除草吧！', 'Weeds are tall and steal the fertilizer. Send someone to cut them!');
@@ -5261,23 +5300,23 @@
       choices: [
         {
           cls: 'station-btn best',
-          html: `<div class="st-top"><span>💧 ${tr('有水源黄金芭 · 6 英亩', 'Golden land with water', 'Tanah emas berair')}${state.hasInsiderTip ? tr('（贵人内部价！）', ' (friend\'s price!)', ' (harga kawan!)') : tr('（推荐！）', ' (recommended!)', ' (disyorkan!)')}</span><span class="st-price">${state.hasInsiderTip ? '<s style="color:#94a3b8;font-size:10px;">RM 6,500</s> RM 4,200' : 'RM 6,500'}</span></div><div class="st-desc">${state.hasInsiderTip ? tr('<b>好名声信息差立省 RM 2,300！</b>', '<b>Your good name saves RM 2,300!</b> ', '<b>Nama baik jimat RM 2,300!</b> ') : ''}${tr('自带小河灌溉，养分保持超好，产量 <b>+25%</b>！', 'A stream waters it and keeps nutrients — yield <b>+25%</b>!', 'Ada anak sungai yang mengairi dan kekalkan nutrien — hasil <b>+25%</b>!')}</div>`,
-          onClick: () => buyPlotC('flat', true, state.hasInsiderTip ? 4200 : 6500, 'C段·水源芭')
+          html: `<div class="st-top"><span>💧 ${tr('有水源黄金芭 · 6 英亩', 'Golden land with water', 'Tanah emas berair')}${state.hasInsiderTip ? tr('（贵人内部价！）', ' (friend\'s price!)', ' (harga kawan!)') : tr('（推荐！）', ' (recommended!)', ' (disyorkan!)')}</span><span class="st-price">${state.hasInsiderTip ? '<s style="color:#94a3b8;font-size:10px;">RM 6,500</s> RM 4,200' : 'RM 6,500'}</span></div><div class="st-desc">${state.hasInsiderTip ? tr('<b>好名声信息差立省 RM 2,300！</b>', '<b>Your good name saves RM 2,300!</b> ', '<b>Nama baik jimat RM 2,300!</b> ') : ''}${tr('自带小河灌溉，养分保持超好，产量 <b>+25%</b>！', 'A stream waters it and keeps nutrients — yield <b>+25%</b>!', 'Ada anak sungai yang mengairi dan kekalkan nutrien — hasil <b>+25%</b>!')}${leftLine(state.hasInsiderTip ? 4200 : 6500)}</div>`,
+          onClick: () => payWay(state.hasInsiderTip ? 4200 : 6500, () => buyPlotC('flat', true, state.hasInsiderTip ? 4200 : 6500, 'C段·水源芭'))
         },
         {
           cls: 'station-btn',
-          html: `<div class="st-top"><span>📐 ${tr('平坦常规芭 · 6 英亩', 'Flat land', 'Tanah rata')}</span><span class="st-price">RM 4,800</span></div><div class="st-desc">${tr('价格适中、地形平整工整，机器与罗里都好走。', 'Fair price and flat — easy for machines and lorries.', 'Harga sederhana dan rata — mudah untuk mesin dan lori.')}</div>`,
-          onClick: () => buyPlotC('flat', false, 4800, 'C段·平地芭')
+          html: `<div class="st-top"><span>📐 ${tr('平坦常规芭 · 6 英亩', 'Flat land', 'Tanah rata')}</span><span class="st-price">RM 4,800</span></div><div class="st-desc">${tr('价格适中、地形平整工整，机器与罗里都好走。', 'Fair price and flat — easy for machines and lorries.', 'Harga sederhana dan rata — mudah untuk mesin dan lori.')}${leftLine(4800)}</div>`,
+          onClick: () => payWay(4800, () => buyPlotC('flat', false, 4800, 'C段·平地芭'))
         },
         {
           cls: 'station-btn',
-          html: `<div class="st-top"><span>⛰️ ${tr('陡峭斜坡芭 · 6 英亩（最便宜）', 'Steep slope (cheapest)', 'Cerun curam (paling murah)')}</span><span class="st-price">RM 3,200</span></div><div class="st-desc">${tr('便宜好入手，采用梯田排法，适合预算紧时先开荒！', 'Cheap to start, planted in terraces — good when money is tight!', 'Murah untuk mula, ditanam bertingkat — sesuai bila wang terhad!')}</div>`,
-          onClick: () => buyPlotC('terrace', false, 3200, 'C段·斜坡芭')
+          html: `<div class="st-top"><span>⛰️ ${tr('陡峭斜坡芭 · 6 英亩（最便宜）', 'Steep slope (cheapest)', 'Cerun curam (paling murah)')}</span><span class="st-price">RM 3,200</span></div><div class="st-desc">${tr('便宜好入手，采用梯田排法，适合预算紧时先开荒！', 'Cheap to start, planted in terraces — good when money is tight!', 'Murah untuk mula, ditanam bertingkat — sesuai bila wang terhad!')}${leftLine(3200)}</div>`,
+          onClick: () => payWay(3200, () => buyPlotC('terrace', false, 3200, 'C段·斜坡芭'))
         },
         ...[[15, 9000], [30, 16500]].map(([ac, pr]) => ({
           cls: 'station-btn',
-          html: `<div class="st-top"><span>🏞️ ${L2([`大块平地 ${ac} 英亩`, `Large flat land, ${ac} acres`])}</span><span class="st-price">${rmF(pr)}</span></div><div class="st-desc">${L2([`收成是 5 英亩的 ${ac / 5} 倍，人工和肥料也多 ${ac / 5} 倍。每英亩 ${rmF(pr / ac)}。`, `${ac / 5}× the harvest of 5 acres, and ${ac / 5}× the labour and fertilizer. ${rmF(pr / ac)} per acre.`])}</div>`,
-          onClick: () => buyPlotC('flat', false, pr, 'C芭', ac)
+          html: `<div class="st-top"><span>🏞️ ${L2([`大块平地 ${ac} 英亩`, `Large flat land, ${ac} acres`])}</span><span class="st-price">${rmF(pr)}</span></div><div class="st-desc">${L2([`收成是 5 英亩的 ${ac / 5} 倍，人工和肥料也多 ${ac / 5} 倍。每英亩 ${rmF(pr / ac)}。`, `${ac / 5}× the harvest of 5 acres, and ${ac / 5}× the labour and fertilizer. ${rmF(pr / ac)} per acre.`])}${leftLine(pr)}</div>`,
+          onClick: () => payWay(pr, () => buyPlotC('flat', false, pr, 'C芭', ac))
         })),
         { label: tr('先考虑一下', 'Let me think', 'Biar saya fikir'), btnClass: 'btn-3d blue', onClick: null }
       ]
@@ -5521,6 +5560,7 @@
   }
   // 按到还没买的园：能买就直接打开买园画面；还没轮到就说清楚先买哪一块
   function tapLockedPlot(pl) {
+    if (drvOn()) return openDrvLand();
     const first = state.plots.find(q => !q.unlocked), fresh = q => !q.soldOff;
     const open = q => { if (q.id === 'B' && fresh(q)) openBuyLandModal(); else if (q.id === 'C' && fresh(q)) openBuyPlotCModal(); else openLandMarket(); };
     if (pl === first || (pl.id === 'C' && fresh(pl))) return open(pl);
@@ -5549,18 +5589,18 @@
       choices: [
         {
           cls: 'station-btn best',
-          html: `<div class="st-top"><span>⛰️ ${tr('斜坡梯田 · 5 英亩（推荐）', 'Terraced slope (try it!)', 'Cerun bertingkat (cuba!)')}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('错落梯田排法，防雨水冲刷，画面超有油棕园感觉！', 'Step-like terraces stop rain washing the soil away!', 'Teres bertangga menghalang hujan menghakis tanah!')}</div>`,
-          onClick: () => buyNewPlot('terrace')
+          html: `<div class="st-top"><span>⛰️ ${tr('斜坡梯田 · 5 英亩（推荐）', 'Terraced slope (try it!)', 'Cerun bertingkat (cuba!)')}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('错落梯田排法，防雨水冲刷，画面超有油棕园感觉！', 'Step-like terraces stop rain washing the soil away!', 'Teres bertangga menghalang hujan menghakis tanah!')}${leftLine(getPlotBPrice())}</div>`,
+          onClick: () => payWay(getPlotBPrice(), () => buyNewPlot('terrace'))
         },
         {
           cls: 'station-btn',
-          html: `<div class="st-top"><span>📐 ${tr('标准平地 · 5 英亩', 'Standard 30-foot flat layout', 'Susunan rata standard 30 kaki')}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('整整齐齐两排，方便推土机与工人作业！', 'Two neat rows — easy for machines and workers!', 'Dua baris kemas — mudah untuk mesin dan pekerja!')}</div>`,
-          onClick: () => buyNewPlot('flat')
+          html: `<div class="st-top"><span>📐 ${tr('标准平地 · 5 英亩', 'Standard 30-foot flat layout', 'Susunan rata standard 30 kaki')}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('整整齐齐两排，方便推土机与工人作业！', 'Two neat rows — easy for machines and workers!', 'Dua baris kemas — mudah untuk mesin dan pekerja!')}${leftLine(getPlotBPrice())}</div>`,
+          onClick: () => payWay(getPlotBPrice(), () => buyNewPlot('flat'))
         },
         ...[[9, 5000], [20, 11000]].map(([ac, pr]) => ({
           cls: 'station-btn',
-          html: `<div class="st-top"><span>🏞️ ${L2([`大一点：${ac} 英亩平地`, `Bigger: ${ac} acres, flat`])}</span><span class="st-price">${rmF(pr)}</span></div><div class="st-desc">${L2([`收成是 5 英亩的 ${ac / 5} 倍，人工和肥料也多 ${ac / 5} 倍。每英亩 ${rmF(pr / ac)}。`, `${ac / 5}× the harvest of 5 acres, and ${ac / 5}× the labour and fertilizer. ${rmF(pr / ac)} per acre.`])}</div>`,
-          onClick: () => buyNewPlot('flat', ac, pr)
+          html: `<div class="st-top"><span>🏞️ ${L2([`大一点：${ac} 英亩平地`, `Bigger: ${ac} acres, flat`])}</span><span class="st-price">${rmF(pr)}</span></div><div class="st-desc">${L2([`收成是 5 英亩的 ${ac / 5} 倍，人工和肥料也多 ${ac / 5} 倍。每英亩 ${rmF(pr / ac)}。`, `${ac / 5}× the harvest of 5 acres, and ${ac / 5}× the labour and fertilizer. ${rmF(pr / ac)} per acre.`])}${leftLine(pr)}</div>`,
+          onClick: () => payWay(pr, () => buyNewPlot('flat', ac, pr))
         })),
         { label: tr('先等等再买', 'Not yet', 'Belum lagi'), btnClass: 'btn-3d blue', onClick: null }
       ]
@@ -5584,6 +5624,7 @@
 
   function nextMonth() {
     if (busy) return;
+    if (drvOn()) return drvMonth();
     closeMonthBook();
     state.month += 1;
     state.isRain = Math.random() < 0.30;
@@ -5762,7 +5803,9 @@
     landMonth();
     storyMonth();
     kidsWork();
+    const loanNews = loanMonth();
     saveState(); renderUI();
+    if (loanNews) return;
     if (!maybeLandDeal() && !kidMonth() && !(Math.random() < 0.6 && maybeHelp()) && !maybeStoryCard() && !maybeKidStory()) maybeAIReport();
   }
 
@@ -5793,6 +5836,7 @@
     const p = getPlot();
     const pn = plotName(p);
     if (busy) return tr('机器和工人们正在卖力干活，快看画面！', 'The machines and workers are busy — watch the screen!', 'Mesin dan pekerja sedang bekerja keras — lihat skrin!');
+    if (drvOn()) return L2(['每个月按「进入下个月」，工钱会自动到账。不要乱花，存够钱就可以买回自己的园。', 'Tap "Next month" and your wage arrives by itself. Don\'t waste it — save up to buy your own land again.']);
     const st = overallStage(p);
     if (st === 0 && p.replanting) return L2([`${pn}：按「🚜 推掉老树」，重新来过！`, `${pn}: tap 🚜 Remove the old palms to start again!`]);
     if (st === 0) return p.id === 'A'
@@ -5851,13 +5895,19 @@
     document.getElementById('valWeed').textContent = `${p.weed}%`;
     document.getElementById('barWeed').style.width = `${p.weed}%`;
     document.getElementById('btnNextMonth').disabled = busy;
+    document.getElementById('btnNextMonth').textContent = drvOn() ? L2(['⏭️ 进入下个月，领工钱！', '⏭️ Next month — get paid!']) : S('next');
 
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
     const body = document.getElementById('panelBody');
-    if (state.tab === 'work') renderWorkTab(body, p);
+    if (drvOn() && state.tab === 'work') renderDrv(body);
+    else if (state.tab === 'work') renderWorkTab(body, p);
     else if (state.tab === 'shop') renderShopTab(body);
     else if (state.tab === 'life') renderLifeTab(body);
     else renderBadgesTab(body);
+    if (state.loan && (state.tab === 'work' || state.tab === 'life')) {
+      body.insertAdjacentHTML('afterbegin', loanCard());
+      body.querySelector('#bLoan').addEventListener('click', () => payLoan(!(state.loan.owe > 0 && state.cash < loanPayoff(state.loan))));
+    }
     checkChallenges();
     renderBig(); followBusy();
     checkMillionaire();
@@ -5916,7 +5966,7 @@
     const vid = document.querySelector('#fhVideo, #mudVideo'), vidOn = modal && vid && !vid.muted && !vid.paused;
     const lesson = !!story || (modal && !!document.querySelector('#mBody .idiom-pic, #mBody .idiom-story'));
     SND.scene(cyberOn ? null : open('grandEnd') ? 'finale' : title ? 'title' : story ? 'story' : marketAt ? 'market' : lesson ? 'story' : state.isRain ? 'rain' : 'farm');
-    SND.duck(open('grandEnd') ? 1 : vidOn ? 0 : lesson ? 0.6 : modal ? 0.55 : 1);   // 讲故事、弹窗时音乐变小声；开真实视频的声音时音乐停
+    SND.duck(SND.talking ? 0.22 : open('grandEnd') ? 1 : vidOn ? 0 : lesson ? 0.6 : modal ? 0.55 : 1);   // 讲故事、弹窗时音乐变小声；开真实视频的声音时音乐停
     SND.rain(!title && !cyberOn && !open('grandEnd') && state.isRain);
     if (!title && !modal && !story && !state.isRain && Math.random() < 0.025) fx('bird', { vol: 0.8 });   // 偶尔几声鸟叫
     SND.tick();
@@ -6195,6 +6245,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     state.cash += off.price;
     landLog('sell', p.id, off.price);
     resetPlot(p);
+    loanOnSell(p.id);
     if (off.type === 'scam') {
       x.after = { m: state.month + 1, id: p.id, price: cost * devMult(), name };
       landLesson('🕶️', L2(['卖掉了……', 'Sold…']), L2([`你拿了 <b>${rmF(off.price)}</b> 现金。陌生人很快就走了，笑得很开心……`, `You got <b>${rmF(off.price)}</b> in cash. The stranger left quickly, smiling a lot…`]), null, true);
@@ -6247,7 +6298,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
   function canAfford(c) { return parcelPrice(Object.assign({}, c, { acres: MIN_ACRES })) <= state.cash; }
   function fitParcel(c, part) { const cap = part >= 0.7 ? MAX_ACRES : MAX_ACRES * part * 1.3; return Object.assign({}, c, { acres: niceAcres(Math.min(cap, state.cash * part / perAcre(c))) }); }   // 很有钱时也有大有小，才有得比较
   function leftLine(price) {   // 买得起：写买了还剩多少；买不起：钱不够
-    return state.cash < price ? `<br><span style="color:#dc2626;font-weight:800;">${L2(['钱不够', 'Not enough money'])}</span>`
+    return state.cash < price ? `<br><span style="color:#b45309;font-weight:800;">🎯 ${L2(['还差', 'Still need'])} ${rmF(price - state.cash)}${loanOk() ? L2(['（可以贷款）', ' (loan possible)']) : ''}</span>`
       : `<br><span style="color:#15803d;font-weight:800;">${L2(['买了还剩', 'You will have left'])} ${rmF(state.cash - price)}</span>`;
   }
   // 土地局的园地名单：每个月换一次，大小和价钱都不同；都有地契
@@ -6260,20 +6311,22 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
       const ok = ['bush', 'bush', 'young', 'mature', 'mature'].map(base).filter(c => perAcre(c) * 3 <= state.cash * part);
       return fitParcel(ok.length ? ok[Math.floor(Math.random() * ok.length)] : Object.assign(base('bush'), { water: false }), part);
     };
-    const list = [0.2, 0.4, 0.6, 0.8].map(q => fit(q + Math.random() * 0.1)).sort((a, b) => a.acres - b.acres);
+    const list = [0.2, 0.4, 0.6, 0.8].map(q => fit(q + Math.random() * 0.1)).concat([fit(2.2 + Math.random() * 1.2)])   // 最后一块买不起，当目标（或贷款）
+      .sort((a, b) => a.acres - b.acres);
     x.lm = { m: state.month, c: Math.max(1, state.cash), list };
     return list;
   }
   function openLandMarket() {
+    if (drvOn()) return openDrvLand();
     const slot = emptySlot(); if (!slot || busy) return;
     const list = landList(); saveState();
     showModal({
       icon: '🏞️', title: L2([`买 ${slot.id}芭：要几英亩？`, `Buy Plot ${slot.id}: how many acres?`]),
-      body: landRef() + `<div style="font-size:12.5px;margin:4px 0;">💰 ${L2(['你现在有', 'You have'])} <b>${rmF(state.cash)}</b><br>${L2(['土地局的名单，全部有地契，下个月会换新的。你的钱越多，名单上的园就越大。园子越大收成越多，人工和肥料也越多。', 'From the Land Office list — all with land titles; it changes next month. The more money you have, the bigger the plots. Bigger land gives more fruit but needs more labour and fertilizer.'])}</div>`,
+      body: landRef() + `<div style="font-size:12.5px;margin:4px 0;">💰 ${L2(['你现在有', 'You have'])} <b>${rmF(state.cash)}</b><br>${L2(['土地局的名单，全部有地契，下个月会换新的。你的钱越多，名单上的园就越大；🎯 是目标，可以存钱或贷款买。园子越大收成越多，人工和肥料也越多。', 'From the Land Office list — all with land titles; it changes next month. The more money you have, the bigger the plots; 🎯 marks a goal to save or borrow for. Bigger land gives more fruit but needs more labour and fertilizer.'])}</div>`,
       choices: list.map(c => {
         const price = parcelPrice(c);
         return { cls: 'station-btn', html: `<div class="st-top"><span>🌴 ${c.acres} ${L2(['英亩', 'acres'])}${c.water ? ' 💧' : ''}</span><span class="st-price">${rmF(price)}</span></div><div class="st-desc">${L2(LAND_KIND[c.kind])} · ${L2(['每英亩', 'per acre'])} ${rmF(price / c.acres)}${leftLine(price)}</div>`,
-          onClick: () => { if (state.cash >= price) LX().lm = { m: state.month, c: LX().lm.c, list: list.filter(z => z !== c) }; buyParcel(c, price); } };
+          onClick: () => payWay(price, () => { if (state.cash >= price) LX().lm = { m: state.month, c: LX().lm.c, list: list.filter(z => z !== c) }; buyParcel(c, price); }) };
       }).concat([{ label: L2(['先不买', 'Not now']), btnClass: 'btn-3d blue', onClick: null }])
     });
   }
@@ -6324,8 +6377,9 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     if (c.ind && !x.ind.includes(p.id)) x.ind.push(p.id);
     state.activePlotId = p.id;
     landLog('buy', p.id, price);
+    const back = drvOn(); if (back) drvBack();
     const fair = landFair(c.acres, c.kind, c.water);
-    const badges = () => { if (wasB) earnBadge('expand'); if (ownedPlots().length >= 3) earnBadge('plotc'); };
+    const badges = () => { if (wasB) earnBadge('expand'); if (ownedPlots().length >= 3) earnBadge('plotc'); if (back) setTimeout(drvBackStory, 80); };
     if (typeof confetti === 'function' && c.good) confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
     if (c.good) {
       landLesson('🎉', L2(['买到好园！', 'A good buy!']), L2([`你用 <b>${rmF(price)}</b> 买了 ${c.acres} 英亩（每英亩 ${rmF(price / c.acres)}），村里价钱大约值 <b>${rmF(fair)}</b>。👴 伯伯：算清楚、有地契、地方好——这就是会做生意！`, `You paid <b>${rmF(price)}</b> for ${c.acres} acres worth about <b>${rmF(fair)}</b> at village prices. 👴 Uncle: you did the sums, checked the title, and chose a good place — that's good business!`]), ['精打细算', 'jīng dǎ xì suàn', ['仔细地计算，把钱用在对的地方。', 'Count carefully and spend money in the right place.']], true, badges);
@@ -6336,6 +6390,205 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
       saveState(); renderUI(); badges();
     }
   }
+
+  // ================= 第 18 段（2026-12-22 四眼仔定）：银行贷款 → 还不起破产 → 打工（罗里司机/割草/割果）→ 买回园地 =================
+  // 存档只多两个字段：state.loan（正在还的贷款）、state.drv（破产后打工）。旧存档没有，等于没贷款。
+  const LOAN_DOWN = 0.2, LOAN_TERMS = [[12, 0.10], [24, 0.20]], LOAN_MISS = 3, LOAN_WAIT = 12;
+  const DRV_GIFT = 1000;
+  const drvOn = () => !!(state.drv && state.drv.on);
+  const loanWait = () => state.drv && !state.drv.on && state.drv.until > state.month ? state.drv.until - state.month : 0;
+  const loanOk = () => !state.loan && !drvOn() && !loanWait();
+  function loanPlan(price, n, r) { const down = Math.ceil(price * LOAN_DOWN), P = price - down, per = Math.ceil(P * (1 + r) / n / 10) * 10; return { down, P, n, per, total: per * n, int: per * n - P }; }
+  function loanPayoff(l) { return Math.round((l.owe || 0) + l.P / l.n * l.left); }   // 提早还清：以后的利息不用给
+  function avgProfit() { const a = (state.ledger || []).slice(-3); return a.length ? Math.round(a.reduce((t, r) => t + r.inc - r.exp, 0) / a.length) : 0; }
+
+  // 按了要买的园：现金或贷款。run() 是原来的买园动作（会自己扣全部价钱）
+  function payWay(price, run) {
+    const cashOk = state.cash >= price, down = Math.ceil(price * LOAN_DOWN);
+    if (cashOk && !loanOk()) return run();
+    if (!loanOk() || (!cashOk && state.cash < down)) {
+      const why = state.loan ? L2(['你还有一笔贷款没还完，银行要你先还清，才可以再借。', 'You still have a loan. The bank wants it paid off before you borrow again.'])
+        : loanWait() ? L2([`你破产过，银行还不放心。再过 ${loanWait()} 个月，才可以再借。`, `You went bankrupt before, so the bank is careful. You can borrow again in ${loanWait()} months.`])
+        : L2([`向银行贷款，自己也要先拿出两成头期 <b>${rmF(down)}</b>，你还差 <b>${rmF(down - state.cash)}</b>。`, `Even with a bank loan you must pay 20% first: <b>${rmF(down)}</b>. You need <b>${rmF(down - state.cash)}</b> more.`]);
+      return showModal({ icon: '🎯', title: L2(['把它当目标！', 'Make it your goal!']),
+        body: landBox(`💰 ${L2(['你现在有', 'You have'])} <b>${rmF(state.cash)}</b><br>🏞️ ${L2(['这块园要', 'This land costs'])} <b>${rmF(price)}</b><br>🎯 ${L2(['还差', 'Still to save'])} <b>${rmF(price - state.cash)}</b>`, '#fffbeb', '#fcd34d') + why,
+        choices: [{ label: L2(['💪 我继续存钱！', '💪 I\'ll keep saving!']), btnClass: 'btn-3d', onClick: null }] });
+    }
+    showModal({ icon: '🏦', title: L2(['怎样付钱？', 'How will you pay?']),
+      body: landBox(`🏞️ ${L2(['这块园要', 'This land costs'])} <b>${rmF(price)}</b><br>💰 ${L2(['你现在有', 'You have'])} <b>${rmF(state.cash)}</b>`, '#fffbeb', '#fcd34d') + L2(['贷款可以早一点买到园。可是不管有没有果，<b>每个月都要还钱</b>。', 'A loan gets you the land sooner. But you must <b>pay every month</b>, fruit or no fruit.']),
+      choices: [
+        cashOk ? { label: L2([`💵 用现金买 ${rmF(price)}`, `💵 Pay cash ${rmF(price)}`]), btnClass: 'btn-3d', onClick: run } : null,
+        { label: L2(['🏦 问银行贷款', '🏦 Ask the bank for a loan']), btnClass: 'btn-3d amber', onClick: () => openLoan(price, run) },
+        { label: L2(['先不买，继续存钱', 'Not now — keep saving']), btnClass: 'btn-3d blue', onClick: null }
+      ].filter(Boolean) });
+  }
+  function openLoan(price, run) {
+    const av = avgProfit(), pl = LOAN_TERMS.map(([n, r]) => loanPlan(price, n, r));
+    showModal({ icon: '🏦', title: L2(['银行贷款：先算清楚', 'Bank loan: do the sums first']),
+      body: scenePic('bank', true) + landBox(`${L2(['先付两成头期', 'Pay 20% first'])}：<b>${rmF(pl[0].down)}</b><br>${L2(['向银行借', 'Borrow'])}：<b>${rmF(pl[0].P)}</b><br>${L2(['付了头期还剩', 'Cash left after that'])}：<b>${rmF(state.cash - pl[0].down)}</b><br>📒 ${L2(['你最近每个月大约赚', 'Lately you earn about'])}：<b style="color:${av > 0 ? '#15803d' : '#dc2626'}">${rmF(av)}</b>`, '#eff6ff', '#93c5fd') +
+        landBox(L2([`⚠️ 新买的青芭，要推芭、种树，再等 5 个月才有果，可是下个月就要开始还钱。<br><b>连续 ${LOAN_MISS} 个月还不起，就会破产</b>：银行会收走全部园地。`, `⚠️ Bush land must be cleared and planted, then it takes 5 months to fruit — but payments start next month.<br><b>Miss ${LOAN_MISS} months in a row and you go bankrupt</b>: the bank takes all your land.`]), '#fef2f2', '#fca5a5'),
+      tip: L2(['还得久，每个月轻松一点，可是利息比较多。', 'A longer loan is easier each month but costs more interest.']),
+      choices: pl.map(q => ({ cls: 'station-btn', html: `<div class="st-top"><span>🗓️ ${L2([`分 ${q.n} 个月还`, `${q.n} months`])}</span><span class="st-price">${rmF(q.per)}${L2(['/月', '/mo'])}</span></div><div class="st-desc">${L2(['一共还', 'Total'])} ${rmF(q.total)} · ${L2(['利息', 'interest'])} ${rmF(q.int)}${av < q.per ? `<br><span style="color:#dc2626;font-weight:800;">${L2(['⚠️ 比你每个月赚的还多，很危险！', '⚠️ More than you earn a month — risky!'])}</span>` : `<br><span style="color:#15803d;font-weight:800;">${L2(['你现在赚的够还', 'Your income can cover this'])}</span>`}</div>`,
+        onClick: () => takeLoan(q, run) })).concat([{ label: L2(['我再想一想', 'Let me think again']), btnClass: 'btn-3d blue', onClick: null }]) });
+  }
+  function takeLoan(q, run) {
+    if (!loanOk() || state.cash < q.down) return;
+    const had = ownedPlots().map(p => p.id);
+    state.cash += q.P;          // 银行的钱进来，run() 马上全部付出去
+    run();
+    const got = ownedPlots().find(p => !had.includes(p.id));
+    if (!got) { state.cash -= q.P; return; }
+    state.loan = { id: got.id, P: q.P, n: q.n, per: q.per, left: q.n, owe: 0, miss: 0 };
+    saveState(); renderUI();
+    toast(L2([`🏦 贷款批准！下个月开始，每月还 ${rmF(q.per)}`, `🏦 Loan approved! Pay ${rmF(q.per)} a month from next month`]), 'warn');
+  }
+  function loanDone(txt) {
+    state.loan = null;
+    khWhenFree(() => landLesson('🎊', L2(['贷款还清了！', 'Loan paid off!']), txt || L2(['👴 伯伯：每个月准时还钱，一次都没有逃。银行信得过你，伯伯也以你为荣。这块园，现在真正是你的了！', '👴 Uncle: you kept your promise and paid it all back. The bank trusts you, and I am proud of you. Now the land is truly yours!']), ['言而有信', 'yán ér yǒu xìn', ['说过的话一定做到。', 'Keep your word.']], true));
+  }
+  // 每个月还钱；有话要讲就回传 true（这个月不再出别的故事）
+  function loanMonth() {
+    const l = state.loan; if (!l) return false;
+    if (l.left > 0) { l.left--; l.owe += l.per; }
+    const due = l.owe;
+    if (state.cash >= due) {
+      state.cash -= due; l.owe = 0; l.miss = 0;
+      if (l.left <= 0) { loanDone(); return true; }
+      setTimeout(() => toast(L2([`🏦 还贷款 −${rmF(due)}，还有 ${l.left} 个月`, `🏦 Loan payment −${rmF(due)}, ${l.left} months to go`]), ''), 2500);
+      return false;
+    }
+    l.miss++;
+    if (l.miss >= LOAN_MISS) { goBankrupt(due); return true; }
+    const fee = Math.ceil(l.per * 0.05 / 10) * 10; l.owe += fee;
+    const last = l.miss === LOAN_MISS - 1;
+    khWhenFree(() => { sfxOops(); showModal({ icon: '📮', title: last ? L2(['银行最后一封警告信！', 'Final warning from the bank!']) : L2(['银行寄信来了', 'A letter from the bank']),
+      body: L2([`这个月要还 <b>${rmF(due)}</b>，你只有 <b>${rmF(state.cash)}</b>，还不起。`, `You had to pay <b>${rmF(due)}</b> but had only <b>${rmF(state.cash)}</b>.`]) + landBox(`${L2(['迟还罚款', 'Late fee'])}：${rmF(fee)}<br>${L2(['现在欠', 'You now owe'])}：<b>${rmF(l.owe)}</b>${l.left ? `<br>${L2(['下个月还要加', 'Next month adds'])}：${rmF(l.per)}` : ''}<br><b style="color:#dc2626">${last ? L2(['下个月再还不起，就要破产了！', 'Miss next month and you are bankrupt!']) : L2([`连续 ${LOAN_MISS} 个月还不起，就会破产。`, `Miss ${LOAN_MISS} months in a row and you go bankrupt.`])}</b>`, '#fef2f2', '#fca5a5') +
+        L2(['👴 伯伯：不要躲，躲了钱也不会不见。快看哪块园有熟果可以割；不需要的东西先不要买；真的不够，去巴刹看有没有人要买园。', '👴 Uncle: don\'t hide — the debt won\'t go away. Harvest any ripe fruit, stop buying things you don\'t need, and if you must, see if someone at the market will buy a plot.']),
+      choices: [{ label: L2(['💪 我来想办法！', '💪 I\'ll find a way!']), btnClass: 'btn-3d', onClick: null }] }); });
+    return true;
+  }
+  function payLoan(all) {
+    const l = state.loan; if (!l || busy) return;
+    const amt = all ? loanPayoff(l) : l.owe;
+    if (!spend(amt)) return;
+    sfxCoin(); l.owe = 0; l.miss = 0;
+    if (all || l.left <= 0) loanDone(); else toast(L2(['🏦 欠的钱还上了，松一口气！', '🏦 Arrears paid. Phew!']), 'good');
+    saveState(); renderUI();
+  }
+  function loanOnSell(pid) {   // 卖掉贷款买的园：先还银行
+    const l = state.loan; if (!l || l.id !== pid) return;
+    const amt = loanPayoff(l);
+    if (state.cash >= amt) { state.cash -= amt; state.loan = null; setTimeout(() => toast(L2([`🏦 卖园的钱，先还清银行 ${rmF(amt)}`, `🏦 Loan of ${rmF(amt)} paid off from the sale`]), 'good'), 1200); }
+    else l.id = '';            // 不够还清：没有园了，钱还是要继续还
+  }
+  function loanCard() {
+    const l = state.loan; if (!l) return '';
+    const off = loanPayoff(l), bad = l.owe > 0;
+    return `<div class="act-card" style="border-color:${bad ? '#fca5a5' : '#93c5fd'};background:${bad ? '#fef2f2' : '#eff6ff'};margin-bottom:7px;"><div><div class="act-title">🏦 ${L2(['银行贷款', 'Bank loan'])}${l.id ? ` · ${L2([l.id + '芭', 'Plot ' + l.id])}` : ''}</div><div class="act-desc">${L2([`每月还 <b>${rmF(l.per)}</b>，还有 <b>${l.left}</b> 个月`, `<b>${rmF(l.per)}</b> a month, <b>${l.left}</b> months left`])}${bad ? `<br><b style="color:#dc2626">⚠️ ${L2([`欠了 ${rmF(l.owe)}（${l.miss}/${LOAN_MISS} 次，满 ${LOAN_MISS} 次破产）`, `Owing ${rmF(l.owe)} (missed ${l.miss}/${LOAN_MISS})`])}</b>` : ''}<br>${L2(['现在一次还清', 'Pay off now'])}：${rmF(off)}</div></div><button class="act-btn ${bad ? '' : 'amber'}" id="bLoan" ${busy ? 'disabled' : ''}>${bad && state.cash < off ? L2(['还欠款', 'Pay arrears']) : L2(['还清', 'Pay off'])}</button></div>`;
+  }
+
+  // ---------- 破产：园地和钱都没了，学到的本事、家人、工具还在 ----------
+  function goBankrupt(due) {
+    const n = ownedPlots().length, d = state.drv || {}, x = LX(), s = SS();
+    state.plots.forEach(p => { if (p.unlocked) resetPlot(p); });
+    state.plots.forEach(p => { p.soldOff = true; });
+    state.activePlotId = 'A'; state.tab = 'work'; state.cash = 0; state.loan = null;
+    state.hasLuxuryCar = false; state.financeCount = 0;
+    Object.assign(x, { buyer: 0, after: null, dev: null, inv: null, invNo: null, bank: [], lm: null, q: [], ind: [] });
+    s.builds = []; s.wage = 0; s.flags = s.flags.filter(f => f !== 'premium');
+    if (state.kidx && Array.isArray(state.kidx.list)) state.kidx.list.forEach(k => { k.job = null; });
+    state.drv = { on: true, n: (d.n || 0) + 1, at: state.month, job: null, total: 0, until: 0 };
+    khWhenFree(() => { sfxOops(); showModal({ icon: '💔', title: L2(['破产了……', 'Bankrupt…']),
+      body: scenePic('bankrupt', true) + L2([`连续 ${LOAN_MISS} 个月还不起贷款（欠 <b>${rmF(due)}</b>）。银行收走了你的 <b>${n} 块园</b>和全部的钱。`, `You missed ${LOAN_MISS} loan payments in a row (owing <b>${rmF(due)}</b>). The bank took your <b>${n} plot${n > 1 ? 's' : ''}</b> and all your money.`]) +
+        landBox(L2(['<b>没有被拿走的：</b><br>📚 你读过的书、学会的本事<br>👨‍👩‍👧 爱你的家人<br>🧰 伯伯帮你收好的工具', '<b>What nobody can take:</b><br>📚 everything you have learned<br>👨‍👩‍👧 the family who loves you<br>🧰 your tools, kept safe by Uncle'])) +
+        landBox(L2(['👴 伯伯：孩子，借钱以前要先算一算：<b>每个月赚的，够不够还？没有果的那几个月，拿什么来还？</b>这次记住了，下次就不会再跌倒。', '👴 Uncle: child, before you borrow, do the sums. <b>Does your monthly income cover it? How will you pay in the months with no fruit?</b> Remember this, and you won\'t fall the same way again.']), '#f1f5f9', '#cbd5e1') +
+        landIdiom('量力而为', 'liàng lì ér wéi', ['看自己有多少能力，才做多少事。', 'Do only as much as you are able to.']),
+      choices: [{ label: L2(['听听伯伯怎么说', 'Hear what Uncle says']), btnClass: 'btn-3d', onClick: () => setTimeout(drvIntro, 80) }] }); });
+  }
+  function drvIntro() {   // 2026-12-22 四眼仔定的意思：人生没有一帆风顺；游戏可以重来，人生要谨慎
+    playStory({ shots: ['road', 'uncle'], lines: [
+      ['{n}，来，坐在伯伯身边。人生就是这样，没有人一路都是一帆风顺的。有晴天，就会有下雨天。', '{n}, come and sit with me. Life is like this: nobody sails smoothly all the way. There are sunny days, and there are rainy days.'],
+      ['你看那棵油棕，大风把它吹弯了，可是根还在，明年一样长出新叶。人也是这样，心不倒，就没有输。', 'Look at that palm. The storm bent it, but its roots are still there, and next year it will grow new leaves. People are the same: while your heart stands, you have not lost.'],
+      ['跌倒不丢脸。跌倒了肯站起来的人，才是最勇敢的人。', 'Falling is nothing to be ashamed of. The bravest people are the ones who get back up.'],
+      ['不过，伯伯要你记住一句话：游戏输了，可以重来。人生只有一次，每一步都要想清楚，一步一步，慢慢走稳。', 'But remember this: a game can be started again. Life comes only once, so think carefully and take each step steadily.'],
+      ['来，擦干眼泪。从今天起，用自己的双手，一分一毛赚回来。伯伯陪你。', 'Come, dry your tears. From today, earn it back with your own two hands, little by little. I am with you.']
+    ].map(a => [a[0], a[1], a[1]]), onDone: openJobs });
+  }
+
+  // ---------- 打工：选一份工，每个月按「下个月」，工钱自动到账；大约 5 个月存够钱买园 ----------
+  const JOBS = {
+    lorry: { ico: '🚚', n: ['罗里司机', 'Lorry driver'], d: ['每天载果去果厂，坐很久的车', 'Haul fruit to the mill every day — long hours on the road'], pay: 1000, live: 550,
+      log: [['每天天还没亮就出门。同一条路，来回载果，载了一整个月。', 'Out before sunrise. The same road, back and forth with fruit, all month long.'], ['果厂门口排队排了三个小时。你坐在车里，看着前面的罗里发呆。', 'A three-hour queue at the mill. You sat in the cab and stared at the lorry in front.'], ['下雨路滑，你慢慢驾。平安回到家，就是最好的一天。', 'The road was slippery, so you drove slowly. Getting home safely made it a good day.'], ['中午在路边吃饭包，又赶去载下一趟。日子一天一天，都一样。', 'A packed lunch by the road, then off to the next load. Day after day, all the same.'], ['经过以前的园，你看了一眼，心里说：等我，我会回来的。', 'You drove past your old farm and whispered: wait for me, I will be back.']] },
+    grass: { ico: '🌿', n: ['割草工人', 'Grass cutter'], d: ['背着割草机，在别人的园里割草', 'Carry a mower on your back and cut grass in other people\'s farms'], pay: 900, live: 470,
+      log: [['背着割草机，从早割到晚。割完这一块，又去割那一块。', 'Mower on your back from morning to night. Finish one plot, start the next.'], ['太阳很大，衣服湿了又干，干了又湿。', 'The sun was fierce. Your shirt got soaked, dried, and got soaked again.'], ['上个月割过的草，这个月又长高了。只好再割一次。', 'The grass you cut last month has grown tall again. So you cut it again.'], ['晚上手还在抖，连筷子都拿不稳。原来以前工人这么辛苦。', 'Your hands still shook at dinner. So this is how hard the workers had it.'], ['园主说你割得很干净。一句谢谢，让你开心了一整天。', 'The owner said you cut it very clean. One thank-you kept you happy all day.']] },
+    fruit: { ico: '🔪', n: ['割果工人', 'Harvester'], d: ['拿长长的割果刀，把熟果割下来', 'Use the long harvesting pole to cut down ripe fruit'], pay: 1050, live: 600,
+      log: [['抬头割果，低头捡果。一棵一棵，割了一整个月。', 'Look up to cut, bend down to pick. Palm after palm, all month.'], ['一串果二十多公斤，搬上车，肩膀又酸又痛。', 'Each bunch weighs over twenty kilos. By evening your shoulders ached.'], ['被油棕刺刺到手，包一包，又继续做。', 'A palm thorn pricked your hand. You wrapped it up and carried on.'], ['你学会了看散果：树下有散果，就是熟了。', 'You learned to read loose fruit: when it lies under the palm, the bunch is ripe.'], ['别人的园，果子满满。你想起自己的园，更想快点存够钱。', 'Someone else\'s farm, full of fruit. You thought of your own, and wanted to save even faster.']] }
+  };
+  const DRV_LAND = [{ id: 'drv', good: true, acres: 5, kind: 'bush', price: 2000 }, { id: 'drv', good: true, acres: 6, kind: 'bush', water: true, price: 3200 }, { id: 'drv', good: true, acres: 5, kind: 'young', price: 5500 }];
+  const DRV_GOAL = DRV_LAND[0].price;
+  function drvLeft() { const j = JOBS[state.drv.job]; return j ? Math.max(0, Math.ceil((DRV_GOAL - state.cash) / (j.pay - j.live))) : 5; }
+  const jobOpts = after => Object.keys(JOBS).map(k => { const j = JOBS[k]; return { cls: 'station-btn', html: `<div class="st-top"><span>${j.ico} ${L2(j.n)}</span><span class="st-price">${rmF(j.pay)}${L2(['/月', '/mo'])}</span></div><div class="st-desc">${L2(j.d)}<br>${L2(['吃饭、租房要', 'Food and rent'])} ${rmF(j.live)} · <b style="color:#15803d">${L2(['每月可以存', 'you can save'])} ${rmF(j.pay - j.live)}</b></div>`, onClick: () => { state.drv.job = k; state.tab = 'work'; sfxCoin(); saveState(); renderUI(); if (after) after(); } }; });
+  function openJobs() {
+    if (!drvOn()) return;
+    const first = !state.drv.job;
+    showModal({ icon: '💼', title: L2(['找一份工，重新开始', 'Find a job and start again']),
+      body: scenePic('jobs', true) + L2(['村里有三份工等人做。都很辛苦，可是每一分钱都赚得踏实。你想做哪一样？', 'The village has three jobs open. All are hard work, but every ringgit is honestly earned. Which will you do?']) + landBox(L2([`🎯 只要不乱花钱，大约做 <b>5 个月</b>，就存够 ${rmF(DRV_GOAL)}，可以买一块 <b>${DRV_LAND[0].acres} 英亩</b>的园！`, `🎯 If you don't waste money, about <b>5 months</b> of work saves ${rmF(DRV_GOAL)} — enough for a <b>${DRV_LAND[0].acres}-acre</b> plot!`]), '#fffbeb', '#fcd34d'),
+      choices: jobOpts(first ? () => toast(L2(['💪 明天开工！按「进入下个月」领工钱', '💪 Work starts tomorrow! Tap "Next month" to get paid']), 'good') : null).concat(first ? [] : [{ label: L2(['不换了', 'Keep my job']), btnClass: 'btn-3d blue', onClick: null }]) });
+  }
+  function renderDrv(el) {
+    const d = state.drv, j = JOBS[d.job], pc = Math.min(100, Math.round(state.cash / DRV_GOAL * 100)), ok = state.cash >= DRV_GOAL;
+    if (!j) { el.innerHTML = `<div class="act-list"><button class="btn-3d" id="bJob">💼 ${L2(['找一份工，重新开始', 'Find a job and start again'])}</button></div>`; el.querySelector('#bJob').addEventListener('click', openJobs); return; }
+    el.innerHTML = `<div class="act-list"><div class="act-card focus" style="display:block;">
+      <div class="act-title">${j.ico} ${L2(['你现在是', 'You are now a'])}${L2(j.n)} · ${L2([`做了 ${d.total} 个月`, `${d.total} month${d.total === 1 ? '' : 's'} so far`])}</div>
+      <div class="act-desc">${L2(['工钱', 'Wage'])} ${rmF(j.pay)} − ${L2(['吃饭租房', 'food and rent'])} ${rmF(j.live)} = <b>${L2(['每月存', 'save'])} ${rmF(j.pay - j.live)}</b></div>
+      <div style="height:12px;background:#dcfce7;border-radius:99px;overflow:hidden;margin:8px 0 4px;"><div style="height:100%;width:${pc}%;background:linear-gradient(90deg,#22c55e,#eab308);"></div></div>
+      <div class="act-desc">🎯 ${ok ? L2(['<b>存够了！去巴刹看看有没有人卖园。</b>', '<b>You have enough! See who is selling land at the market.</b>']) : L2([`${DRV_LAND[0].acres} 英亩的园要 ${rmF(DRV_GOAL)}，再做大约 <b>${drvLeft()} 个月</b>就买得起`, `A ${DRV_LAND[0].acres}-acre plot costs ${rmF(DRV_GOAL)} — about <b>${drvLeft()} more month${drvLeft() === 1 ? '' : 's'}</b> of work`])}</div></div>
+      ${d.log ? `<div class="act-card" style="display:block;"><div class="act-title">📔 ${L2(['这个月', 'This month'])}</div><div class="act-desc">${L2(j.log[(d.total - 1) % j.log.length] || j.log[0])}</div></div>` : ''}
+      <button class="btn-3d ${ok ? '' : 'blue'}" id="bDrvLand">🛒 ${L2(['去巴刹逛逛', 'Walk around the market'])}</button>
+      <button class="act-btn amber" id="bJob" style="align-self:center;">💼 ${L2(['换一份工', 'Change job'])}</button></div>`;
+    el.querySelector('#bDrvLand').addEventListener('click', openDrvLand);
+    el.querySelector('#bJob').addEventListener('click', openJobs);
+  }
+  function drvMonth() {
+    const d = state.drv, j = JOBS[d.job]; if (!j) return openJobs();
+    const was = state.cash >= DRV_GOAL;
+    closeMonthBook(); state.month++; state.isRain = Math.random() < 0.30; state.basePrice = 740 + Math.round(Math.random() * 180);
+    state.cash += j.pay; d.total++; d.log = true;
+    const div = Math.round((state.financeCount || 0) * 180 * (1 + (state.aiLevel || 0) * 0.5));
+    state.cash = Math.max(0, state.cash + div - j.live - (state.hasLuxuryCar ? 280 : 0));
+    fx('month', { exact: true }) || sfxPlant(); fx('coin', { delay: 0.5 });
+    toast(L2([`第 ${state.month} 个月 · 💵 工钱到账 +${rmF(j.pay)}，吃饭租房 −${rmF(j.live)}`, `Month ${state.month} · 💵 wage +${rmF(j.pay)}, food and rent −${rmF(j.live)}`]), 'good');
+    // 画面上走过去做工（只是看的，不会锁住按钮）
+    if (!actors.length) {
+      const y = H * 0.84, a = d.job === 'lorry' ? { type: 'lorry', x: -100, y, load: 0, stuck: false } : { type: 'worker', x: -60, y: y - 10, shirt: '#dc2626', carry: d.job === 'grass' ? 'mower' : 'sickle', action: 'walk', bob: 0 };
+      actors.push(a); moveActor(a, W + 110, a.y, d.job === 'lorry' ? 5 : 3.2, () => { actors = actors.filter(z => z !== a); });
+    }
+    saveState(); renderUI();
+    if (!was && state.cash >= DRV_GOAL) khWhenFree(() => { if (!drvOn() || state.cash < DRV_GOAL) return; sfxFanfare(); showModal({ icon: '🎉', title: L2(['存够钱了！', 'You saved enough!']),
+      body: L2([`做了 <b>${d.total} 个月</b>，你一分一毛存到 <b>${rmF(state.cash)}</b>。有人说，今天巴刹有园要卖！`, `After <b>${d.total} months</b> of work you have saved <b>${rmF(state.cash)}</b>. People say there is land for sale at the market today!`]) + landIdiom('积少成多', 'jī shǎo chéng duō', ['一点一点存，慢慢就变多。', 'Little by little, it adds up.']),
+      choices: [{ label: L2(['🛒 去巴刹看园', '🛒 Go and see the land']), btnClass: 'btn-3d', onClick: () => setTimeout(openDrvLand, 60) }, { label: L2(['再存多一点', 'Save a bit more']), btnClass: 'btn-3d blue', onClick: null }] }); });
+  }
+  function openDrvLand() {   // 巴刹：做工的时候只有逛逛和买园
+    if (busy || !drvOn()) return;
+    marketAt = performance.now();
+    const ok = state.cash >= DRV_GOAL;
+    showModal({ icon: '🛒', title: ok ? L2(['巴刹有人卖园给你！', 'Land for sale at the market!']) : L2(['去巴刹逛逛', 'A walk around the market']),
+      body: scenePic('market', true) + (ok ? L2(['村里的人看你这么勤劳，愿意便宜一点卖给你。全部有地契。', 'The villagers see how hard you work and offer you a fair deal. All have land titles.']) : L2(['钱还不够，先看看就好。把它们当目标，慢慢存！', 'Not enough money yet, so just look around. Make these your goal and keep saving!'])) + landBox(`💰 ${L2(['你现在有', 'You have'])} <b>${rmF(state.cash)}</b><br>🎁 ${L2([`买到园，伯伯送你 ${rmF(DRV_GIFT)} 开工钱`, `Buy a plot and Uncle gives you ${rmF(DRV_GIFT)} to start work`])}`, '#fffbeb', '#fcd34d'),
+      choices: DRV_LAND.map(c => ({ cls: 'station-btn', html: `<div class="st-top"><span>🌴 ${c.acres} ${L2(['英亩', 'acres'])}${c.water ? ' 💧' : ''}</span><span class="st-price">${rmF(c.price)}</span></div><div class="st-desc">${L2(LAND_KIND[c.kind])}${leftLine(c.price)}</div>`,
+        onClick: () => buyParcel(Object.assign({ f: 1 }, c), c.price) })).concat([{ label: L2(['回去继续做工', 'Back to work']), btnClass: 'btn-3d blue', onClick: null }]) });
+  }
+  function drvBack() {   // 买到园了：回到原来的故事
+    const d = state.drv; d.on = false; d.until = state.month + LOAN_WAIT; state.cash += DRV_GIFT;
+  }
+  function drvBackStory() {
+    const d = state.drv;
+    playStory({ shots: ['uncle', 'fieldHigh'], lines: [
+      [`{n}，你打了 ${d.total} 个月的工，一分一毛存回来一块园。伯伯看了，很感动！`, `{n}, you worked ${d.total} months and saved up for this land bit by bit. I am so moved!`],
+      [`这 ${rmF(DRV_GIFT)} 给你当开工钱。先推芭，种树，施肥，你都会了。`, `Here is ${rmF(DRV_GIFT)} to start work. Clear, plant, fertilise — you know it all already.`],
+      ['吃过苦的人，更懂得珍惜。借钱不是坏事，可是要算清楚才借。去吧，小园主，你回来了！', 'Those who have known hardship treasure what they have. Borrowing isn\'t bad, but do the sums first. Go on, little planter — you\'re back!']
+    ].map(a => [a[0], a[1], a[1]]), onDone: () => landLesson('🌅', L2(['东山再起！', 'Back on your feet!']), scenePic('comeback', true) + L2(['跌倒了，靠自己的双手站起来，这比有很多钱更厉害。', 'You fell, and stood up again with your own hands. That is worth more than lots of money.']), ['东山再起', 'dōng shān zài qǐ', ['失败以后，重新站起来。', 'To rise again after a failure.']], true) });
+  }
+  // ================= 第 18 段 完 =================
 
   // ---------- 每个月：坑人的后果、消息 ----------
   function landMonth() {
@@ -6408,6 +6661,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     return true;
   }
   function goMarket() {
+    if (drvOn()) return openDrvLand();
     const x = LX();
     if (busy || x.shop === state.month) return;
     x.shop = state.month; marketAt = performance.now();
@@ -6431,7 +6685,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
       ? `<div style="margin-top:3px;">🌴 <b>${plotName(p)}</b> · ${L2(LAND_KIND[plotKind(p)])}${p.water ? ' 💧' : ''}<br><span style="color:#64748b;">${L2(['当初买', 'Paid'])} ${rmF(plotCost(p))}${(state.aiLevel || 0) >= 2 ? ` · 🤖 ${L2(['小助手估', 'AI estimate'])} ≈ ${rmF(plotValue(p))}` : ''}</span><br>${plotFaults(p).length ? `<span style="color:#b45309;font-weight:800;">⚠️ ${L2(['买家会砍价：', 'Buyers will cut the price: '])}${plotFaults(p).map(k => L2(FAULT_TXT[k])).join(L2(['，', ', ']))}</span>` : `<span style="color:#15803d;font-weight:800;">✅ ${L2(['打理得好，可以卖好价钱', 'Well kept — can fetch a good price'])}</span>`}</div>`
       : (p.soldOff ? `<div style="margin-top:3px;color:#94a3b8;">🏷️ ${L2([`${p.id}芭：空位（卖掉了，可以再买新的）`, `Plot ${p.id}: empty (sold — wait for a land offer)`])}</div>` : '')).join('');
     const lg = x.log.slice(-3).reverse().map(l => `${L2(['第', 'M'])}${l.m}${L2(['月', ''])} ${l.t === 'sell' ? L2(['卖', 'sold']) : l.t === 'buy' ? L2(['买', 'bought']) : L2(['被骗', 'cheated'])} ${l.id} ${rmF(l.price)}`).join(' · ');
-    const done = x.shop === state.month;
+    const done = !drvOn() && x.shop === state.month;
     return `<div class="act-card focus"><div><div class="act-title">🏞️ ${L2(['我的园地 · 买卖', 'My land · buy & sell'])}</div><div class="act-desc">${rows}<div style="margin-top:4px;">${L2(['去巴刹买菜，有时会遇到人来问买园、卖园。有的是好机会，有的是坑人的，想清楚值不值得！', 'At the market you may meet people who want to buy or sell land. Some are great chances, some are tricks — think it through!'])}</div>${lg ? `<div style="margin-top:3px;color:#64748b;font-size:10.5px;">📒 ${lg}</div>` : ''}</div></div><button class="act-btn" id="bMarket" ${done || busy ? 'disabled' : ''}>${done ? L2(['这个月去过了', 'Been this month']) : L2(['🛒 去巴刹买菜', '🛒 Go to market'])}</button></div>`;
   }
 
@@ -6701,7 +6955,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
       ${card(!C.unlocked && plotB.unlocked ? 'amber' : '', tr(`💧 扩建第 3 园子：${C.unlocked ? plotName(C) : 'C芭'}`, `💧 3rd farm: ${C.unlocked ? plotName(C) : 'Plot C'}`, `💧 Ladang ke-3: ${C.unlocked ? plotName(C) : 'Lot C'}`),
         C.unlocked ? tr(`已拥有（${C.water ? '有水源+25%产量' : C.layout === 'terrace' ? '斜坡梯田' : '平坦园地'}），左上角切换！`, `Owned (${C.water ? 'water +25% yield' : C.layout === 'terrace' ? 'terraced slope' : 'flat land'}) — switch at the top left!`, `Dimiliki (${C.water ? 'air +25% hasil' : C.layout === 'terrace' ? 'cerun bertingkat' : 'tanah rata'}) — tukar di kiri atas!`) : tr('可选水源黄金芭(贵)、平地芭、或陡坡芭(便宜)！', 'Choose land with water (dear), flat land, or a slope (cheap)!', 'Pilih tanah berair (mahal), tanah rata, atau cerun (murah)!'),
         `<button class="act-btn ${C.unlocked ? 'done' : 'amber'}" id="bLandC" ${C.unlocked || C.soldOff || busy ? 'disabled' : ''}>${C.unlocked ? tr('已拥有', 'Owned', 'Dimiliki') : C.soldOff ? L2(['已卖掉', 'Sold']) : tr('选园地', 'Choose', 'Pilih')}</button>`)}
-      ${emptySlot() && (plotB.unlocked || plotB.soldOff) && (C.unlocked || C.soldOff) ? card('amber', L2([`🏞️ 买新园：${emptySlot().id}芭（现在 ${ownedPlots().length}/6 块）`, `🏞️ Buy new land: Plot ${emptySlot().id} (${ownedPlots().length}/6 now)`]), L2(['自己选要几英亩，从几英亩到 500 英亩都有，每个月换新名单。', 'Choose your size, from a few acres to 500. The list changes every month.']), `<button class="act-btn amber" id="bLandMore" ${busy ? 'disabled' : ''}>${L2(['看名单', 'See list'])}</button>`) : ''}
+      ${emptySlot() && (plotB.unlocked || plotB.soldOff) && (C.unlocked || C.soldOff) ? card('amber', L2([`🏞️ 买新园：${emptySlot().id}芭（现在 ${ownedPlots().length}/6 块）`, `🏞️ Buy new land: Plot ${emptySlot().id} (${ownedPlots().length}/6 now)`]), L2(['自己选要几英亩，从几英亩到 1000 英亩都有，每个月换新名单。', 'Choose your size, from a few acres to 500. The list changes every month.']), `<button class="act-btn amber" id="bLandMore" ${busy ? 'disabled' : ''}>${L2(['看名单', 'See list'])}</button>`) : ''}
       ${card(!state.hasInsurance ? 'focus' : '', tr('🛡️ 投资保险', '🛡️ Insurance', '🛡️ Insurans') + (state.hasInsurance ? tr('（守护中 ✅）', ' (protected ✅)', ' (dilindungi ✅)') : ''),
         tr('遇大风暴损毁或生病住院时，保险公司全额帮你赔付！', 'If a storm hits or you get sick, the insurance pays for it!', 'Jika ribut melanda atau kamu sakit, insurans akan bayar!'),
         `<button class="act-btn ${state.hasInsurance ? 'done' : ''}" id="bIns" ${state.hasInsurance || busy ? 'disabled' : ''}>${state.hasInsurance ? tr('已投保', 'Insured', 'Berinsurans') : 'RM 800'}</button>`)}
@@ -6837,7 +7091,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
   document.getElementById('btnShare').addEventListener('click', () => {
     shareGameLink();
   });
-  document.getElementById('btnMute').addEventListener('click', () => { state.muted = !state.muted; saveState(); renderUI(); });
+  document.getElementById('btnMute').addEventListener('click', () => { state.muted = !state.muted; if (state.muted && SND) SND.hush(); saveState(); renderUI(); });
   document.getElementById('btnReset').addEventListener('click', () => {
     if (busy) return;
     showModal({

@@ -98,6 +98,29 @@
     }).catch(function () { rainOn = false; });
   }
 
+  // ---- 伯伯说话（snd/vo/*.mp3）：说话时背景音乐会变小声；关了 🔊 就不说 ----
+  var VOICE_VOL = 1.0, voBuf = {}, voOrd = [], vo = null, voId = 0;
+  function voLoad(n) {
+    voOrd = voOrd.filter(function (x) { return x !== n; }); voOrd.push(n); if (voOrd.length > 12) delete voBuf[voOrd.shift()];   // 只留最近 12 句，不占手机内存
+    return voBuf[n] || (voBuf[n] = bytes('vo/' + n).then(function (ab) { return new Promise(function (ok, no) { ctx.decodeAudioData(ab, ok, no); }); }).catch(function (e) { delete voBuf[n]; throw e; }));
+  }
+  function hush() { voId++; if (!vo) return; var v = vo; vo = null; v.src.onended = null; glide(v.g.gain, 0, 0.15); try { v.src.stop(ctx.currentTime + 0.3); } catch (e) {} }
+  function say(n, done) {                                          // done(true) = 说完了；done(false) = 没有声音可以说
+    hush(); if (!ctx || SND.muted()) { if (done) done(false); return false; }
+    var id = voId;
+    voLoad(n).then(function (b) {
+      if (id !== voId || SND.muted()) return;
+      var s = ctx.createBufferSource(), g = gain(VOICE_VOL, master); s.buffer = b; s.connect(g); s.start(ctx.currentTime + 0.05);
+      vo = { src: s, g: g }; s.onended = function () { g.disconnect(); if (id === voId) { vo = null; if (done) done(true); } };
+    }).catch(function () { if (id === voId && done) done(false); });
+    return true;
+  }
+
+  function sayAll(list, done) {                                    // 一句接一句说
+    var i = 0; (function next(ok) { if (i >= list.length || ok === false) { if (done) done(ok !== false); return; } say(list[i++], next); })();
+    return !!ctx && !SND.muted() && list.length > 0;
+  }
+
   window.addEventListener('load', function () { setTimeout(function () { if (!ctx) { early = bytes('sfx'); early.catch(function () { early = null; }); } }, 1200); });
 
   var SND = window.OPGSound = {
@@ -105,6 +128,7 @@
     unlock: unlock, play: play, rain: setRain, tick: apply,
     scene: function (n) { if (n !== scene) { scene = n; apply(); } },
     duck: function (v) { if (v === duck) return; duck = v; if (ctx) glide(duckBus.gain, v, v < 1 ? 0.35 : 1.2); },
+    say: say, sayAll: sayAll, hush: hush, preVoice: function (l) { if (ctx) l.forEach(function (n) { voLoad(n).catch(function () {}); }); }, get talking() { return !!vo; },
     quiet: function (s) { return !ctx || ctx.currentTime - lastPlay > s; },
     get music() { return musicOn; },
     setMusic: function (on) { musicOn = !!on; try { localStorage.setItem('opg_music', musicOn ? '1' : '0'); } catch (e) {} apply(); },
