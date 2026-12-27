@@ -244,7 +244,8 @@
   .cam-big { right: auto; left: 6px; background: #f59e0b; color: #fff; font-size: 14px; padding: 7px 12px; }
   .big-top, .big-bar { display: none; }
   body.big-on .toast-wrap { bottom: auto; top: 92px; }
-  body:has(#modalBg.open) .toast-wrap, body:has(#story.open) .toast-wrap { bottom: auto; top: 8px; } body.big-on #opgBadge { bottom: 64px; }
+  body:has(#modalBg.open) .toast-wrap, body:has(#story.open) .toast-wrap { bottom: auto; top: 8px; }
+  body:has(#story.open) #opgBadge { display: none !important; } body.big-on #opgBadge { bottom: 64px; }
   .canvas-box.big { position: fixed; inset: 0; z-index: 80; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
   .canvas-box.big .canvas-hint { display: none; }
   .canvas-box.big .cam-reset { top: max(8px, env(safe-area-inset-top)); font-size: 14px; padding: 8px 12px; }
@@ -1240,6 +1241,23 @@
     } catch {}
     return null;
   }
+  // 最旧的存档用名字当 key（不是 p1–p15）：抄一份到空位，名字照旧；原来那份不删
+  (function adoptOldSaves() {
+    try {
+      const ids = DEFAULT_PLAYERS.map(p => p.id), olds = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(SLOT_PREFIX) === 0 && !ids.includes(k.slice(SLOT_PREFIX.length))) olds.push(k); }
+      let last = null; try { last = localStorage.getItem(LAST_USER_KEY); } catch {}
+      olds.forEach(k => {
+        const nm = k.slice(SLOT_PREFIX.length), d = getSlotData(nm), custom = loadCustomNames();
+        if (!d || Object.values(custom).includes(nm) || ids.some(id => (getSlotData(id) || {}).playerName === nm)) return;
+        const free = ids.find(id => !localStorage.getItem(SLOT_PREFIX + id)); if (!free) return;
+        d.slotId = free; d.playerName = nm; custom[free] = nm;
+        localStorage.setItem(SLOT_PREFIX + free, JSON.stringify(d));
+        localStorage.setItem(CUSTOM_NAMES_KEY, JSON.stringify(custom));
+        if (last === nm || !last) localStorage.setItem(LAST_USER_KEY, free);
+      });
+    } catch {}
+  })();
   function saveState(showNotice = false) {
     if (!state.playerName && !state.slotId) return;
     const key = state.slotId || state.playerName;
@@ -4746,16 +4764,17 @@
   }
 
   // 2026-12-27 门卫发现：先买跑车或工具，钱不够种树，就永远走不下去。伯伯先借差的那一点，有钱了自动还
-  const noIncome = () => !drvOn() && !state.loan && !(state.financeCount > 0) && !ownedPlots().some(p => overallStage(p) === 4);
+  const bearing = p => overallStage(p) === 4 && (p.ripeFruit >= 0.4 || (treeAge(p) < REPLANT_DEAD && !noCareNoFruit(p)));   // 会有果卖的园
+  const noIncome = () => !drvOn() && !state.loan && !ownedPlots().some(bearing);
   function payWork(cost, again) {
     if (state.cash >= cost || !noIncome()) return spend(cost);
     const lack = cost - state.cash;
     sfxOops();
     showModal({
       icon: '👴', title: tr('钱不够开工了！', 'Not enough money to go on!', 'Wang tidak cukup untuk teruskan!'),
-      body: tr(`这一步要 <b>${rmF(cost)}</b>，你只剩 <b>${rmF(state.cash)}</b>，还差 <b>${rmF(lack)}</b>。<br><br>👴 伯伯：钱要先留给会赚钱的事。伯伯先<b>借</b>你 ${rmF(lack)}，把树种好。有借有还，等你卖了果，要还给我哦！`,
-        `This step costs <b>${rmF(cost)}</b>. You have <b>${rmF(state.cash)}</b>, so you are <b>${rmF(lack)}</b> short.<br><br>👴 Uncle: keep money for work that earns first. I will <b>lend</b> you ${rmF(lack)} to finish planting. Pay me back when you sell your fruit!`,
-        `Langkah ini perlu <b>${rmF(cost)}</b>. Kamu ada <b>${rmF(state.cash)}</b>, kurang <b>${rmF(lack)}</b>.<br><br>👴 Pak Cik: simpan wang untuk kerja yang memberi hasil dahulu. Pak Cik <b>pinjamkan</b> ${rmF(lack)} supaya kamu siap menanam. Bayar balik selepas jual buah, ya!`),
+      body: tr(`这一步要 <b>${rmF(cost)}</b>，你只剩 <b>${rmF(state.cash)}</b>，还差 <b>${rmF(lack)}</b>。<br><br>👴 伯伯：钱要先留给会赚钱的事。伯伯先<b>借</b>你 ${rmF(lack)}，把树照顾好。有借有还，等你卖了果，要还给我哦！`,
+        `This step costs <b>${rmF(cost)}</b>. You have <b>${rmF(state.cash)}</b>, so you are <b>${rmF(lack)}</b> short.<br><br>👴 Uncle: keep money for work that earns first. I will <b>lend</b> you ${rmF(lack)} to care for your palms. Pay me back when you sell your fruit!`,
+        `Langkah ini perlu <b>${rmF(cost)}</b>. Kamu ada <b>${rmF(state.cash)}</b>, kurang <b>${rmF(lack)}</b>.<br><br>👴 Pak Cik: simpan wang untuk kerja yang memberi hasil dahulu. Pak Cik <b>pinjamkan</b> ${rmF(lack)} supaya kamu boleh jaga pokok. Bayar balik selepas jual buah, ya!`),
       choices: [
         { label: tr('🙏 谢谢伯伯，我一定还！', '🙏 Thank you, I will pay you back!', '🙏 Terima kasih, saya akan bayar balik!'), btnClass: 'btn-3d', onClick: () => { state.uncleOwe = (state.uncleOwe || 0) + lack; state.cash = cost; saveState(); renderUI(); again(); } },
         { label: tr('先等一等', 'Wait a while', 'Tunggu dahulu'), btnClass: 'btn-3d blue', onClick: null }
@@ -4764,7 +4783,7 @@
     return false;
   }
   function repayUncle() {   // 每个月看：手上够还、还留得下 RM 300 开工，才还
-    const o = state.uncleOwe || 0; if (!o || state.cash < o + 300) return;
+    const o = state.uncleOwe || 0; if (!o || state.cash < o + 300 + (state.loan ? state.loan.per + state.loan.owe : 0)) return;
     state.cash -= o; state.uncleOwe = 0; state.reputation = (state.reputation || 20) + 5;
     setTimeout(() => toast(tr(`🤝 有借有还！还给伯伯 ${rmF(o)}，名声 +5`, `🤝 You paid Uncle back ${rmF(o)}. Reputation +5`, `🤝 Kamu bayar balik Pak Cik ${rmF(o)}. Nama baik +5`), 'good'), 2600);
   }
@@ -4807,7 +4826,7 @@
     const p = getPlot();
     if (busy || treeAge(p) < REPLANT_AT) return;
     if (p.ripeFruit >= 0.4) { sfxOops(); toast(L2(['树上还有熟果，先割果卖钱再翻种！', 'There is still ripe fruit — harvest it first!']), 'warn'); return; }
-    const need = discount(200 * opMult(p)) + discount(150 * opMult(p)) + discount(250 * opMult(p)), gift = opMult(p) === 1 || ownedPlots().length < 2;
+    const need = discount(200 * opMult(p)) + discount(150 * opMult(p)) + discount(250 * opMult(p)), gift = opMult(p) === 1 || ownedPlots().length < 2 || noIncome();
     if (state.cash < need && !gift) { sfxOops(); toast(L2([`翻种这块大园要 ${rmF(need)}，钱还不够，先存钱。`, `Replanting this big plot costs ${rmF(need)}. Save up first.`]), 'warn'); return; }
     showModal({
       icon: '🔄', title: L2(['要翻种吗？', 'Replant now?']),
@@ -5035,7 +5054,7 @@
       fruit: { name: tr('结果肥', 'fruiting fertilizer', 'baja berbuah'), cost: 130, food: 34, rainSafe: false, colors: ['#f97316', '#fdba74', '#fb923c'] },
       organic: { name: tr('有机肥', 'organic fertilizer', 'baja organik'), cost: 100, food: 26, rainSafe: true, colors: ['#92400e', '#d97706', '#b45309'] }
     }[kind];
-    if (!spend(discount(cfg.cost * opMult(p)))) return;
+    if (!payWork(discount(cfg.cost * opMult(p)), () => runFertilizeSequence(kind))) return;
     busy = true; renderUI();
     const w1 = { type: 'worker', x: -40, y: getSpotPos(0, p).y, shirt: '#0284c7', carry: 'sack', action: 'walk', bob: 0 };
     const w2 = { type: 'worker', x: -40, y: getSpotPos(3, p).y, shirt: '#ea580c', carry: 'sack', action: 'walk', bob: 2 };
@@ -5887,8 +5906,8 @@
     landMonth();
     storyMonth();
     kidsWork();
-    repayUncle();
     const loanNews = loanMonth();
+    repayUncle();   // 先还银行，再还伯伯
     saveState(); renderUI();
     if (loanNews) return;
     if (!maybeLandDeal() && !kidMonth() && !(Math.random() < 0.6 && maybeHelp()) && !maybeStoryCard() && !maybeKidStory()) maybeAIReport();
@@ -6104,6 +6123,7 @@
         </div>`;
     }
     const pct = Math.min(100, (state.cash / 1000000) * 100).toFixed(2);
+    if (state.uncleOwe > 0) html += `<div style="font-size:12px;color:#92400e;font-weight:800;">🤝 ${tr(`欠伯伯 ${rmF(state.uncleOwe)}，有钱了会自动还`, `You owe Uncle ${rmF(state.uncleOwe)} — paid back by itself when you have enough`, `Hutang Pak Cik ${rmF(state.uncleOwe)} — dibayar sendiri bila wang cukup`)}</div>`;
     html += `</div><div class="goal-mini">${tr('👑 百万园主目标：', '👑 Million goal: ', '👑 Matlamat sejuta: ')}<b>RM ${state.cash.toLocaleString()} / RM 1,000,000</b>（${pct}%）</div>`;
     el.innerHTML = html;
     el.querySelector('#bClear')?.addEventListener('click', runBulldozerSequence);
@@ -6581,7 +6601,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     const n = ownedPlots().length, d = state.drv || {}, x = LX(), s = SS();
     state.plots.forEach(p => { if (p.unlocked) resetPlot(p); });
     state.plots.forEach(p => { p.soldOff = true; });
-    state.activePlotId = 'A'; state.tab = 'work'; state.cash = 0; state.loan = null;
+    state.activePlotId = 'A'; state.tab = 'work'; state.cash = 0; state.loan = null; state.uncleOwe = 0;
     state.hasLuxuryCar = false; state.financeCount = 0;
     Object.assign(x, { buyer: 0, after: null, dev: null, inv: null, invNo: null, bank: [], lm: null, q: [], ind: [] });
     s.builds = []; s.wage = 0; s.flags = s.flags.filter(f => f !== 'premium');
@@ -6633,6 +6653,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
       <div style="height:12px;background:#dcfce7;border-radius:99px;overflow:hidden;margin:8px 0 4px;"><div style="height:100%;width:${pc}%;background:linear-gradient(90deg,#22c55e,#eab308);"></div></div>
       <div class="act-desc">🎯 ${ok ? L2(['<b>存够了！去巴刹看看有没有人卖园。</b>', '<b>You have enough! See who is selling land at the market.</b>']) : L2([`${DRV_LAND[0].acres} 英亩的园要 ${rmF(DRV_GOAL)}，再做大约 <b>${drvLeft()} 个月</b>就买得起`, `A ${DRV_LAND[0].acres}-acre plot costs ${rmF(DRV_GOAL)} — about <b>${drvLeft()} more month${drvLeft() === 1 ? '' : 's'}</b> of work`])}</div></div>
       ${d.log ? `<div class="act-card" style="display:block;"><div class="act-title">📔 ${L2(['这个月', 'This month'])}</div><div class="act-desc">${L2(j.log[(d.total - 1) % j.log.length] || j.log[0])}</div></div>` : ''}
+      ${state.loan ? `<div class="act-desc">🏦 ${L2(['银行说：你先打工，买回园以后，才继续还贷款。', 'The bank will wait: loan payments start again after you buy land.'])}</div>` : ''}
       <button class="btn-3d ${ok ? '' : 'blue'}" id="bDrvLand">🛒 ${L2(['去巴刹逛逛', 'Walk around the market'])}</button>
       <button class="act-btn amber" id="bJob" style="align-self:center;">💼 ${L2(['换一份工', 'Change job'])}</button></div>`;
     el.querySelector('#bDrvLand').addEventListener('click', openDrvLand);
@@ -7211,7 +7232,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && bigOn) setBig(false); });
   document.getElementById('btnBig').addEventListener('click', () => setBig(!bigOn));
   // 还没有树、也没有别的收入：按「下个月」只会白白过日子，带他去种树
-  function plantFirst() { return noIncome() && ownedPlots().length > 0; }
+  function plantFirst() { return noIncome() && ownedPlots().length > 0 && !ownedPlots().some(p => overallStage(p) === 4); }
   function guidePlant() {
     if (busy) return;
     if (!getPlot().unlocked || overallStage() === 4) state.activePlotId = ownedPlots()[0].id;
