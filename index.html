@@ -834,7 +834,7 @@
   function mapSet(mk, k, v) { var o = lsMap(mk); if (v === null) delete o[k]; else o[k] = v; lsSet(mk, JSON.stringify(o)); }
   // 手机有还没上传的进度，云端也有：留哪一个？
   function mergeDirty(r) {
-    var mine = lsGet(r.k), base = Math.max(Date.parse(lsMap(ACK_KEY)[r.k]) || 0, Date.parse(lsGet(SINCE_KEY)) || 0);
+    var mine = lsGet(r.k), base = Date.parse(lsMap(ACK_KEY)[r.k] || lsGet(SINCE_KEY)) || 0;
     if (mine === r.v || mine === null || r.v === null || (Date.parse(r.updated_at) || 0) <= base) return mine;   // 云端还是我以前传的旧档：用手机的
     try {   // 别台手机也玩过：名字、纪念榜合起来；存档留玩得比较久的
       var a = JSON.parse(mine), b = JSON.parse(r.v);
@@ -850,7 +850,7 @@
       if (!r || !r.k || r.k.indexOf(PREFIX) !== 0 || NO_SYNC[r.k]) return;
       if (r.v === null) { if (lsGet(r.k) !== null) { lsDel(r.k); changed++; } }
       else if (lsGet(r.k) !== r.v) { lsSet(r.k, r.v); changed++; }
-      if (r.updated_at) lsSet(SINCE_KEY, r.updated_at);
+      if (r.updated_at) { lsSet(SINCE_KEY, r.updated_at); mapSet(ACK_KEY, r.k, r.updated_at); }
     });
     return changed;
   }
@@ -895,20 +895,36 @@
   }
 
   // 拦截存档：写进本机的同时上传云端
-  var pending = {}, timer = null;
+  var pending = {}, timer = null, offlineBefore = !online, frozen = {};
   function queuePush(k, v) {
     if (!fam) return;
+    if (frozen[k]) { mapSet(DIRTY_KEY, k, 1); return; }   // 别台手机玩得更久：先不上传，等他按更新
     pending[k] = v; mapSet(DIRTY_KEY, k, 1);
     clearTimeout(timer);
     timer = setTimeout(flush, 800);
   }
+  // 断过网：补传以前先看云端，别台手机玩得更久就不可以盖掉
+  function checkThenPush() {
+    rpc('opg_pull', { p_fam: fam, p_since: null }).then(function (rows) {
+      if (!rows) { online = false; setBadge(); clearTimeout(timer); timer = setTimeout(flush, 15000); return; }
+      offlineBefore = false; online = true; setBadge();
+      rows.forEach(function (r) {
+        if (!r || !(r.k in pending)) return;
+        var mine = lsGet(r.k), v = mergeDirty(r);
+        if (v === r.v && mine !== r.v) { frozen[r.k] = 1; delete pending[r.k]; if (!noticeShown) showRefresh(); }
+        else { if (v !== null && v !== mine) lsSet(r.k, v); pending[r.k] = v; mapSet(ACK_KEY, r.k, r.updated_at); }
+      });
+      flush();
+    });
+  }
   function flush() {
+    if (offlineBefore && Object.keys(pending).length) { checkThenPush(); return; }
     var keys = Object.keys(pending);
     keys.forEach(function (k) {
       var v = pending[k]; delete pending[k];
       rpc('opg_push', { p_fam: fam, p_k: k, p_v: v }).then(function (t) {
         if (t) { online = true; setBadge(); mapSet(ACK_KEY, k, t); if (!(k in pending) && lsGet(k) === v) mapSet(DIRTY_KEY, k, null); }
-        else { online = false; setBadge(); pending[k] = (k in pending) ? pending[k] : v; clearTimeout(timer); timer = setTimeout(flush, 15000); }
+        else { online = false; offlineBefore = true; setBadge(); pending[k] = (k in pending) ? pending[k] : v; clearTimeout(timer); timer = setTimeout(flush, 15000); }
       });
     });
   }
@@ -1247,7 +1263,9 @@
       const ids = DEFAULT_PLAYERS.map(p => p.id), olds = [];
       for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(SLOT_PREFIX) === 0 && !ids.includes(k.slice(SLOT_PREFIX.length))) olds.push(k); }
       let last = null; try { last = localStorage.getItem(LAST_USER_KEY); } catch {}
+      const DONE = 'opg_adopted', done = JSON.parse(localStorage.getItem(DONE) || '[]');
       olds.forEach(k => {
+        if (done.includes(k)) return;   // 抄过了：改名以后也不再抄
         const nm = k.slice(SLOT_PREFIX.length), d = getSlotData(nm), custom = loadCustomNames();
         if (!d || Object.values(custom).includes(nm) || ids.some(id => (getSlotData(id) || {}).playerName === nm)) return;
         const free = ids.find(id => !localStorage.getItem(SLOT_PREFIX + id)); if (!free) return;
@@ -1255,6 +1273,7 @@
         localStorage.setItem(SLOT_PREFIX + free, JSON.stringify(d));
         localStorage.setItem(CUSTOM_NAMES_KEY, JSON.stringify(custom));
         if (last === nm || !last) localStorage.setItem(LAST_USER_KEY, free);
+        done.push(k); localStorage.setItem(DONE, JSON.stringify(done));
       });
     } catch {}
   })();
