@@ -5430,7 +5430,7 @@
     const who = lv ? L2([`你的${LORRY_NAME[lv][0]}`, `Your ${LORRY_NAME[lv][1]}`]) : L2(['请来的小罗里', 'The hired small lorry']);   // 新内容只有华文 + English
     const rows = list.map(r => { const a = f1(r.h.load + r.h.rot), l = f1(r.h.load), x = f1(a - l);   // 烂掉 = 割了 − 载走，显示出来才对得上
       return L2([`${plotName(r.p)}：割了 <b>${a} 吨</b>熟果，载走 ${l} 吨，<b style="color:#dc2626">烂掉 ${x} 吨</b>`, `${plotName(r.p)}: cut <b>${a} t</b> of ripe fruit, carried ${l} t, <b style="color:#dc2626">${x} t rotted</b>`]); }).join('<br>')
-      + (toolMult() > 1 ? `<br><span style="color:#64748b;font-size:11px;">${L2([`割果工具让你多收 ${Math.round((toolMult() - 1) * 100)}%，所以单据的吨数会比载走的多一点。`, `Your tools collect ${Math.round((toolMult() - 1) * 100)}% more, so the receipt shows a little more than was carried.`])}</span>` : '');
+      + (toolMult() > 1 ? `<br><span style="color:#64748b;font-size:11px;">${L2([`工具和罗里让你多收 ${Math.round((toolMult() - 1) * 100)}%，所以单据的吨数会比载走的多一点。`, `Your tools and lorry collect ${Math.round((toolMult() - 1) * 100)}% more, so the receipt shows a little more than was carried.`])}</span>` : '');
     const step = lv === 0 ? L2(['先买「自有小罗里」，再一级一级升上去。', ' Buy your own small lorry first, then upgrade step by step.'])
       : lv === 1 && need === TOOL_UP.lorry[1] ? L2(['先升级「中型罗里」，再升级「26 轮大罗里」。', ' Upgrade to the medium lorry first, then to the 26-wheel big lorry.']) : '';
     popModal({
