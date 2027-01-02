@@ -1131,8 +1131,9 @@
   function lorryCap() { return LORRY_CAP[toolLv('lorry')]; }
   function lorryNow() { return tr.apply(null, LORRY_NAME[toolLv('lorry')]); }
   function toolMult() { return [1, 1.25, 1.4, 1.6][toolLv('sickle')] * [1, 1, 1.1, 1.2][toolLv('lorry')]; }   // 割果工具、罗里让每次多收的倍数
-  // 这一次割下来几吨（all）、载得走几吨（load）、烂掉几吨（rot）。只多一点点（不到 0.1 吨）不算烂
-  function haul(p) { const cap = lorryCap(), all = +(p.ripeFruit * toolMult()).toFixed(2), fits = all - cap < 0.1, load = fits ? all : cap; return { cap, all, load, rot: fits ? 0 : +(all - cap).toFixed(2) }; }
+  // 载重照园里的熟果吨数算（四眼仔选 10／50 吨时看的就是这个数：5 英亩最多 8 吨、30 英亩最多 48 吨）。工具多收的加成（toolMult）在卖的时候才乘。
+  // all = 园里的熟果，load = 载得走的，rot = 烂掉的。只多一点点（不到 0.1 吨）不算烂
+  function haul(p) { const cap = lorryCap(), all = p.ripeFruit, fits = all - cap < 0.1, load = fits ? all : cap; return { cap, all, load, rot: fits ? 0 : +(all - cap).toFixed(2) }; }
   function lorryNeed(tons) { return tons <= LORRY_CAP[2] ? TOOL_UP.lorry[0] : TOOL_UP.lorry[1]; }   // 要载完这么多吨，要换成哪一级
   function lorryLine() {   // 卖果窗口里的一行：现在的罗里一次载多少
     const cap = lorryCap(), n = lorryNow(), own = toolLv('lorry') > 0;
@@ -3591,11 +3592,11 @@
     const x = KX(), k = x.list[i], st = kidStage(k), done = []; let poor = false, rot = null;
     if (overallStage(p) !== 4) return { done, poor, rot };
     if (st >= 3 && p.ripeFruit >= 0.4) {
-      const h = haul(p), tons = h.load, vip = getInsiderTier() >= 3 ? 1.1 : 1;
+      const h = haul(p), tons = +(h.load * toolMult()).toFixed(2), vip = getInsiderTier() >= 3 ? 1.1 : 1;
       const net = Math.max(80, Math.round(tons * (state.basePrice - 20) * vip * (i === 3 ? 1.05 : 1)) - (hasTool('lorry') || i === 2 ? 0 : 100));
       p.ripeFruit = 0; p.ripeWait = 0; p.spots.forEach(s => { s.ripe = false; });
       state.cash += net; done.push(L2([`卖果 +${rmF(net)}`, `sold fruit +${rmF(net)}`]));
-      if (h.rot > 0) { rot = { p, h, loss: Math.round(h.rot * (state.basePrice - 20) * vip) }; done.push(L2([`罗里载不完，烂掉 ${h.rot.toFixed(1)} 吨`, `lorry too small, ${h.rot.toFixed(1)} t rotted`])); }
+      if (h.rot > 0) { rot = { p, h, loss: Math.round(h.rot * toolMult() * (state.basePrice - 20) * vip) }; done.push(L2([`罗里载不完，烂掉 ${h.rot.toFixed(1)} 吨`, `lorry too small, ${h.rot.toFixed(1)} t rotted`])); }
     }
     if (st >= 1 && !p.didWeed && p.weed >= 15) {
       const c = Math.round(discount(weedCost() * opMult(p)) * (i === 2 ? 0.5 : 1));
@@ -4676,7 +4677,7 @@
     if (treeAge(p) >= REPLANT_AT) add(`这些树 ${treeAge(p)} 个月了，果越来越少。先存够钱，按「翻种」。翻种后第 6 个月又有果。`, `These palms are ${treeAge(p)} months old and fruit is dropping. Save up and tap Replant — fruit comes back in month 6.`);
     if (state.loan) add(`还有 ${state.loan.left} 个月贷款，每个月要先留 ${rmF(state.loan.per)} 还银行，剩下的才可以花。`, `You have ${state.loan.left} months of loan left. Keep ${rmF(state.loan.per)} for the bank each month before spending.`);
     const over = ownedPlots().find(q => overallStage(q) === 4 && haul(q).rot > 0);
-    if (over) add(`${plotName(over)} 这次可以割 ${haul(over).all.toFixed(1)} 吨果，可是罗里一次只载 ${lorryCap()} 吨，载不完的会烂掉。先去「工具」换大一点的罗里。`, `${plotName(over)} will give ${haul(over).all.toFixed(1)} tonnes this time, but the lorry carries only ${lorryCap()} tonnes a trip — the rest will rot. Get a bigger lorry in Tools first.`);
+    if (over) add(`${plotName(over)} 有 ${over.ripeFruit.toFixed(1)} 吨熟果，可是罗里一次只载 ${lorryCap()} 吨，载不完的会烂掉。先去「工具」换大一点的罗里。`, `${plotName(over)} has ${over.ripeFruit.toFixed(1)} tonnes of ripe fruit, but the lorry carries only ${lorryCap()} tonnes a trip — the rest will rot. Get a bigger lorry in Tools first.`);
     if (p.ripeFruit >= 0.4) add('红果熟了，快割去卖！放太久会烂。选果站要看单据准不准，不要只看价钱牌。', 'The fruit is ripe — harvest it before it rots! Choose a station by honest receipts, not just the price board.');
     if (p.food < 50 && !p.didFert) add(state.isRain ? '树肚子饿了！下雨天用有机肥，化肥会被水冲走。' : '树肚子饿了！每个月施一次肥，果会多很多。', state.isRain ? 'The palms are hungry! Use organic in the rain; chemical fertilizer washes away.' : 'The palms are hungry! Fertilise once a month for much more fruit.');
     if (p.weed >= 45 && !p.didWeed) add('野草长高了，会抢树的肥料。叫人去除草吧！', 'Weeds are tall and steal the fertilizer. Send someone to cut them!');
@@ -5152,7 +5153,9 @@
     if (cap === Infinity || rot <= 0) return;
     const big = Math.max.apply(null, list.map(r => r.h.load + r.h.rot)), need = lorryNeed(big);
     const who = lv ? L2([`你的${LORRY_NAME[lv][0]}`, `Your ${LORRY_NAME[lv][1]}`]) : L2(['请来的小罗里', 'The hired small lorry']);   // 新内容只有华文 + English
-    const rows = list.map(r => L2([`${plotName(r.p)}：割了 <b>${f1(r.h.load + r.h.rot)} 吨</b>，载走 ${f1(r.h.load)} 吨，<b style="color:#dc2626">烂掉 ${f1(r.h.rot)} 吨</b>`, `${plotName(r.p)}: cut <b>${f1(r.h.load + r.h.rot)} t</b>, carried ${f1(r.h.load)} t, <b style="color:#dc2626">${f1(r.h.rot)} t rotted</b>`])).join('<br>');
+    const rows = list.map(r => { const a = f1(r.h.load + r.h.rot), l = f1(r.h.load), x = f1(a - l);   // 烂掉 = 割了 − 载走，显示出来才对得上
+      return L2([`${plotName(r.p)}：割了 <b>${a} 吨</b>熟果，载走 ${l} 吨，<b style="color:#dc2626">烂掉 ${x} 吨</b>`, `${plotName(r.p)}: cut <b>${a} t</b> of ripe fruit, carried ${l} t, <b style="color:#dc2626">${x} t rotted</b>`]); }).join('<br>')
+      + (toolMult() > 1 ? `<br><span style="color:#64748b;font-size:11px;">${L2([`割果工具让你多收 ${Math.round((toolMult() - 1) * 100)}%，所以单据的吨数会比载走的多一点。`, `Your tools collect ${Math.round((toolMult() - 1) * 100)}% more, so the receipt shows a little more than was carried.`])}</span>` : '');
     const step = lv === 0 ? L2(['先买「自有小罗里」，再一级一级升上去。', ' Buy your own small lorry first, then upgrade step by step.'])
       : lv === 1 && need === TOOL_UP.lorry[1] ? L2(['先升级「中型罗里」，再升级「26 轮大罗里」。', ' Upgrade to the medium lorry first, then to the 26-wheel big lorry.']) : '';
     popModal({
@@ -5202,7 +5205,7 @@
     showModal({
       icon: '⚖️',
       title: tr('要把油棕果卖给哪一家？', 'Which station will you sell to?', 'Mahu jual buah sawit ke stesen mana?'),
-      body: tr(`本批大约有 <b>${(p.ripeFruit * toolMult()).toFixed(1)} 吨</b> 新鲜油棕果。`, `This load is about <b>${(p.ripeFruit * toolMult()).toFixed(1)} tonnes</b> of fresh fruit.`, `Muatan ini kira-kira <b>${(p.ripeFruit * toolMult()).toFixed(1)} tan</b> buah segar.`) + lorryLine() + gossip,
+      body: tr(`本批大约有 <b>${p.ripeFruit.toFixed(1)} 吨</b> 新鲜油棕果。`, `This load is about <b>${p.ripeFruit.toFixed(1)} tonnes</b> of fresh fruit.`, `Muatan ini kira-kira <b>${p.ripeFruit.toFixed(1)} tan</b> buah segar.`) + lorryLine() + gossip,
       choices: stations.map(s => ({
         cls: 'station-btn',
         html: `<div class="st-top"><span>${s.ico} ${T3(s.label)}</span><span class="st-price">RM ${s.price}/${tr('吨', 'tonne', 'tan')}</span></div><div class="st-desc">${T3(s.desc)}</div>`,
@@ -5259,7 +5262,7 @@
             moveActor(lorry, W + 110, roadY, 5.0, () => {
               actors = actors.filter(a => a !== lorry);
               const h = haul(p);   // 罗里载不完的，烂在路边
-              const rawTons = h.load;
+              const rawTons = +(h.load * toolMult()).toFixed(2);
               const lostRatio = station.stealRate + station.leakRate;
               const paidTons = +(rawTons * (1 - lostRatio)).toFixed(2);
               const vipBonus = (station.id === 'siyanzai' && getInsiderTier() >= 3) ? 1.10 : 1.0;
@@ -5293,7 +5296,7 @@
                   tip: tr('老园主都说：单据跟自己估的一样，才是实在的果站。', 'The senior planters say: an honest station gives a receipt that matches your own guess.', 'Pekebun veteran berkata: stesen yang jujur beri resit yang sama dengan anggaran kamu.')
                 });
               }
-              if (h.rot > 0) rotModal([{ p, h, loss: Math.round(h.rot * station.price) }]);
+              if (h.rot > 0) rotModal([{ p, h, loss: Math.round(h.rot * toolMult() * station.price) }]);
               if (p.firstVid === undefined) p.firstVid = !!state.seenFirstHarvestVideo && p.id === 'A';
               if (!p.firstVid) {
                 p.firstVid = true; state.seenFirstHarvestVideo = true;
