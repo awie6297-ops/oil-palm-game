@@ -1105,7 +1105,7 @@
     { id: 'mower', icon: '🪚', name: ['小割草机', 'Brush cutter', 'Mesin rumput'], price: 350, desc: ['除草变便宜，草长得慢', 'Cheaper weeding, weeds grow slower', 'Menebas lebih murah, rumpai lambat tumbuh'] },
     { id: 'sickle', icon: '🪓', name: ['采果镰刀', 'Harvesting sickle', 'Sabit tuai'], price: 400, desc: ['每次割果多收 25%', '25% more fruit each harvest', '25% lebih buah setiap tuaian'] },
     { id: 'bridge', icon: '🌉', name: ['小涵管桥', 'Culvert bridge', 'Jambatan pembetung'], price: 500, desc: ['雨天罗里很少卡泥', 'The lorry rarely gets stuck in the rain', 'Lori jarang tersangkut ketika hujan'] },
-    { id: 'lorry', icon: '🚚', name: ['自有小罗里', 'Own small lorry', 'Lori kecil sendiri'], price: 900, desc: ['自己运果免运费！', 'Carry your own fruit — no transport fee!', 'Angkut buah sendiri — tiada caj pengangkutan!'] }
+    { id: 'lorry', icon: '🚚', name: ['自有小罗里', 'Own small lorry', 'Lori kecil sendiri'], price: 900, desc: ['自己运果免运费！一次载 10 吨', 'Carry your own fruit — no transport fee! 10 tonnes a trip', 'Angkut buah sendiri — tiada caj pengangkutan! 10 tan sekali jalan'] }
   ];
 
   // 2026-12-21 四眼仔：工具买了还可以升级（2、3 级；只写华文 + English）
@@ -1120,11 +1120,25 @@
       { icon: '🧱', name: ['大涵管 + 石头路', 'Big culvert + stone road'], price: 6000, desc: ['大雨也很少卡泥', 'Rarely stuck, even in heavy rain'] },
       { icon: '🛤️', name: ['加高水泥路', 'Raised concrete road'], price: 40000, desc: ['几乎不会卡泥（但没有百分之百）', 'Almost never stuck (but never 100%)'] }],
     lorry: [
-      { icon: '🚛', name: ['中型罗里', 'Medium lorry'], price: 12000, desc: ['车大了，一趟载更多，每次多赚 10%', 'Bigger load each trip: earn 10% more'] },
-      { icon: '🚛', name: ['26 轮大罗里', '26-wheel big lorry'], price: 60000, desc: ['载得最多，每次多赚 20%', 'The biggest load: earn 20% more'] }]
+      { icon: '🚛', name: ['中型罗里', 'Medium lorry'], price: 12000, desc: ['一次载 50 吨，每次多赚 10%', 'Carries 50 tonnes a trip: earn 10% more'] },
+      { icon: '🚛', name: ['26 轮大罗里', '26-wheel big lorry'], price: 60000, desc: ['多少吨都载得完，每次多赚 20%', 'Carries any load: earn 20% more'] }]
   };
   function toolLv(id) { return hasTool(id) ? Math.min(3, (state.toolLv && state.toolLv[id]) || 1) : 0; }
   function weedCost() { return [80, 40, 25, 0][toolLv('mower')]; }
+  // 2027-01-02 四眼仔定：罗里一次载得完的吨数——请人载／自有小罗里 10 吨、中型罗里 50 吨、26 轮大罗里全部载完。载不完的果会烂掉
+  const LORRY_CAP = [10, 10, 50, Infinity];
+  const LORRY_NAME = [['请来的小罗里', 'hired small lorry', 'lori kecil sewa'], ['小罗里', 'small lorry', 'lori kecil'], ['中型罗里', 'medium lorry', 'lori sederhana'], ['26 轮大罗里', '26-wheel big lorry', 'lori besar 26 roda']];
+  function lorryCap() { return LORRY_CAP[toolLv('lorry')]; }
+  function lorryNow() { return tr.apply(null, LORRY_NAME[toolLv('lorry')]); }
+  function haul(p) { const cap = lorryCap(), load = Math.min(p.ripeFruit, cap); return { cap, load, rot: +(p.ripeFruit - load).toFixed(2) }; }
+  function lorryNeed(tons) { return tons <= LORRY_CAP[2] ? TOOL_UP.lorry[0] : TOOL_UP.lorry[1]; }   // 要载完这么多吨，要换成哪一级
+  function lorryLine() {   // 卖果窗口里的一行：现在的罗里一次载多少
+    const cap = lorryCap(), n = lorryNow(), own = toolLv('lorry') > 0;
+    const txt = cap === Infinity ? tr(`${n}：多少吨都载得完。`, `Your ${n} can carry any load.`, `Lori kamu (${n}) boleh angkut semua.`)
+      : own ? tr(`你的${n}一次载 <b>${cap} 吨</b>。`, `Your ${n} carries <b>${cap} tonnes</b> a trip.`, `Lori kamu (${n}) angkut <b>${cap} tan</b> sekali jalan.`)
+      : tr(`${n}一次载 <b>${cap} 吨</b>。`, `The ${n} carries <b>${cap} tonnes</b> a trip.`, `Lori kecil sewa angkut <b>${cap} tan</b> sekali jalan.`);
+    return `<div style="font-size:12.5px;color:#475569;margin-top:4px;">🚚 ${txt}</div>`;
+  }
 
   const BADGES = [
     { id: 'clear', icon: '🚜', name: ['先推芭做对了', 'Invest First', 'Labur Dahulu'], lesson: ['太聪明啦！先把本钱拿去推芭种树赚钱，以后才能风光买车、娶老婆！', 'So smart! Use your money to clear land and plant first. Cars and weddings can come later!', 'Bijak! Guna modal untuk buka tanah dan tanam dahulu. Kereta dan kahwin boleh kemudian!'] },
@@ -1146,7 +1160,7 @@
   ];
 
   // 2026-12-21 四眼仔：园子用英亩来叫（A芭 · 5 英亩），最多 6 块，每块最大 1000 英亩（2026-12-22 改，本来 500）
-  const PLOT_IDS = ['A', 'B', 'C', 'D', 'E', 'F'], MAX_ACRES = 1000;
+  const PLOT_IDS = ['A', 'B', 'C', 'D', 'E', 'F'], MAX_ACRES = 1000, MIN_ACRES = 2, LAND_PART = 0.8;   // LAND_PART：买一块园要用掉现金的大约八成（2027-01-02 四眼仔定）
   function plotName(p) {
     if (!p) return '';
     if (!p.unlocked) return tr(`${p.id}芭`, `Plot ${p.id}`, `Lot ${p.id}`);
@@ -3572,14 +3586,15 @@
   }
   // 孩子真的去做：钱照样付，只是不用你按。回传做了什么
   function kidDo(i, p) {
-    const x = KX(), k = x.list[i], st = kidStage(k), done = []; let poor = false;
-    if (overallStage(p) !== 4) return { done, poor };
+    const x = KX(), k = x.list[i], st = kidStage(k), done = []; let poor = false, rot = null;
+    if (overallStage(p) !== 4) return { done, poor, rot };
     if (st >= 3 && p.ripeFruit >= 0.4) {
       const mult = [1, 1.25, 1.4, 1.6][toolLv('sickle')] * [1, 1, 1.1, 1.2][toolLv('lorry')];
-      const tons = +(p.ripeFruit * mult).toFixed(2), vip = getInsiderTier() >= 3 ? 1.1 : 1;
+      const h = haul(p), tons = +(h.load * mult).toFixed(2), vip = getInsiderTier() >= 3 ? 1.1 : 1;
       const net = Math.max(80, Math.round(tons * (state.basePrice - 20) * vip * (i === 3 ? 1.05 : 1)) - (hasTool('lorry') || i === 2 ? 0 : 100));
       p.ripeFruit = 0; p.ripeWait = 0; p.spots.forEach(s => { s.ripe = false; });
       state.cash += net; done.push(L2([`卖果 +${rmF(net)}`, `sold fruit +${rmF(net)}`]));
+      if (h.rot > 0) { rot = { p, h, loss: Math.round(h.rot * mult * (state.basePrice - 20) * vip) }; done.push(L2([`罗里载不完，烂掉 ${h.rot.toFixed(1)} 吨`, `lorry too small, ${h.rot.toFixed(1)} t rotted`])); }
     }
     if (st >= 1 && !p.didWeed && p.weed >= 15) {
       const c = Math.round(discount(weedCost() * opMult(p)) * (i === 2 ? 0.5 : 1));
@@ -3590,12 +3605,12 @@
       if (state.cash >= c) { state.cash -= c; p.food = Math.min(100, p.food + food + (i === 1 ? 10 : 0) + (k.heart >= 6 ? 5 : 0)); p.didFert = true; p.health = Math.min(100, p.health + 5); done.push(state.isRain ? L2(['放有机肥', 'organic fertiliser']) : L2(['施肥', 'fertilised'])); } else poor = true;
     }
     if (done.length) p.health = Math.min(100, p.health + (i === 0 ? 5 : 0) + (k.heart >= 6 ? 3 : 0));
-    return { done, poor };
+    return { done, poor, rot };
   }
   // 每个月开始：孩子大一点，顾园的先把园子做好
   function kidsWork() {
     const x = KX(); if (!x.list.length) return;
-    const lines = [], cur = getPlot(), did = [];
+    const lines = [], cur = getPlot(), did = [], rots = [];
     x.list.forEach((k, i) => {
       const was = kidStage(k); k.g += 1;
       if (was === 0 && kidStage(k) === 1) lines.push(L2([`🎒 ${kn(i)}上小学了，会帮忙除草了！`, `🎒 ${kn(i)} started school and can help weed!`]));
@@ -3606,12 +3621,14 @@
       go.forEach(p => {
         did.push(p.id);
         const r = kidDo(i, p), nm = tr(p.id + '芭', 'Plot ' + p.id, 'Lot ' + p.id);
+        if (r.rot) rots.push(r.rot);
         if (r.done.length) lines.push(`${kn(i)} · ${nm}：${r.done.join(L2(['、', ', ']))}`);
         if (r.poor) lines.push(L2([`${kn(i)} · ${nm}：钱不够，有些工做不到`, `${kn(i)} · ${nm}: not enough cash to finish`]));
         if (r.done.length && p === cur) { const q = getSpotPos(1, p); addFloatText(q.x, q.y - 40, `🧒 ${kn(i)}：${r.done.join(' ')}`, '#fef08a'); }
       });
     });
     x.log = lines.slice(0, 8); x.logM = state.month;
+    if (rots.length) rotLater(rots);
     if (lines.length) toast('🧒 ' + lines.slice(0, 3).join('　') + (lines.length > 3 ? ' …' : ''), 'good');
   }
 
@@ -4657,6 +4674,8 @@
     const other = ownedPlots().find(q => q !== p && overallStage(q) === 4 && q.ripeFruit >= 0.4);
     if (treeAge(p) >= REPLANT_AT) add(`这些树 ${treeAge(p)} 个月了，果越来越少。先存够钱，按「翻种」。翻种后第 6 个月又有果。`, `These palms are ${treeAge(p)} months old and fruit is dropping. Save up and tap Replant — fruit comes back in month 6.`);
     if (state.loan) add(`还有 ${state.loan.left} 个月贷款，每个月要先留 ${rmF(state.loan.per)} 还银行，剩下的才可以花。`, `You have ${state.loan.left} months of loan left. Keep ${rmF(state.loan.per)} for the bank each month before spending.`);
+    const over = ownedPlots().find(q => overallStage(q) === 4 && q.ripeFruit > lorryCap());
+    if (over) add(`${plotName(over)} 有 ${over.ripeFruit.toFixed(1)} 吨熟果，可是罗里一次只载 ${lorryCap()} 吨，载不完的会烂掉。先去「工具」换大一点的罗里。`, `${plotName(over)} has ${over.ripeFruit.toFixed(1)} tonnes of ripe fruit, but the lorry carries only ${lorryCap()} tonnes a trip — the rest will rot. Get a bigger lorry in Tools first.`);
     if (p.ripeFruit >= 0.4) add('红果熟了，快割去卖！放太久会烂。选果站要看单据准不准，不要只看价钱牌。', 'The fruit is ripe — harvest it before it rots! Choose a station by honest receipts, not just the price board.');
     if (p.food < 50 && !p.didFert) add(state.isRain ? '树肚子饿了！下雨天用有机肥，化肥会被水冲走。' : '树肚子饿了！每个月施一次肥，果会多很多。', state.isRain ? 'The palms are hungry! Use organic in the rain; chemical fertilizer washes away.' : 'The palms are hungry! Fertilise once a month for much more fruit.');
     if (p.weed >= 45 && !p.didWeed) add('野草长高了，会抢树的肥料。叫人去除草吧！', 'Weeds are tall and steal the fertilizer. Send someone to cut them!');
@@ -5125,6 +5144,37 @@
     run(w1, [0, 1, 2]); run(w2, [3, 4, 5]);
   }
 
+  // 2027-01-02：罗里载不完，果烂在路边——告诉孩子烂了多少、少赚多少，提示换大一点的罗里。list = [{ p, h, loss }]
+  function rotModal(list) {
+    const f1 = n => (+n).toFixed(1), rot = list.reduce((s, r) => s + r.h.rot, 0), loss = list.reduce((s, r) => s + r.loss, 0);
+    const lv = toolLv('lorry'), cap = lorryCap();
+    if (cap === Infinity || rot <= 0) return;
+    const big = Math.max.apply(null, list.map(r => r.h.load + r.h.rot)), need = lorryNeed(big);
+    const who = lv ? L2([`你的${lorryNow()}`, `Your ${lorryNow()}`]) : L2(['请来的小罗里', 'The hired small lorry']);
+    const rows = list.map(r => L2([`${plotName(r.p)}：割了 <b>${f1(r.h.load + r.h.rot)} 吨</b>，载走 ${f1(r.h.load)} 吨，<b style="color:#dc2626">烂掉 ${f1(r.h.rot)} 吨</b>`, `${plotName(r.p)}: cut <b>${f1(r.h.load + r.h.rot)} t</b>, carried ${f1(r.h.load)} t, <b style="color:#dc2626">${f1(r.h.rot)} t rotted</b>`])).join('<br>');
+    const step = lv === 0 ? L2(['先买「自有小罗里」，再一级一级升上去。', ' Buy your own small lorry first, then upgrade step by step.'])
+      : lv === 1 && need === TOOL_UP.lorry[1] ? L2(['先升级「中型罗里」，再升级「26 轮大罗里」。', ' Upgrade to the medium lorry first, then to the 26-wheel big lorry.']) : '';
+    popModal({
+      icon: '🚚', title: L2(['果太多，罗里载不及！', 'Too much fruit for your lorry!']),
+      body: L2([`${who}一次只载得完 <b>${cap} 吨</b>。载不完的果堆在路边等车，等了几天，<b>全部烂掉了</b>。`, `${who} carries only <b>${cap} tonnes</b> a trip. The rest waited by the road for days and <b>all went bad</b>.`]) +
+        landBox(rows + `<br>💸 ${L2([`少赚大约 <b>${rmF(loss)}</b>`, `About <b>${rmF(loss)}</b> lost`])}`, '#fef2f2', '#fca5a5') +
+        landBox(L2([`👴 伯伯：油棕果割下来，要赶快送去果站。放久了就烂，没有人要收。园子大了，车也要跟着大！要载完 ${f1(big)} 吨，要有「${need.name[0]}」（${rmF(discount(need.price))}）。${step}`, `👴 Uncle: once the fruit is cut, it must reach the station quickly. Leave it too long and it rots, and nobody will buy it. A bigger farm needs a bigger lorry! To carry ${f1(big)} tonnes you need the ${need.name[1]} (${rmF(discount(need.price))}).${step}`]), '#fffbeb', '#fcd34d') +
+        landIdiom('工欲善其事，必先利其器', 'gōng yù shàn qí shì, bì xiān lì qí qì', ['想把事情做好，先要把工具准备好。', 'To do a job well, first get your tools ready.']),
+      choices: [
+        { label: L2(['🛠 去换大一点的罗里', '🛠 Get a bigger lorry']), btnClass: 'btn-3d', onClick: () => { if (busy || drvOn()) return; state.tab = 'shop'; renderUI(); } },
+        { label: L2(['我知道了', 'I see']), btnClass: 'btn-3d blue', onClick: null }
+      ]
+    });
+  }
+  function rotLater(list) {   // 孩子帮忙卖果时烂掉的：等这个月的事情出来以后才讲
+    const who = state.slotId + '|' + state.playerName;
+    setTimeout(() => {
+      const ts = document.getElementById('titleScreen');
+      if (who !== state.slotId + '|' + state.playerName || drvOn() || (ts && ts.classList.contains('open'))) return;
+      rotModal(list);
+    }, 1800);
+  }
+
   // 6. CHOOSE FRUIT STATION MODAL (四眼仔油棕 vs 阿明果站 vs 阿强果站)
   function openStationModal() {
     const p = getPlot();
@@ -5150,7 +5200,7 @@
     showModal({
       icon: '⚖️',
       title: tr('要把油棕果卖给哪一家？', 'Which station will you sell to?', 'Mahu jual buah sawit ke stesen mana?'),
-      body: tr(`本批大约有 <b>${p.ripeFruit.toFixed(1)} 吨</b> 新鲜油棕果。`, `This load is about <b>${p.ripeFruit.toFixed(1)} tonnes</b> of fresh fruit.`, `Muatan ini kira-kira <b>${p.ripeFruit.toFixed(1)} tan</b> buah segar.`) + gossip,
+      body: tr(`本批大约有 <b>${p.ripeFruit.toFixed(1)} 吨</b> 新鲜油棕果。`, `This load is about <b>${p.ripeFruit.toFixed(1)} tonnes</b> of fresh fruit.`, `Muatan ini kira-kira <b>${p.ripeFruit.toFixed(1)} tan</b> buah segar.`) + lorryLine() + gossip,
       choices: stations.map(s => ({
         cls: 'station-btn',
         html: `<div class="st-top"><span>${s.ico} ${T3(s.label)}</span><span class="st-price">RM ${s.price}/${tr('吨', 'tonne', 'tan')}</span></div><div class="st-desc">${T3(s.desc)}</div>`,
@@ -5207,7 +5257,8 @@
             moveActor(lorry, W + 110, roadY, 5.0, () => {
               actors = actors.filter(a => a !== lorry);
               const mult = [1, 1.25, 1.4, 1.6][toolLv('sickle')] * [1, 1, 1.1, 1.2][toolLv('lorry')];
-              const rawTons = +(p.ripeFruit * mult).toFixed(2);
+              const h = haul(p);   // 罗里载不完的，烂在路边
+              const rawTons = +(h.load * mult).toFixed(2);
               const lostRatio = station.stealRate + station.leakRate;
               const paidTons = +(rawTons * (1 - lostRatio)).toFixed(2);
               const vipBonus = (station.id === 'siyanzai' && getInsiderTier() >= 3) ? 1.10 : 1.0;
@@ -5241,6 +5292,7 @@
                   tip: tr('老园主都说：单据跟自己估的一样，才是实在的果站。', 'The senior planters say: an honest station gives a receipt that matches your own guess.', 'Pekebun veteran berkata: stesen yang jujur beri resit yang sama dengan anggaran kamu.')
                 });
               }
+              if (h.rot > 0) rotModal([{ p, h, loss: Math.round(h.rot * mult * station.price) }]);
               if (p.firstVid === undefined) p.firstVid = !!state.seenFirstHarvestVideo && p.id === 'A';
               if (!p.firstVid) {
                 p.firstVid = true; state.seenFirstHarvestVideo = true;
@@ -5412,30 +5464,36 @@
   function openBuyPlotCModal() {
     const plotC = state.plots[2];
     if (busy || plotC.unlocked || plotC.soldOff) return;
+    // 2027-01-02：三种园都照八成——同样的钱，斜坡买到的英亩最多，有水源的最少
+    const tip = state.hasInsiderTip, cw = firstFit(6, tip ? 4200 : 6500), cf = firstFit(6, 4800), cs = firstFit(6, 3200);
+    const grown = !cw.base || !cf.base || !cs.base;
+    const per = o => `<br>${L2(['每英亩', 'Per acre:'])} ${rmF(o.price / o.acres)}`;
+    const buy = (o, layout, water, label) => payWay(o.price, () => o.base ? buyPlotC(layout, water, o.price, label) : buyPlotC(layout, water, o.price, label, o.acres));
     showModal({
       icon: '💧',
       title: tr('买 C芭：选哪一种？要几英亩？', 'Your 3rd farm: choose Plot C!', 'Ladang ke-3: pilih Lot C!'),
-      body: tr('有几种不同大小、条件和价格的园地可选，想好再下手：', 'There are 3 kinds of land at different prices. Think before you buy:', 'Ada 3 jenis tanah dengan harga berbeza. Fikir dahulu sebelum beli:') + buyCashLine(3200),
+      body: (grown ? land80() + '<br>' + tr('同样的钱，斜坡买到的英亩最多，有水源的最少。哪一种比较值得？想好再下手：', 'For the same money, a slope gives the most acres and land with water the fewest. Which is the better buy? Think before you buy:', 'Dengan wang yang sama, cerun beri paling banyak ekar dan tanah berair paling sedikit. Mana lebih berbaloi? Fikir dahulu:')
+        : tr('有几种不同大小、条件和价格的园地可选，想好再下手：', 'There are 3 kinds of land at different prices. Think before you buy:', 'Ada 3 jenis tanah dengan harga berbeza. Fikir dahulu sebelum beli:')) + buyCashLine(Math.min(cw.price, cf.price, cs.price)),
       tip: tr('有水源的园地虽贵，但旱季不怕干、长期产果最稳最多！', 'Land with water costs more, but it never dries out and gives the most fruit in the long run!', 'Tanah berair lebih mahal, tetapi tidak kering dan beri paling banyak buah dalam jangka panjang!'),
       choices: [
         {
           cls: 'station-btn best',
-          html: `<div class="st-top"><span>💧 ${tr('有水源黄金芭 · 6 英亩', 'Golden land with water', 'Tanah emas berair')}${state.hasInsiderTip ? tr('（贵人内部价！）', ' (friend\'s price!)', ' (harga kawan!)') : tr('（推荐！）', ' (recommended!)', ' (disyorkan!)')}</span><span class="st-price">${state.hasInsiderTip ? '<s style="color:#94a3b8;font-size:10px;">RM 6,500</s> RM 4,200' : 'RM 6,500'}</span></div><div class="st-desc">${state.hasInsiderTip ? tr('<b>好名声信息差立省 RM 2,300！</b>', '<b>Your good name saves RM 2,300!</b> ', '<b>Nama baik jimat RM 2,300!</b> ') : ''}${tr('自带小河灌溉，养分保持超好，产量 <b>+25%</b>！', 'A stream waters it and keeps nutrients — yield <b>+25%</b>!', 'Ada anak sungai yang mengairi dan kekalkan nutrien — hasil <b>+25%</b>!')}${leftLine(state.hasInsiderTip ? 4200 : 6500)}</div>`,
-          onClick: () => payWay(state.hasInsiderTip ? 4200 : 6500, () => buyPlotC('flat', true, state.hasInsiderTip ? 4200 : 6500, 'C段·水源芭'))
+          html: `<div class="st-top"><span>💧 ${tr(`有水源黄金芭 · ${cw.acres} 英亩`, `Golden land with water · ${cw.acres} acres`, `Tanah emas berair · ${cw.acres} ekar`)}${tip ? tr('（贵人内部价！）', ' (friend\'s price!)', ' (harga kawan!)') : tr('（推荐！）', ' (recommended!)', ' (disyorkan!)')}</span><span class="st-price">${!cw.base ? rmF(cw.price) : tip ? '<s style="color:#94a3b8;font-size:10px;">RM 6,500</s> RM 4,200' : 'RM 6,500'}</span></div><div class="st-desc">${tip ? (cw.base ? tr('<b>好名声信息差立省 RM 2,300！</b>', '<b>Your good name saves RM 2,300!</b> ', '<b>Nama baik jimat RM 2,300!</b> ') : tr('<b>好名声信息差：每英亩便宜很多！</b>', '<b>Your good name: much cheaper per acre!</b> ', '<b>Nama baik: jauh lebih murah seekar!</b> ')) : ''}${tr('自带小河灌溉，养分保持超好，产量 <b>+25%</b>！', 'A stream waters it and keeps nutrients — yield <b>+25%</b>!', 'Ada anak sungai yang mengairi dan kekalkan nutrien — hasil <b>+25%</b>!')}${per(cw)}${leftLine(cw.price)}</div>`,
+          onClick: () => buy(cw, 'flat', true, 'C段·水源芭')
         },
         {
           cls: 'station-btn',
-          html: `<div class="st-top"><span>📐 ${tr('平坦常规芭 · 6 英亩', 'Flat land', 'Tanah rata')}</span><span class="st-price">RM 4,800</span></div><div class="st-desc">${tr('价格适中、地形平整工整，机器与罗里都好走。', 'Fair price and flat — easy for machines and lorries.', 'Harga sederhana dan rata — mudah untuk mesin dan lori.')}${leftLine(4800)}</div>`,
-          onClick: () => payWay(4800, () => buyPlotC('flat', false, 4800, 'C段·平地芭'))
+          html: `<div class="st-top"><span>📐 ${tr(`平坦常规芭 · ${cf.acres} 英亩`, `Flat land · ${cf.acres} acres`, `Tanah rata · ${cf.acres} ekar`)}</span><span class="st-price">${rmF(cf.price)}</span></div><div class="st-desc">${tr('价格适中、地形平整工整，机器与罗里都好走。', 'Fair price and flat — easy for machines and lorries.', 'Harga sederhana dan rata — mudah untuk mesin dan lori.')}${per(cf)}${leftLine(cf.price)}</div>`,
+          onClick: () => buy(cf, 'flat', false, 'C段·平地芭')
         },
         {
           cls: 'station-btn',
-          html: `<div class="st-top"><span>⛰️ ${tr('陡峭斜坡芭 · 6 英亩（最便宜）', 'Steep slope (cheapest)', 'Cerun curam (paling murah)')}</span><span class="st-price">RM 3,200</span></div><div class="st-desc">${tr('便宜好入手，采用梯田排法，适合预算紧时先开荒！', 'Cheap to start, planted in terraces — good when money is tight!', 'Murah untuk mula, ditanam bertingkat — sesuai bila wang terhad!')}${leftLine(3200)}</div>`,
-          onClick: () => payWay(3200, () => buyPlotC('terrace', false, 3200, 'C段·斜坡芭'))
+          html: `<div class="st-top"><span>⛰️ ${tr(`陡峭斜坡芭 · ${cs.acres} 英亩${cs.base ? '（最便宜）' : ''}`, `Steep slope · ${cs.acres} acres${cs.base ? ' (cheapest)' : ''}`, `Cerun curam · ${cs.acres} ekar${cs.base ? ' (paling murah)' : ''}`)}</span><span class="st-price">${rmF(cs.price)}</span></div><div class="st-desc">${tr('便宜好入手，采用梯田排法，适合预算紧时先开荒！', 'Cheap to start, planted in terraces — good when money is tight!', 'Murah untuk mula, ditanam bertingkat — sesuai bila wang terhad!')}${per(cs)}${leftLine(cs.price)}</div>`,
+          onClick: () => buy(cs, 'terrace', false, 'C段·斜坡芭')
         },
-        ...[[15, 9000], [30, 16500]].map(([ac, pr]) => ({
+        ...firstBig(cf, [2.5, 5], [15, 30], [600, 550]).map(([ac, pr]) => ({
           cls: 'station-btn',
-          html: `<div class="st-top"><span>🏞️ ${L2([`大块平地 ${ac} 英亩`, `Large flat land, ${ac} acres`])}</span><span class="st-price">${rmF(pr)}</span></div><div class="st-desc">${L2([`收成是 5 英亩的 ${ac / 5} 倍，人工和肥料也多 ${ac / 5} 倍。每英亩 ${rmF(pr / ac)}。`, `${ac / 5}× the harvest of 5 acres, and ${ac / 5}× the labour and fertilizer. ${rmF(pr / ac)} per acre.`])}${leftLine(pr)}</div>`,
+          html: `<div class="st-top"><span>🏞️ ${L2([`大块平地 ${ac} 英亩`, `Large flat land, ${ac} acres`])}</span><span class="st-price">${rmF(pr)}</span></div><div class="st-desc">${sizeLine(ac, pr)}${leftLine(pr)}</div>`,
           onClick: () => payWay(pr, () => buyPlotC('flat', false, pr, 'C芭', ac))
         })),
         { label: tr('先考虑一下', 'Let me think', 'Biar saya fikir'), btnClass: 'btn-3d blue', onClick: null }
@@ -5686,7 +5744,7 @@
     if (pl === first || (pl.id === 'C' && fresh(pl))) return open(pl);
     showModal({
       icon: '🔒', title: L2([`${pl.id}芭还没开放`, `Plot ${pl.id} is not open yet`]),
-      body: L2([`园子要一块一块买。先买 <b>${first.id}芭</b>，再慢慢买到 <b>${pl.id}芭</b>，最多可以有 6 块园！`, `Buy your land one plot at a time. Get <b>Plot ${first.id}</b> first, then work your way to <b>Plot ${pl.id}</b>. You can own up to 6 plots!`]) + buyCashLine(first.id === 'B' && fresh(first) ? getPlotBPrice() : first.id === 'C' && fresh(first) ? 3200 : 0),
+      body: L2([`园子要一块一块买。先买 <b>${first.id}芭</b>，再慢慢买到 <b>${pl.id}芭</b>，最多可以有 6 块园！`, `Buy your land one plot at a time. Get <b>Plot ${first.id}</b> first, then work your way to <b>Plot ${pl.id}</b>. You can own up to 6 plots!`]) + buyCashLine(first.id === 'B' && fresh(first) ? firstFit(5, getPlotBPrice()).price : first.id === 'C' && fresh(first) ? firstFit(6, 3200).price : 0),
       choices: [
         { label: L2([`🏞️ 去买 ${first.id}芭`, `🏞️ Buy Plot ${first.id}`]), btnClass: 'btn-3d', onClick: () => setTimeout(() => open(first), 60) },
         { label: L2(['先不买', 'Not now']), btnClass: 'btn-3d blue', onClick: null }
@@ -5697,30 +5755,51 @@
     const lack = min - state.cash;
     return landBox(`💰 ${L2(['你现在有', 'You have'])} <b>${rmF(state.cash)}</b>${min ? `<br>${L2(['最便宜的要', 'The cheapest costs'])} <b>${rmF(min)}</b> · ${lack > 0 ? `<b style="color:#dc2626">${L2([`还差 ${rmF(lack)}，割果卖钱慢慢存！`, `${rmF(lack)} more to go — harvest and save!`])}</b>` : `<b style="color:#15803d">${L2(['✅ 钱够了！', '✅ You have enough!'])}</b>`}` : ''}`, '#fffbeb', '#fcd34d');
   }
+  // 2027-01-02 四眼仔定：第一次买 B芭、C芭也照八成——钱少时照旧要先存够最低价；钱多了，每英亩价钱一样，园变大
+  function firstFit(baseAcres, basePrice) {
+    const want = state.cash * LAND_PART, per = basePrice / baseAcres, acres = niceAcres(want / per);
+    if (acres <= baseAcres) return { acres: baseAcres, price: basePrice, base: true };
+    const k = Math.max(0.92, Math.min(1.08, want / (acres * per)));
+    return { acres, price: Math.round(acres * per * k / 10) * 10, base: false };
+  }
+  function firstBig(fit, mults, mins, rates) {   // 再大一点的几块：买不起的当目标（可以贷款）
+    const out = [];
+    mults.forEach((m, i) => { const ac = Math.max(mins[i], niceAcres(fit.acres * m)); if (ac > fit.acres && !out.some(o => o[0] === ac)) out.push([ac, Math.round(ac * rates[i] / 10) * 10]); });
+    return out;
+  }
+  function xTimes(ac) { return +(ac / 5).toFixed(1); }
+  function land80() { return tr('买园是大事：<b>一块园要用掉你大约八成的钱</b>。钱越多，园就越大。', 'Buying land is a big step: <b>a plot takes about 80% of your money</b>. The more you have, the bigger the plot.', 'Beli tanah perkara besar: <b>satu lot guna kira-kira 80% wang kamu</b>. Lagi banyak wang, lagi besar lotnya.'); }
+  function sizeLine(ac, price) { return L2([`收成是 5 英亩的 ${xTimes(ac)} 倍，人工和肥料也多 ${xTimes(ac)} 倍。每英亩 ${rmF(price / ac)}。`, `${xTimes(ac)}× the harvest of 5 acres, and ${xTimes(ac)}× the labour and fertilizer. ${rmF(price / ac)} per acre.`]); }
   function openBuyLandModal() {
     const plotB = state.plots[1];
     if (busy || plotB.unlocked || plotB.soldOff) return;
-    const pHtml = state.hasInsiderTip ? `<s style="color:#94a3b8;font-size:10px;">RM 2,800</s> RM 2,300` : `RM 2,800`;
+    const tip = state.hasInsiderTip, b = firstFit(5, getPlotBPrice()), ac = b.acres, more = tip && !b.base ? ac - firstFit(5, 2800).acres : 0;
+    const pHtml = !b.base ? rmF(b.price) : tip ? `<s style="color:#94a3b8;font-size:10px;">RM 2,800</s> RM 2,300` : `RM 2,800`;
+    const go = layout => payWay(b.price, () => b.base ? buyNewPlot(layout) : buyNewPlot(layout, ac, b.price));
+    const size = b.base ? '' : '<br>' + sizeLine(ac, b.price);
+    const intro = b.base
+      ? tr(`价格 <b>${pHtml}</b>${tip ? '（贵人信息差立省 RM 500！）' : ''}。买下后你可以选择新芭的种植布局，重新派推土机开芭、挖洞、放底肥、种新油棕！`, `Price <b>${pHtml}</b>${tip ? ' (friend\'s tip saves RM 500!)' : ''}. Choose the layout, then clear, dig, fertilize and plant again!`, `Harga <b>${pHtml}</b>${tip ? ' (maklumat kawan jimat RM 500!)' : ''}. Pilih susunan, kemudian buka, gali, baja dan tanam lagi!`)
+      : land80() + '<br>' + tr(`这次的 B芭是 <b>${ac} 英亩</b>，价格 <b>${pHtml}</b>${more > 0 ? `（贵人信息差：同样的钱多买 ${more} 英亩！）` : ''}。买下后你可以选择新芭的种植布局，重新派推土机开芭、挖洞、放底肥、种新油棕！`, `This time Plot B is <b>${ac} acres</b> for <b>${pHtml}</b>${more > 0 ? ` (friend's tip: ${more} more acres for the same money!)` : ''}. Choose the layout, then clear, dig, fertilize and plant again!`, `Kali ini Lot B <b>${ac} ekar</b>, harga <b>${pHtml}</b>${more > 0 ? ` (maklumat kawan: ${more} ekar lebih dengan wang yang sama!)` : ''}. Pilih susunan, kemudian buka, gali, baja dan tanam lagi!`);
     showModal({
       icon: '🗺️',
       title: tr('买 B芭：要几英亩？', 'Buy more land: Plot B!', 'Beli tanah lagi: Lot B!'),
-      body: tr(`价格 <b>${pHtml}</b>${state.hasInsiderTip ? '（贵人信息差立省 RM 500！）' : ''}。买下后你可以选择新芭的种植布局，重新派推土机开芭、挖洞、放底肥、种新油棕！`, `Price <b>${pHtml}</b>${state.hasInsiderTip ? ' (friend\'s tip saves RM 500!)' : ''}. Choose the layout, then clear, dig, fertilize and plant again!`, `Harga <b>${pHtml}</b>${state.hasInsiderTip ? ' (maklumat kawan jimat RM 500!)' : ''}. Pilih susunan, kemudian buka, gali, baja dan tanam lagi!`) + buyCashLine(getPlotBPrice()),
+      body: intro + buyCashLine(b.price),
       tip: tr('平地选 30尺标准排法，斜坡地选梯田布局更有层次感！', 'Flat land suits a standard 30-foot layout; slopes suit terraces!', 'Tanah rata sesuai susunan 30 kaki; cerun sesuai teres!'),
       choices: [
         {
           cls: 'station-btn best',
-          html: `<div class="st-top"><span>⛰️ ${tr('斜坡梯田 · 5 英亩（推荐）', 'Terraced slope (try it!)', 'Cerun bertingkat (cuba!)')}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('错落梯田排法，防雨水冲刷，画面超有油棕园感觉！', 'Step-like terraces stop rain washing the soil away!', 'Teres bertangga menghalang hujan menghakis tanah!')}${leftLine(getPlotBPrice())}</div>`,
-          onClick: () => payWay(getPlotBPrice(), () => buyNewPlot('terrace'))
+          html: `<div class="st-top"><span>⛰️ ${tr(`斜坡梯田 · ${ac} 英亩（推荐）`, `Terraced slope · ${ac} acres (try it!)`, `Cerun bertingkat · ${ac} ekar (cuba!)`)}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('错落梯田排法，防雨水冲刷，画面超有油棕园感觉！', 'Step-like terraces stop rain washing the soil away!', 'Teres bertangga menghalang hujan menghakis tanah!')}${size}${leftLine(b.price)}</div>`,
+          onClick: () => go('terrace')
         },
         {
           cls: 'station-btn',
-          html: `<div class="st-top"><span>📐 ${tr('标准平地 · 5 英亩', 'Standard 30-foot flat layout', 'Susunan rata standard 30 kaki')}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('整整齐齐两排，方便推土机与工人作业！', 'Two neat rows — easy for machines and workers!', 'Dua baris kemas — mudah untuk mesin dan pekerja!')}${leftLine(getPlotBPrice())}</div>`,
-          onClick: () => payWay(getPlotBPrice(), () => buyNewPlot('flat'))
+          html: `<div class="st-top"><span>📐 ${tr(`标准平地 · ${ac} 英亩`, `Standard flat layout · ${ac} acres`, `Susunan rata standard · ${ac} ekar`)}</span><span class="st-price">${pHtml}</span></div><div class="st-desc">${tr('整整齐齐两排，方便推土机与工人作业！', 'Two neat rows — easy for machines and workers!', 'Dua baris kemas — mudah untuk mesin dan pekerja!')}${size}${leftLine(b.price)}</div>`,
+          onClick: () => go('flat')
         },
-        ...[[9, 5000], [20, 11000]].map(([ac, pr]) => ({
+        ...firstBig(b, [1.8, 4], [9, 20], [5000 / 9, 550]).map(([bc, pr]) => ({
           cls: 'station-btn',
-          html: `<div class="st-top"><span>🏞️ ${L2([`大一点：${ac} 英亩平地`, `Bigger: ${ac} acres, flat`])}</span><span class="st-price">${rmF(pr)}</span></div><div class="st-desc">${L2([`收成是 5 英亩的 ${ac / 5} 倍，人工和肥料也多 ${ac / 5} 倍。每英亩 ${rmF(pr / ac)}。`, `${ac / 5}× the harvest of 5 acres, and ${ac / 5}× the labour and fertilizer. ${rmF(pr / ac)} per acre.`])}${leftLine(pr)}</div>`,
-          onClick: () => payWay(pr, () => buyNewPlot('flat', ac, pr))
+          html: `<div class="st-top"><span>🏞️ ${L2([`大一点：${bc} 英亩平地`, `Bigger: ${bc} acres, flat`])}</span><span class="st-price">${rmF(pr)}</span></div><div class="st-desc">${sizeLine(bc, pr)}${leftLine(pr)}</div>`,
+          onClick: () => payWay(pr, () => buyNewPlot('flat', bc, pr))
         })),
         { label: tr('先等等再买', 'Not yet', 'Belum lagi'), btnClass: 'btn-3d blue', onClick: null }
       ]
@@ -6412,32 +6491,41 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     { id: 'road', good: true, ind: true, acres: 4, kind: 'bush', f: 1.1, who: ['👵', ['卖菜的老婆婆', 'The old lady who sells vegetables']], clue: ['青芭，普通价钱，有地契。听说旁边以后要开一条<b>新大路</b>。', 'A bush plot at a normal price, with a title. People say a <b>new highway</b> will be built next to it.'] },
     { id: 'water', good: true, acres: 8, kind: 'young', water: true, f: 0.95, who: ['🥬', ['种菜的阿叔', 'A vegetable farmer']], clue: ['有小溪流过，小树种了两年，有地契，价钱公道。', 'A stream runs through it; young trees planted two years ago; has a title; fair price.'] }
   ];
-  // 2026-12-22 四眼仔定：来卖园的大小跟着现金走——钱少给小块，钱多才有 500、1000 英亩，一定买得起
-  const MIN_ACRES = 2, OFFER_CASH = 2500;
-  function niceAcres(a) {   // 只往下取整，价钱才不会超过预算
-    const u = a >= 200 ? 50 : a >= 50 ? 10 : a >= 15 ? 5 : 1;
-    return Math.max(MIN_ACRES, Math.min(MAX_ACRES, Math.floor(a / u) * u));
+  // 2026-12-22 四眼仔定：来卖园的大小跟着现金走——钱少给小块，钱多才有 500、1000 英亩
+  // 2027-01-02 四眼仔改：孩子说太容易买到园。不管钱多钱少，买一块园都要用掉现金的大约八成（LAND_PART）；最大还是 1000 英亩
+  const OFFER_CASH = 2500;
+  function partNow() { return LAND_PART - 0.03 + Math.random() * 0.06; }   // 77%–83%，每块差一点点，才有得比较
+  function niceAcres(a) {   // 取最近的整数；大块取整到 5、10、50 英亩
+    const u = a >= 300 ? 50 : a >= 100 ? 10 : a >= 30 ? 5 : 1;
+    return Math.max(MIN_ACRES, Math.min(MAX_ACRES, Math.round(a / u) * u));
   }
   function perAcre(c) { return LAND_RATE[c.kind] * (c.water ? 1.25 : 1) * c.f; }
   function canAfford(c) { return parcelPrice(Object.assign({}, c, { acres: MIN_ACRES })) <= state.cash; }
-  function fitParcel(c, part) { const cap = part >= 0.7 ? MAX_ACRES : MAX_ACRES * part * 1.3; return Object.assign({}, c, { acres: niceAcres(Math.min(cap, state.cash * part / perAcre(c))) }); }   // 很有钱时也有大有小，才有得比较
+  function canReach(c) { return perAcre(c) * MAX_ACRES >= state.cash * LAND_PART * 0.9; }   // 钱很多时：1000 英亩还不到八成的便宜园，不拿出来
+  function fitParcel(c, part) {
+    const want = state.cash * part, acres = niceAcres(want / perAcre(c));
+    const k = Math.max(0.92, Math.min(1.08, want / (acres * perAcre(c))));   // 英亩取整以后，价钱微调最多 8%，总价才会靠近目标；便宜、公道、太贵的意思不变
+    return Object.assign({}, c, { acres, f: +(c.f * k).toFixed(4) });
+  }
   function leftLine(price) {   // 买得起：写买了还剩多少；买不起：钱不够
     return state.cash < price ? `<br><span style="color:#b45309;font-weight:800;">🎯 ${L2(['还差', 'Still need'])} ${rmF(price - state.cash)}${loanOk() ? L2(['（可以贷款）', ' (loan possible)']) : ''}</span>`
       : `<br><span style="color:#15803d;font-weight:800;">${L2(['买了还剩', 'You will have left'])} ${rmF(state.cash - price)}</span>`;
   }
-  // 土地局的园地名单：每个月换一次，大小和价钱都不同；都有地契
+  // 土地局的园地名单：每个月换一次，种类不同（青芭、小树、大树、有没有水源），所以同样的钱买到的英亩不同；都有地契
   function landList() {
-    const x = LX();
-    // 同一个月不换；可是现金变了很多（少过一半／多过一倍）就重新配合他的钱
-    if (x.lm && x.lm.m === state.month && x.lm.c && state.cash >= x.lm.c / 2 && state.cash <= x.lm.c * 2) return x.lm.list;
-    const fit = part => {
-      const base = kind => ({ id: 'lm', good: true, kind, water: Math.random() < 0.25, f: 0.92 + Math.random() * 0.22 });
-      const ok = ['bush', 'bush', 'young', 'mature', 'mature'].map(base).filter(c => perAcre(c) * 3 <= state.cash * part);
-      return fitParcel(ok.length ? ok[Math.floor(Math.random() * ok.length)] : Object.assign(base('bush'), { water: false }), part);
-    };
-    const list = [0.2, 0.4, 0.6, 0.8].map(q => fit(q + Math.random() * 0.1)).concat([fit(2.2 + Math.random() * 1.2)])   // 最后一块买不起，当目标（或贷款）
-      .sort((a, b) => a.acres - b.acres);
-    x.lm = { m: state.month, c: Math.max(1, state.cash), list };
+    const x = LX(), sh = a => a.slice().sort(() => Math.random() - 0.5);
+    // 同一个月不换园的种类；英亩和价钱每次打开都照现在的现金重算（八成）。现金少过一半／多过一倍，整张名单重新配
+    if (!(x.lm && x.lm.v === 2 && Array.isArray(x.lm.seeds) && x.lm.m === state.month && x.lm.c && state.cash >= x.lm.c / 2 && state.cash <= x.lm.c * 2)) {
+      const all = [];
+      ['bush', 'young', 'mature'].forEach(kind => [false, true].forEach(water => all.push({ id: 'lm', good: true, kind, water, f: 0.95 + Math.random() * 0.15 })));
+      let ok = all.filter(c => perAcre(c) * MIN_ACRES <= state.cash * LAND_PART * 1.1 && canReach(c));
+      if (!ok.length) ok = state.cash < 50000 ? [all[0]] : all.filter(c => c.kind === 'mature');   // 钱太少：最小的青芭；钱太多：只剩最贵的大树园
+      const seeds = sh(ok).slice(0, 4).map(c => Object.assign(c, { part: partNow() }));
+      seeds.push(Object.assign({}, ok[Math.floor(Math.random() * ok.length)], { f: 0.95 + Math.random() * 0.15, part: 2.2 + Math.random() * 1.2 }));   // 最后一块买不起，当目标（或贷款）
+      x.lm = { v: 2, m: state.month, c: Math.max(1, state.cash), seeds };
+    }
+    const list = x.lm.seeds.map(s => Object.assign(fitParcel(s, s.part), { seed: s })).sort((a, b) => a.acres - b.acres);
+    x.lm.list = list.map(c => ({ id: 'lm', good: true, kind: c.kind, water: !!c.water, f: c.f, acres: c.acres }));   // 还开着旧版本画面的手机读这个，才不会出错
     return list;
   }
   function openLandMarket() {
@@ -6445,23 +6533,24 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     const slot = emptySlot(); if (!slot || busy) return;
     const list = landList(); saveState();
     showModal({
-      icon: '🏞️', title: L2([`买 ${slot.id}芭：要几英亩？`, `Buy Plot ${slot.id}: how many acres?`]),
-      body: landRef() + `<div style="font-size:12.5px;margin:4px 0;">💰 ${L2(['你现在有', 'You have'])} <b>${rmF(state.cash)}</b><br>${L2(['土地局的名单，全部有地契，下个月会换新的。你的钱越多，名单上的园就越大；🎯 是目标，可以存钱或贷款买。园子越大收成越多，人工和肥料也越多。', 'From the Land Office list — all with land titles; it changes next month. The more money you have, the bigger the plots; 🎯 marks a goal to save or borrow for. Bigger land gives more fruit but needs more labour and fertilizer.'])}</div>`,
+      icon: '🏞️', title: L2([`买 ${slot.id}芭：要哪一种？`, `Buy Plot ${slot.id}: which kind?`]),
+      body: landRef() + `<div style="font-size:12.5px;margin:4px 0;">💰 ${L2(['你现在有', 'You have'])} <b>${rmF(state.cash)}</b><br>${L2(['土地局的名单，全部有地契，下个月会换新的。<b>买一块园，要用掉你大约八成的钱</b>，所以钱越多，园就越大。同样的钱，青芭买到的英亩最多，可是要自己推芭种树，等几个月才有果。🎯 是目标，可以存钱或贷款买。买了以后，还要留钱种树、施肥。', 'From the Land Office list — all with land titles; it changes next month. <b>A plot takes about 80% of your money</b>, so more money means bigger land. The same money buys the most acres of bush, but you must clear and plant it and wait months for fruit. 🎯 marks a goal to save or borrow for. Keep some money for planting and fertilizer.'])}</div>`,
       choices: list.map(c => {
         const price = parcelPrice(c);
         return { cls: 'station-btn', html: `<div class="st-top"><span>🌴 ${c.acres} ${L2(['英亩', 'acres'])}${c.water ? ' 💧' : ''}</span><span class="st-price">${rmF(price)}</span></div><div class="st-desc">${L2(LAND_KIND[c.kind])} · ${L2(['每英亩', 'per acre'])} ${rmF(price / c.acres)}${leftLine(price)}</div>`,
-          onClick: () => payWay(price, () => { if (state.cash >= price) LX().lm = { m: state.month, c: LX().lm.c, list: list.filter(z => z !== c) }; buyParcel(c, price); }) };
+          onClick: () => payWay(price, () => { const lm = LX().lm; if (state.cash >= price && lm && Array.isArray(lm.seeds)) lm.seeds = lm.seeds.filter(s => s !== c.seed); buyParcel(c, price); }) };
       }).concat([{ label: L2(['先不买', 'Not now']), btnClass: 'btn-3d blue', onClick: null }])
     });
   }
   function parcelPrice(c) { return Math.round(landFair(c.acres, c.kind, c.water) * c.f / 10) * 10; }
   function pickParcels() {
     const sh = a => a.slice().sort(() => Math.random() - 0.5);
-    const pool = PARCELS.filter(canAfford);   // 连最小块都买不起的人，不出来
+    let pool = PARCELS.filter(canAfford);   // 连最小块都买不起的人，不出来
+    const reach = pool.filter(canReach);    // 钱很多：只剩贵的园，尽量靠近八成；全部都不到，就拿最贵的两种
+    pool = reach.length ? reach : pool.slice().sort((a, b) => perAcre(b) - perAcre(a)).slice(0, 2);
     const g = sh(pool.filter(c => c.good))[0], t = sh(pool.filter(c => c.trap))[0];
     const o = sh(pool.filter(c => c !== g && c !== t))[0];
-    const part = sh([0.35, 0.55, 0.75]);
-    return sh([g, t, o].filter(Boolean)).map((c, i) => fitParcel(c, part[i] + Math.random() * 0.15));
+    return sh([g, t, o].filter(Boolean)).map(c => fitParcel(c, partNow()));
   }
   function openBuyOffer(afterSale) {
     const slot = emptySlot(); if (!slot) return;
@@ -6471,7 +6560,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
       icon: '🏞️',
       title: afterSale ? L2(['💰 有人知道你手上有钱了！', '💰 People heard you have money now!']) : L2(['🛒 去巴刹买菜，有人问你要不要买园', '🛒 At the market, people offer you land']),
       body: scenePic('market', true) + (afterSale ? L2([`你刚卖了园，手上有一笔钱。今天去巴刹买菜，${n}来找你，问你要不要买园：`, `You just sold land and have money. At the market today, you meet ${n} with land for sale:`]) : L2([`你去巴刹买菜，${n}来问你要不要买园：`, `At the market, you meet ${n} with land for sale:`])) +
-        landRef() + `<div style="font-size:11.5px;color:#64748b;margin:2px 0 4px;">${L2([`你现在有 <b>${rmF(state.cash)}</b>。买到的园会放进 ${slot.id}芭的空位。`, `You have <b>${rmF(state.cash)}</b>. The land you buy goes into the empty Plot ${slot.id}.`])}</div>`,
+        landRef() + `<div style="font-size:11.5px;color:#64748b;margin:2px 0 4px;">${L2([`你现在有 <b>${rmF(state.cash)}</b>。卖园的人看你有多少钱，就拿多大的园出来：<b>每一块差不多要用掉你八成的钱</b>。买到的园会放进 ${slot.id}芭的空位。`, `You have <b>${rmF(state.cash)}</b>. Sellers size their land to your money: <b>each plot takes about 80% of what you have</b>. The land you buy goes into the empty Plot ${slot.id}.`])}</div>`,
       tip: L2(['大块不一定好，便宜不一定好。先算每英亩多少钱，再看有没有地契、会不会水灾。', 'Big isn\'t always good; cheap isn\'t always good. Work out the price per acre, then check the land title and flood risk.']),
       choices: list.map(c => {
         const price = parcelPrice(c), per = Math.round(price / c.acres);
@@ -7080,11 +7169,11 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
         </div>`)}
       ${card(!plotB.unlocked ? 'amber' : '', tr('🗺️ 继续再生产：买 B芭', '🗺️ Grow the farm: buy Plot B', '🗺️ Besarkan ladang: beli Lot B'),
         plotB.unlocked ? tr(`已扩建（${plotB.layout === 'terrace' ? '斜坡梯田' : '30尺平地'}），点左上角切换管理！`, `Bought (${plotB.layout === 'terrace' ? 'terraced slope' : '30-foot flat'}) — switch plots at the top left!`, `Sudah dibeli (${plotB.layout === 'terrace' ? 'cerun bertingkat' : 'rata 30 kaki'}) — tukar lot di kiri atas!`) : tr('买多一段青芭重新布局，赚双倍油棕果！', 'Buy more land and earn double the fruit!', 'Beli tanah lagi dan dapat buah berganda!'),
-        `<button class="act-btn ${plotB.unlocked ? 'done' : 'amber'}" id="bLand" ${plotB.unlocked || plotB.soldOff || busy ? 'disabled' : ''}>${plotB.unlocked ? tr('已扩建', 'Owned', 'Dimiliki') : plotB.soldOff ? L2(['已卖掉', 'Sold']) : `RM ${getPlotBPrice().toLocaleString()}`}</button>`)}
+        `<button class="act-btn ${plotB.unlocked ? 'done' : 'amber'}" id="bLand" ${plotB.unlocked || plotB.soldOff || busy ? 'disabled' : ''}>${plotB.unlocked ? tr('已扩建', 'Owned', 'Dimiliki') : plotB.soldOff ? L2(['已卖掉', 'Sold']) : rmF(firstFit(5, getPlotBPrice()).price)}</button>`)}
       ${card(!C.unlocked && plotB.unlocked ? 'amber' : '', tr(`💧 扩建第 3 园子：${C.unlocked ? plotName(C) : 'C芭'}`, `💧 3rd farm: ${C.unlocked ? plotName(C) : 'Plot C'}`, `💧 Ladang ke-3: ${C.unlocked ? plotName(C) : 'Lot C'}`),
         C.unlocked ? tr(`已拥有（${C.water ? '有水源+25%产量' : C.layout === 'terrace' ? '斜坡梯田' : '平坦园地'}），左上角切换！`, `Owned (${C.water ? 'water +25% yield' : C.layout === 'terrace' ? 'terraced slope' : 'flat land'}) — switch at the top left!`, `Dimiliki (${C.water ? 'air +25% hasil' : C.layout === 'terrace' ? 'cerun bertingkat' : 'tanah rata'}) — tukar di kiri atas!`) : tr('可选水源黄金芭(贵)、平地芭、或陡坡芭(便宜)！', 'Choose land with water (dear), flat land, or a slope (cheap)!', 'Pilih tanah berair (mahal), tanah rata, atau cerun (murah)!'),
         `<button class="act-btn ${C.unlocked ? 'done' : 'amber'}" id="bLandC" ${C.unlocked || C.soldOff || busy ? 'disabled' : ''}>${C.unlocked ? tr('已拥有', 'Owned', 'Dimiliki') : C.soldOff ? L2(['已卖掉', 'Sold']) : tr('选园地', 'Choose', 'Pilih')}</button>`)}
-      ${emptySlot() && (plotB.unlocked || plotB.soldOff) && (C.unlocked || C.soldOff) ? card('amber', L2([`🏞️ 买新园：${emptySlot().id}芭（现在 ${ownedPlots().length}/6 块）`, `🏞️ Buy new land: Plot ${emptySlot().id} (${ownedPlots().length}/6 now)`]), L2(['自己选要几英亩，从几英亩到 1000 英亩都有，每个月换新名单。', 'Choose your size, from a few acres to 500. The list changes every month.']), `<button class="act-btn amber" id="bLandMore" ${busy ? 'disabled' : ''}>${L2(['看名单', 'See list'])}</button>`) : ''}
+      ${emptySlot() && (plotB.unlocked || plotB.soldOff) && (C.unlocked || C.soldOff) ? card('amber', L2([`🏞️ 买新园：${emptySlot().id}芭（现在 ${ownedPlots().length}/6 块）`, `🏞️ Buy new land: Plot ${emptySlot().id} (${ownedPlots().length}/6 now)`]), L2(['买一块园要用掉你大约八成的钱。钱越多，园越大，最大 1000 英亩。每个月换新名单。', 'A plot takes about 80% of your money. More money, bigger land — up to 1,000 acres. The list changes every month.']), `<button class="act-btn amber" id="bLandMore" ${busy ? 'disabled' : ''}>${L2(['看名单', 'See list'])}</button>`) : ''}
       ${card(!state.hasInsurance ? 'focus' : '', tr('🛡️ 投资保险', '🛡️ Insurance', '🛡️ Insurans') + (state.hasInsurance ? tr('（守护中 ✅）', ' (protected ✅)', ' (dilindungi ✅)') : ''),
         tr('遇大风暴损毁或生病住院时，保险公司全额帮你赔付！', 'If a storm hits or you get sick, the insurance pays for it!', 'Jika ribut melanda atau kamu sakit, insurans akan bayar!'),
         `<button class="act-btn ${state.hasInsurance ? 'done' : ''}" id="bIns" ${state.hasInsurance || busy ? 'disabled' : ''}>${state.hasInsurance ? tr('已投保', 'Insured', 'Berinsurans') : 'RM 800'}</button>`)}
