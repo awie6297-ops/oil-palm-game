@@ -4117,8 +4117,8 @@
     legacy: ['🌱', ['家族传承', 'Family legacy']]
   };
   const BUILDS = [
-    { id: 'mill', ico: '🏭', n: ['小榨油厂', 'Small oil mill'], cost: 200000, mo: 6, inc: 8000, need: () => true, needTxt: ['', ''], fx: ['每月 +RM 8,000', '+RM 8,000 / month'] },
-    { id: 'bio', ico: '⚡', n: ['空果串发电', 'Biomass power'], cost: 150000, mo: 4, inc: 4000, need: s => s.builds.some(b => b.id === 'mill' && b.done), needTxt: ['先建榨油厂', 'Build the mill first'], fx: ['每月 +RM 4,000 · 认证 +10', '+RM 4,000 / month · cert +10'] },
+    { id: 'mill', ico: '🏭', n: ['小榨油厂', 'Small oil mill'], cost: 200000, mo: 6, inc: 8000, need: () => true, needTxt: ['', ''], fx: ['经理打理每月 +RM 8,000；自己当厂长可以赚更多', 'Manager-run: +RM 8,000 / month; run it yourself to earn more'] },
+    { id: 'bio', ico: '⚡', n: ['空果串发电', 'Biomass power'], cost: 150000, mo: 4, inc: 4000, need: s => s.builds.some(b => b.id === 'mill' && b.done), needTxt: ['先建榨油厂', 'Build the mill first'], fx: ['每月 +RM 4,000 · 认证 +10；自己当厂长时烧空果串发电，榨油成本减半', '+RM 4,000 / month · cert +10; as manager, burn empty bunches for power and halve milling costs'] },
     { id: 'bee', ico: '🐝', n: ['养蜂授粉', 'Bees for pollination'], cost: 20000, mo: 1, inc: 800, need: s => s.flags.includes('bee_ok') || s.st.comm >= 5, needTxt: ['村子声誉 5 格', 'Village name 5'], fx: ['每月 +RM 800 · 果子 +3%', '+RM 800 / month · fruit +3%'] },
     { id: 'tour', ico: '🎒', n: ['园子开放日', 'Farm open days'], cost: 50000, mo: 3, inc: 3000, need: s => s.st.comm >= 6, needTxt: ['村子声誉 6 格', 'Village name 6'], fx: ['每月 +RM 3,000（雨天没人来）', '+RM 3,000 / month (none on rainy days)'] }
   ];
@@ -4357,10 +4357,12 @@
     if (s.wage) { state.cash = Math.max(0, state.cash - s.wage); note += L2([` · 工钱 −RM ${s.wage}`, ` · Wages −RM ${s.wage}`]); }
     s.fx = s.fx.map(e => ({ y: e.y, m: e.m - 1 })).filter(e => e.m > 0);
     let inc = 0;
+    const ownMill = millMonth();   // 第 21 段：上个月自己当厂长（或机器坏了），这个月榨油厂和发电没有固定收入
     s.builds.forEach(b => {
       const B = BUILDS.find(x => x.id === b.id); if (!B) return;
-      if (!b.done) { if (state.month >= b.at + B.mo) { b.done = true; if (b.id === 'bio') s.st.cert = Math.min(100, s.st.cert + 10); if (b.id === 'bee' || b.id === 'tour') s.st.comm = Math.min(10, s.st.comm + 1); toast(`${B.ico} ${L2(B.n)} ${L2(['建好啦！', 'is ready!'])}`, 'good'); } return; }
+      if (!b.done) { if (state.month >= b.at + B.mo) { b.done = true; if (b.id === 'bio') s.st.cert = Math.min(100, s.st.cert + 10); if (b.id === 'bee' || b.id === 'tour') s.st.comm = Math.min(10, s.st.comm + 1); toast(`${B.ico} ${L2(B.n)} ${L2(['建好啦！', 'is ready!'])}`, 'good'); if (b.id === 'mill') setTimeout(() => toast(L2(['🏭 去「🏡 成长理财」→「我的榨油厂」，可以自己当厂长！', '🏭 Open "My oil mill" in the Life & Money tab to run it yourself!']), 'good'), 3200); } return; }
       if (b.id === 'tour' && state.isRain) return;
+      if ((b.id === 'mill' || b.id === 'bio') && ownMill) return;
       if (b.id === 'mill' && Math.random() < 0.08) { toast(L2(['🏭 榨油厂机器坏了，这个月停工', '🏭 The mill broke down this month']), 'warn'); return; }
       inc += B.inc;
     });
@@ -4461,6 +4463,277 @@
     return `<div class="act-card sc-card"><div><div class="act-title">📒 ${L2(['伯伯的旧账本', 'Uncle\'s notebook'])} ${n}/5</div><div class="act-desc">${icons}${lineC(s) ? ' · 🏗️ ' + L2(['可以扩建', 'Expand now']) : ''}</div></div><button class="act-btn" id="bStoryBook">${L2(['打开', 'Open'])}</button></div>`;
   }
   // ================= 第 6 段 完 =================
+
+  // ================= 第 21 段（2027-01-02 四眼仔要）：榨油厂、发电厂可以自己操作 =================
+  // 流程：① 收果 → ② 开机榨油 → ③ 卖油 → ④ 保养机器 → ⑤ 空果串发电／铺回园里。只写华文 + English。
+  // 存在 state.story.mill（新字段）。没有收果、没有开机的月份，照旧由经理打理：每月固定 +RM 8,000（发电 +RM 4,000）。
+  const MILL_LV = [null, { cap: 300, tank: 150, fix: 20000, care: 3000, n: ['小榨油厂', 'small oil mill'] }, { cap: 1000, tank: 500, fix: 40000, care: 8000, n: ['大榨油厂', 'big oil mill'] }];
+  const MILL_UP = 400000, MILL_OER = { good: 0.20, stale: 0.16, junk: 0.145 }, PK_RATE = 0.05, PK_PRICE = 2000, EFB_RATE = 0.22, EFB_RM = 110, RUN_COST = 50, RUN_COST_BIO = 25, JUNK_OFF = 120, GOAL_RM = 5000, GOAL_ALL = 50000, MILL_TAP = 400;
+  const MILL_GOALS = [
+    { id: 'buy', t: ['向四眼仔油棕集果站收一次果', 'Buy fruit from the Four-Eyes Palm collection centre once'] },
+    { id: 'press', t: ['第一次开机榨油', 'Run the mill for the first time'] },
+    { id: 'oer', t: ['出油率做到 21% 或以上（一批至少 10 吨）', 'Reach an oil rate of 21% or more (a batch of at least 10 t)'] },
+    { id: 'full', t: ['一个月把机器榨满（九成以上）', 'Fill the mill in one month (90% or more)'] },
+    { id: 'care3', t: ['连续 3 个月保养机器', 'Service the machines 3 months in a row'] },
+    { id: 'efb', t: ['把空果串拿去发电或铺回园里', 'Use the empty bunches for power or mulch'] },
+    { id: 'profit', t: ['一个月厂里净赚 RM 10,000 以上', 'Make a mill profit of RM 10,000 or more in a month'] }
+  ];
+  function millBuilt(id) { return !!(state.story && Array.isArray(state.story.builds) && state.story.builds.some(b => b.id === id && b.done)); }
+  // 油价跟着果价走（真实的果价就是照油价算出来的），再加一点每个月不同的差价
+  function millPriceFor(base, spread) { return Math.round(Math.max(3200, Math.min(5000, (base + spread) * 5 - 500)) / 10) * 10; }
+  function MX() {
+    const s = SS();
+    if (!s.mill || typeof s.mill !== 'object') s.mill = { lv: 1, good: 0, stale: 0, junk: 0, cost: 0, cpo: 0, book: 0, efb: 0, price: millPriceFor(state.basePrice || 820, 80), prev: 0, wear: 0, careM: 0, buyM: 0, efbM: 0, run: 0, pressM: 0, done: 0, broke: false, net: 0, lastNet: 0, care3: 0, goals: [], seen: false };
+    const m = s.mill;
+    ['good', 'stale', 'junk', 'cost', 'cpo', 'book', 'efb', 'wear', 'careM', 'buyM', 'efbM', 'run', 'pressM', 'done', 'net', 'lastNet', 'care3'].forEach(k => { if (typeof m[k] !== 'number' || !isFinite(m[k])) m[k] = 0; });
+    if (m.lv !== 2) m.lv = 1;
+    if (typeof m.price !== 'number' || !(m.price > 0)) m.price = millPriceFor(state.basePrice || 820, 80);
+    if (typeof m.prev !== 'number' || !(m.prev > 0)) m.prev = m.price;
+    if (!Array.isArray(m.goals)) m.goals = [];
+    return m;
+  }
+  const t1 = n => (Math.round(n * 10) / 10).toLocaleString();
+  const pm = n => (n >= 0 ? '+' : '−') + rmF(Math.abs(n));
+  function millYard(m) { return +(m.good + m.stale + m.junk).toFixed(1); }
+  function millRoom(m) { return Math.max(0, +(MILL_LV[m.lv].cap - m.done).toFixed(1)); }   // 这个月机器还可以榨几吨
+  function millCost() { return millBuilt('bio') ? RUN_COST_BIO : RUN_COST; }
+  function millPassive() { return 8000 + (millBuilt('bio') ? 4000 : 0); }
+  // 窗口刚打开的头 0.4 秒不收点击：每按一下窗口会重开、按钮位置会换，连点两下才不会按到别的
+  function millTap(fn, back) { const t0 = performance.now(); return () => { if (performance.now() - t0 < MILL_TAP) return (back || openMill)(); fn(); }; }
+  function millGoal(id) {
+    const m = MX(); if (m.goals.includes(id)) return;
+    m.goals.push(id); state.cash += GOAL_RM; state.kidStars = (state.kidStars || 0) + 1;
+    const g = MILL_GOALS.find(x => x.id === id), all = m.goals.length >= MILL_GOALS.length;
+    if (all) state.cash += GOAL_ALL;
+    saveState(); renderUI();
+    sfxFanfare();
+    if (typeof confetti === 'function') confetti({ particleCount: all ? 160 : 70, spread: 80, origin: { y: 0.6 } });
+    popModal(all
+      ? { icon: '🏆', title: L2(['金牌厂长！', 'Gold-medal mill manager!']), body: L2([`7 个厂长任务全部完成！这一次奖金 <b>${rmF(GOAL_RM + GOAL_ALL)}</b> ⭐`, `All 7 manager tasks done! This bonus: <b>${rmF(GOAL_RM + GOAL_ALL)}</b> ⭐`]) + landBox(L2(['👴 伯伯：从一粒果，到一桶油，再到一度电，你都学会了。连空果串都没有浪费，每一样东西都用到最好，这就是好厂长。', '👴 Uncle: from one fruit, to a drum of oil, to a unit of electricity — you have learned it all. Even the empty bunches were not wasted. Making the best use of everything is what a good manager does.'])) + landIdiom('物尽其用', 'wù jìn qí yòng', ['每一样东西都用到最好，一点也不浪费。', 'Make the best use of everything and waste nothing.']) }
+      : { icon: '🎯', title: L2(['厂长任务完成！', 'Manager task done!']), body: L2([`✅ ${g.t[0]}<br>奖金 <b>${rmF(GOAL_RM)}</b> ⭐（${m.goals.length}/${MILL_GOALS.length}）`, `✅ ${g.t[1]}<br>Bonus <b>${rmF(GOAL_RM)}</b> ⭐ (${m.goals.length}/${MILL_GOALS.length})`]) });
+  }
+  // 每个月开始：结上个月的账、油价变动、没榨完的果烂一半、机器有没有坏。回传 true = 这个月没有经理的固定收入
+  function millMonth() {
+    if (!millBuilt('mill')) return false;
+    const m = MX(), last = state.month - 1, mine = m.run === last, L = MILL_LV[m.lv], wasBroke = m.broke;
+    m.prev = m.price;
+    m.price = millPriceFor(state.basePrice, -40 + Math.random() * 240);
+    const left = millYard(m);
+    if (left >= 0.1) {
+      const lost = Math.round(m.cost * 0.5); m.cost -= lost; m.net -= lost;   // 烂掉的那一半，算进上个月的账
+      m.stale = +((m.good + m.stale) * 0.5).toFixed(1); m.junk = +(m.junk * 0.5).toFixed(1); m.good = 0;
+      if (left >= 1) setTimeout(() => toast(L2([`🏭 果场有 ${t1(left)} 吨果没榨完，烂掉一半，剩下的也不新鲜了`, `🏭 ${t1(left)} t of fruit was left in the yard: half rotted and the rest is no longer fresh`]), 'warn'), 3400);
+    } else { m.net -= Math.round(m.cost); m.good = 0; m.stale = 0; m.junk = 0; m.cost = 0; }
+    m.efb = Math.min(m.efb, L.cap * 1.5);   // 空果串堆太久会烂掉
+    const cared = m.careM === last;
+    m.care3 = cared ? m.care3 + 1 : 0;      // 要真的一个月接一个月
+    if (m.pressM === last) {                // 上个月有开机：没保养就旧一点，也可能坏
+      m.wear = cared ? 0 : m.wear + 1;
+      if (!m.broke && Math.random() < [0.03, 0.12, 0.35][Math.min(2, m.wear)]) m.broke = true;
+    } else if (cared) m.wear = 0;
+    if (m.broke) setTimeout(() => toast(wasBroke
+      ? L2([`🏭 榨油厂的机器还没修（${rmF(L.fix)}）。没修好，厂里就没有收入`, `🏭 The mill is still broken (${rmF(L.fix)} to repair). No mill income until it is fixed`])
+      : L2([`🏭 榨油厂的机器坏了！修好才可以再开机（${rmF(L.fix)}）`, `🏭 The mill has broken down! Repair it before running again (${rmF(L.fix)})`]), 'warn'), 4200);
+    m.lastNet = m.net; m.net = 0; m.done = 0;
+    if (m.care3 >= 3) millGoal('care3');
+    if (mine && m.lastNet >= 10000) millGoal('profit');
+    return mine || m.broke;
+  }
+  function millIn(tons) {   // 自己的果送进果场
+    const m = MX(), worth = Math.round(tons * (state.basePrice - 20));
+    m.good = +(m.good + tons).toFixed(1); m.cost += worth; m.run = state.month;
+    fx('lorry', { vol: 0.5 });
+    toast(m.broke
+      ? L2([`🏭 ${t1(tons)} 吨果送进自己的榨油厂。可是机器坏了，要先修好才可以榨！`, `🏭 ${t1(tons)} t delivered to your own mill. But the mill is broken — repair it first!`])
+      : L2([`🏭 ${t1(tons)} 吨果送进自己的榨油厂（卖给果站大约值 ${rmF(worth)}）。记得去开机榨油！`, `🏭 ${t1(tons)} t delivered to your own mill (worth about ${rmF(worth)} at a station). Remember to run the mill!`]), m.broke ? 'warn' : 'good');
+  }
+  function millBuyMax(kind) {   // 这个月最多收得到几吨：机器的空位、对方有多少果、手上的钱（留下开机的工钱电费）
+    const m = MX(), s = SS(), big = m.lv === 2 ? 3 : 1, price = kind === 'good' ? state.basePrice : state.basePrice - JUNK_OFF;
+    const supply = (kind === 'good' ? Math.max(100, Math.min(300, 200 + 20 * (s.st.comm - 5))) : 200) * big;
+    const room = Math.max(0, millRoom(m) - millYard(m));
+    return { price, room, max: Math.max(0, Math.floor(Math.min(room, supply, (state.cash - millYard(m) * millCost()) / (price + millCost())))) };
+  }
+  function openBuy(kind) {
+    const m = MX(), q = millBuyMax(kind), good = kind === 'good';
+    if (busy || m.broke || m.buyM === state.month) return openMill();
+    if (q.max < 5) { toast(q.room < 5 ? L2(['果场的果已经够这个月榨了，不用再收。', 'The yard already has enough fruit for this month.']) : L2(['钱不够收果（还要留开机的工钱电费）。', 'Not enough cash to buy fruit (and still pay to run the mill).']), 'warn'); return openMill(); }
+    const opts = [Math.round(q.max / 15) * 5, Math.round(q.max * 2 / 15) * 5, q.max].filter((n, i, a) => n >= 5 && a.indexOf(n) === i);
+    const back = () => openBuy(kind);
+    showModal({
+      icon: good ? '👓' : '🛻', title: L2(['要收几吨？', 'How many tonnes?']),
+      body: (good ? L2([`<b>四眼仔油棕集果站</b>：果熟、新鲜、秤准。这个月果价 <b>${rmF(q.price)}</b>/吨。`, `<b>Four-Eyes Palm collection centre</b>: ripe, fresh, honestly weighed. This month's price: <b>${rmF(q.price)}</b>/t.`])
+        : L2([`<b>路边果贩</b>：“一样的果，算你便宜！”<b>${rmF(q.price)}</b>/吨。你看到车斗里的果，有些还青青的，有些已经发黑……`, `<b>Roadside trader</b>: "Same fruit, cheaper for you!" <b>${rmF(q.price)}</b>/t. In his lorry you notice some bunches are still green, and some have turned black…`])) +
+        landBox(L2([`💰 你现在有 <b>${rmF(state.cash)}</b><br>收了果还要开机，工钱电费每吨 ${rmF(millCost())}。下面的「一共」已经算进去。<br>果要在这个月榨完，放到下个月会烂掉一半。`, `💰 You have <b>${rmF(state.cash)}</b><br>After buying you still pay ${rmF(millCost())} per tonne to run the mill. The "total" below includes it.<br>Mill the fruit this month — left until next month, half of it rots.`]), '#fffbeb', '#fcd34d'),
+      choices: opts.map(n => ({ cls: 'station-btn', html: `<div class="st-top"><span>🌴 ${n} ${L2(['吨', 't'])}</span><span class="st-price">${rmF(n * q.price)}</span></div><div class="st-desc">${L2([`加上开机工钱电费 ${rmF(n * millCost())}，一共 ${rmF(n * (q.price + millCost()))}`, `Plus ${rmF(n * millCost())} to run the mill: ${rmF(n * (q.price + millCost()))} in total`])}</div>`, onClick: millTap(() => millBuy(kind, n), back) }))
+        .concat([{ label: L2(['先不收，回到榨油厂', 'Not now — back to the mill']), btnClass: 'btn-3d blue', onClick: openMill }])
+    });
+  }
+  function millBuy(kind, qty) {
+    const m = MX(), q = millBuyMax(kind);
+    if (busy || m.broke || m.buyM === state.month || !(qty >= 5) || qty > q.max) return openMill();
+    const cost = Math.round(qty * q.price);
+    if (!spend(cost)) return openMill();
+    m[kind] = +(m[kind] + qty).toFixed(1); m.cost += cost; m.buyM = state.month; m.run = state.month;
+    sfxCoin();
+    toast(L2([`🌴 收了 ${qty} 吨果，付 ${rmF(cost)}`, `🌴 Bought ${qty} t of fruit for ${rmF(cost)}`]), 'good');
+    saveState(); renderUI(); openMill();
+    if (kind === 'good') millGoal('buy');
+  }
+  function millPress() {
+    const m = MX(), s = SS(), L = MILL_LV[m.lv];
+    if (busy || m.broke) return openMill();
+    const yard0 = millYard(m);
+    let left = millRoom(m);
+    const take = k => { const t = Math.min(m[k], left); m[k] = +(m[k] - t).toFixed(1); left = +(left - t).toFixed(1); return t; };
+    const full = Math.min(yard0, left), want = Math.min(full, Math.floor(state.cash / millCost() * 10) / 10), cost = Math.round(want * millCost());   // 钱不够全部榨：够几吨就榨几吨
+    if (full < 0.1) return openMill();
+    if (want < 0.1) { toast(L2([`开机要付工钱和电费（每吨 ${rmF(millCost())}），钱不够。`, `Running the mill costs ${rmF(millCost())} per tonne in wages and power — not enough cash.`]), 'warn'); return openMill(); }
+    state.cash -= cost; left = want;
+    const g = take('good'), st = take('stale'), j = take('junk'), tons = +(g + st + j).toFixed(1);
+    const fruitCost = Math.round(m.cost * Math.min(1, tons / yard0)); m.cost = millYard(m) < 0.1 ? 0 : Math.max(0, m.cost - fruitCost);
+    const cared = m.careM === state.month, old = m.wear >= 2, adj = (cared ? 0.01 : 0) - (old ? 0.02 : 0) + (s.st.worker >= 7 ? 0.005 : 0);
+    const oilRaw = g * (MILL_OER.good + adj) + st * (MILL_OER.stale + adj) + j * (MILL_OER.junk + adj), rate = oilRaw / tons, oil = +oilRaw.toFixed(1);
+    const pk = +(tons * PK_RATE).toFixed(1), pkRM = Math.round(pk * PK_PRICE), efb = +(tons * EFB_RATE).toFixed(1), oilRM = Math.round(oil * m.price);
+    const over = Math.max(0, +(m.cpo + oil - L.tank).toFixed(1)), overRM = Math.round(over * m.price), keep = +(oil - over).toFixed(1);   // 油缸装不下的，马上卖掉
+    m.book = m.cpo + keep > 0 ? (m.cpo * m.book + keep * m.price) / (m.cpo + keep) : m.price;   // 油缸里的油，照榨的时候的油价记账
+    m.cpo = +(m.cpo + keep).toFixed(1); m.efb = +(m.efb + efb).toFixed(1); m.done = +(m.done + tons).toFixed(1); m.run = state.month; m.pressM = state.month;
+    const batch = oilRM + pkRM - fruitCost - cost;
+    state.cash += pkRM + overRM; m.net += batch;   // 厂里的账：一批一批算（果的成本在榨的时候才算）
+    fx('scale') || sfxCoin();
+    const pc = k => ((MILL_OER[k] + adj) * 100).toFixed(1) + '%', why = [];
+    if (j > 0) why.push(L2([`便宜果里混了青果和烂果，${t1(j)} 吨只榨出 ${pc('junk')} 的油`, `The cheap fruit was mixed with unripe and rotten bunches: ${t1(j)} t gave only ${pc('junk')} oil`]));
+    if (j > 0) why.push(L2([`便宜果每吨省 ${rmF(JUNK_OFF)}，可是每吨少榨 ${Math.round((MILL_OER.good - MILL_OER.junk) * 1000)} 公斤油（大约 ${rmF((MILL_OER.good - MILL_OER.junk) * m.price)}）。省了小钱，亏了大钱`, `The cheap fruit saved ${rmF(JUNK_OFF)} per tonne, but each tonne gave ${Math.round((MILL_OER.good - MILL_OER.junk) * 1000)} kg less oil (about ${rmF((MILL_OER.good - MILL_OER.junk) * m.price)}). A small saving, a bigger loss`]));
+    if (st > 0) why.push(L2([`放久了的果 ${t1(st)} 吨，出油少（${pc('stale')}）`, `${t1(st)} t of old fruit gave less oil (${pc('stale')})`]));
+    if (old) why.push(L2(['机器很久没保养，出油率 −2%', 'Machines not serviced for a long time: −2% oil']));
+    if (cared) why.push(L2(['这个月有保养，出油率 +1%', 'Serviced this month: +1% oil']));
+    if (s.st.worker >= 7) why.push(L2(['工人信任你，做事用心，出油率 +0.5%', 'Your workers trust you and work with care: +0.5% oil']));
+    const top = rate >= 0.21 - 1e-9 && tons >= 10;
+    const lesson = j > 0 ? landIdiom('贪小便宜吃大亏', 'tān xiǎo pián yi chī dà kuī', ['贪一点小便宜，结果亏得更多。', 'Grabbing a small bargain can cost you much more.'])
+      : top ? landIdiom('精益求精', 'jīng yì qiú jīng', ['已经做得好了，还要做得更好。', 'Already good — and still trying to do better.']) : '';
+    const c = L2(['：', ': ']);
+    showModal({
+      icon: '🏭', title: L2(['开机榨油！', 'The mill is running!']),
+      body: L2([`这次榨了 <b>${t1(tons)} 吨</b>果。果先用蒸汽蒸熟，打下果粒，再压出红红的毛棕油。`, `You milled <b>${t1(tons)} t</b> of fruit. The bunches are steamed, the fruit is knocked off, then the red crude palm oil is pressed out.`]) +
+        (want < full - 0.05 ? landBox(L2([`⚠️ 钱只够付 ${t1(tons)} 吨的工钱电费，还有 <b>${t1(full - want)} 吨</b>果留在果场。有钱了要快点榨，放到下个月会烂掉一半。`, `⚠️ Your cash only covered ${t1(tons)} t. <b>${t1(full - want)} t</b> is still in the yard — mill it soon, or half will rot next month.`]), '#fef2f2', '#fca5a5') : '') +
+        landBox(`🛢️ ${L2(['毛棕油', 'Crude palm oil'])}${c}<b>${t1(oil)} ${L2(['吨', 't'])}</b> · ${L2(['出油率', 'oil rate'])} <b>${(rate * 100).toFixed(1)}%</b>${over > 0 ? `<br>${L2([`油缸装不下，${t1(over)} 吨马上卖掉`, `The tank was full, so ${t1(over)} t was sold at once`])} +${rmF(overRM)}` : ''}<br>🌰 ${L2(['棕仁', 'Palm kernel'])}${c}${t1(pk)} ${L2(['吨，马上卖掉', 't, sold at once'])}<br>🍂 ${L2(['空果串', 'Empty bunches'])}${c}${t1(efb)} ${L2(['吨。不是垃圾，可以发电、当肥料', 't. Not rubbish — good for power and mulch'])}`) +
+        landBox(`📒 <b>${L2(['这一批的账', 'This batch'])}</b><br>${L2([`油值（${rmF(m.price)}/吨）`, `Oil worth (${rmF(m.price)}/t)`])}${c}+${rmF(oilRM)}<br>${L2(['棕仁', 'Kernel'])}${c}+${rmF(pkRM)}<br>${L2(['果的成本', 'Cost of the fruit'])}${c}−${rmF(fruitCost)}<br>${L2(['工钱和电费', 'Wages and power'])}${c}−${rmF(cost)}<br><b style="color:${batch >= 0 ? '#15803d' : '#dc2626'}">${batch >= 0 ? L2(['这一批赚', 'Profit on this batch']) : L2(['这一批亏', 'Loss on this batch'])}${c}${rmF(Math.abs(batch))}</b>`, '#fffbeb', '#fcd34d') +
+        (why.length ? landBox('💡 ' + why.join('<br>💡 '), '#eff6ff', '#93c5fd') : '') + lesson,
+      choices: [{ label: L2(['回到榨油厂', 'Back to the mill']), btnClass: 'btn-3d', onClick: () => { openMill(); millGoal('press'); if (top) millGoal('oer'); if (m.done >= L.cap * 0.9) millGoal('full'); } }]
+    });
+    saveState(); renderUI();
+  }
+  function millSell() {
+    const m = MX(); if (busy || m.cpo < 0.1) return openMill();
+    const rm = Math.round(m.cpo * m.price), t = m.cpo, diff = Math.round(m.cpo * (m.price - m.book));
+    state.cash += rm; m.net += diff; m.cpo = 0; m.book = 0;
+    if (fx('cash', { exact: true })) flyCoins(); else sfxCoin();
+    toast(L2([`🛢️ 卖掉 ${t1(t)} 吨毛棕油（${rmF(m.price)}/吨）+${rmF(rm)}` + (Math.abs(diff) >= 1 ? `，比榨的时候${diff > 0 ? '多' : '少'} ${rmF(Math.abs(diff))}` : ''), `🛢️ Sold ${t1(t)} t of crude palm oil (${rmF(m.price)}/t) +${rmF(rm)}` + (Math.abs(diff) >= 1 ? `, ${rmF(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than when it was milled` : '')]), 'good');
+    saveState(); renderUI(); openMill();
+  }
+  function millCare() {
+    const m = MX(), L = MILL_LV[m.lv]; if (busy || m.careM === state.month || m.broke) return openMill();
+    if (!spend(L.care)) return openMill();
+    m.careM = state.month; m.net -= L.care; m.wear = Math.min(m.wear, 1);
+    sfxPlant();
+    toast(L2(['🔧 机器上了油、换了零件，跑得顺顺的！', '🔧 Oiled and fitted with new parts — running smoothly!']), 'good');
+    saveState(); renderUI(); openMill();
+  }
+  function millFix() {
+    const m = MX(), L = MILL_LV[m.lv]; if (busy || !m.broke) return openMill();
+    if (!spend(L.fix)) return openMill();
+    m.broke = false; m.wear = 0; m.net -= L.fix;
+    landLesson('🔧', L2(['机器修好了', 'The mill is repaired']), L2([`修理花了 <b>${rmF(L.fix)}</b>。👴 伯伯：每个月花一点小钱保养，比坏了才修便宜多了。`, `The repair cost <b>${rmF(L.fix)}</b>. 👴 Uncle: a little money on servicing each month is far cheaper than a breakdown.`]), ['防患未然', 'fáng huàn wèi rán', ['在麻烦发生以前，先做好准备。', 'Get ready before trouble comes.']], true, openMill);
+  }
+  function millPower() {
+    const m = MX(), s = SS(); if (busy || m.efb < 1 || !millBuilt('bio')) return openMill();
+    const rm = Math.round(m.efb * EFB_RM), t = m.efb;
+    state.cash += rm; m.net += rm; m.efb = 0;
+    if (m.efbM !== state.month) { m.efbM = state.month; s.st.cert = Math.min(100, s.st.cert + 1); }
+    if (fx('cash', { exact: true })) flyCoins(); else sfxCoin();
+    toast(L2([`⚡ 烧了 ${t1(t)} 吨空果串发电：厂里自己用，多的卖给国家电网 +${rmF(rm)}`, `⚡ Burned ${t1(t)} t of empty bunches for power: some for the mill, the rest sold to the grid +${rmF(rm)}`]), 'good');
+    saveState(); renderUI(); openMill(); millGoal('efb');
+  }
+  function millNeed(p) { return Math.max(2, +(plotAcres(p) * 0.5).toFixed(1)); }   // 铺一块园要几吨空果串
+  function openMulch() {
+    const m = MX(), list = ownedPlots().filter(p => overallStage(p) === 4);
+    if (busy || !list.length) return openMill();
+    showModal({
+      icon: '🍂', title: L2(['空果串铺回哪一块园？', 'Mulch which plot?']),
+      body: L2([`空果串铺在树下，慢慢变成有机肥，土也比较不会干。现在有 <b>${t1(m.efb)} 吨</b>。铺了等于这个月施了一次肥，不用钱。`, `Empty bunches laid under the palms slowly turn into organic fertilizer and keep the soil moist. You have <b>${t1(m.efb)} t</b>. Mulching counts as this month's fertilizing — free.`]),
+      choices: list.map(p => { const need = millNeed(p), ok = m.efb >= need && !p.didFert;
+        return { cls: 'station-btn', html: `<div class="st-top"><span>🌴 ${plotName(p)}</span><span class="st-price">${t1(need)} ${L2(['吨', 't'])}</span></div><div class="st-desc">${p.didFert ? L2(['这个月已经施过肥了', 'Already fertilized this month']) : ok ? L2([`养分 ${Math.round(p.food)} → ${Math.min(100, Math.round(p.food) + 40)}`, `Nutrients ${Math.round(p.food)} → ${Math.min(100, Math.round(p.food) + 40)}`]) : L2(['空果串不够', 'Not enough empty bunches'])}</div>`,
+          onClick: millTap(() => { if (!ok || busy) return openMulch(); m.efb = +(m.efb - need).toFixed(1); m.efbM = state.month; p.food = Math.min(100, p.food + 40); p.didFert = true; p.health = Math.min(100, p.health + 5); sfxPlant(); toast(L2([`🍂 ${plotName(p)} 铺好空果串了，省下一次肥料钱！`, `🍂 ${plotName(p)} is mulched — one fertilizer bill saved!`]), 'good'); saveState(); renderUI(); openMill(); millGoal('efb'); }, openMulch) }; })
+        .concat([{ label: L2(['回到榨油厂', 'Back to the mill']), btnClass: 'btn-3d blue', onClick: openMill }])
+    });
+  }
+  function millUp() {
+    const m = MX(); if (busy || m.lv !== 1) return openMill();
+    showModal({
+      icon: '🏗️', title: L2(['加一条生产线？', 'Add a second line?']),
+      body: L2([`要花 <b>${rmF(MILL_UP)}</b>，你现在有 <b>${rmF(state.cash)}</b>。<br>加了以后一个月可以榨 <b>1,000 吨</b>，油缸 500 吨。保养和修理也贵一点（保养 ${rmF(MILL_LV[2].care)}、修理 ${rmF(MILL_LV[2].fix)}）。<br>先想一想：你每个月有那么多果可以榨吗？`, `It costs <b>${rmF(MILL_UP)}</b>; you have <b>${rmF(state.cash)}</b>.<br>The mill will then take <b>1,000 t</b> a month with a 500 t tank. Servicing and repairs cost more too (${rmF(MILL_LV[2].care)} and ${rmF(MILL_LV[2].fix)}).<br>Think first: do you have that much fruit to mill each month?`]),
+      choices: [
+        { label: L2([`确定，加生产线（${rmF(MILL_UP)}）`, `Yes, add the line (${rmF(MILL_UP)})`]), btnClass: 'btn-3d amber', onClick: millTap(() => {
+          if (!spend(MILL_UP)) return openMill();
+          m.lv = 2; sfxFanfare();
+          if (typeof confetti === 'function') confetti({ particleCount: 110, spread: 80, origin: { y: 0.6 } });
+          toast(L2(['🏭 加了一条生产线！现在一个月可以榨 1,000 吨', '🏭 A second line added! The mill now takes 1,000 t a month']), 'good');
+          saveState(); renderUI(); openMill(); }, millUp) },
+        { label: L2(['再想一想', 'Let me think']), btnClass: 'btn-3d blue', onClick: openMill }]
+    });
+  }
+  function millIntro() {
+    MX().seen = true; saveState();
+    showModal({
+      icon: '👴', title: L2(['伯伯教你当厂长', 'Uncle shows you how to run a mill']),
+      body: L2(['👴 伯伯：果卖给果站，是赚「果」的钱。自己有榨油厂，就可以赚「油」的钱。可是当厂长，每个月有几件事要做：', '👴 Uncle: selling to a station earns money from fruit. With your own mill you can earn money from oil. But a manager has a few jobs every month:']) +
+        landBox(L2(['① <b>收果</b>：自己园的果可以送进来，也可以向集果站收果。<br>② <b>开机榨油</b>：1 吨好果大约榨出 200 公斤油。果要新鲜，放久了出油少。<br>③ <b>卖油</b>：油价每个月不同，可以马上卖，也可以先存在油缸。<br>④ <b>保养机器</b>：每个月保养，机器才不会坏。<br>⑤ <b>空果串</b>：榨完剩下的空果串不是垃圾，可以发电，也可以铺回园里当肥料。', '① <b>Get fruit</b>: send in your own, or buy from a collection centre.<br>② <b>Run the mill</b>: 1 t of good fruit gives about 200 kg of oil. Fresh fruit gives more.<br>③ <b>Sell the oil</b>: the price changes every month. Sell now, or keep it in the tank.<br>④ <b>Service the machines</b> every month so they do not break down.<br>⑤ <b>Empty bunches</b> are not rubbish: burn them for power, or mulch your palms.'])) +
+        landBox(L2([`👔 <b>有收果或开机的月份，你就是厂长</b>，那个月就没有经理的固定收入（${rmF(millPassive())}）。做得好赚得比经理多，做不好会亏。<br>不想做的月份什么都不用按，经理照旧帮你打理。`, `👔 <b>In a month when you take in fruit or run the mill, you are the manager</b> — and the hired manager's fixed income (${rmF(millPassive())}) stops for that month. Do it well and you earn more; do it badly and you lose.<br>In months when you do nothing, the hired manager runs it as before.`]), '#eff6ff', '#93c5fd'),
+      tip: L2(['收果以前先算一算：果价、油价都会变，不是每个月都有得赚。', 'Do the sums before buying fruit: fruit and oil prices both change, and not every month makes money.']),
+      choices: [{ label: L2(['我来试试！', 'Let me try!']), btnClass: 'btn-3d', onClick: openMill }]
+    });
+  }
+  function openMill() {
+    if (busy || drvOn() || !millBuilt('mill')) return;
+    const m = MX(), L = MILL_LV[m.lv], bio = millBuilt('bio');
+    if (!m.seen) return millIntro();
+    const yard = millYard(m), room = millRoom(m), now = state.month, f = (zh, en) => L2([zh, en]), c = f('：', ': '), mine = m.run === now;
+    const did = { in: yard >= 0.1 || m.done > 0 || m.buyM === now, press: m.done > 0, care: m.careM === now };
+    const chip = (n, zh, en, ok) => `<span style="display:inline-block;margin:2px 2px;padding:3px 7px;border-radius:999px;font-size:11.5px;font-weight:800;background:${ok ? '#dcfce7' : '#f1f5f9'};color:${ok ? '#166534' : '#475569'};">${ok ? '✅' : n} ${f(zh, en)}</span>`;
+    const flow = `<div style="text-align:center;margin:2px 0 6px;">${chip('①', '收果', 'Fruit', did.in)}→${chip('②', '榨油', 'Mill', did.press)}→${chip('③', '卖油', 'Sell', did.press && m.cpo < 0.1)}→${chip('④', '保养', 'Service', did.care)}→${chip('⑤', '空果串', 'Bunches', m.efbM === now || (did.press && m.efb < 1))}</div>`;
+    const mach = m.broke ? `<b style="color:#dc2626">${f('坏了！要修理', 'Broken! Needs repair')}</b>` : m.wear >= 2 ? `<b style="color:#b45309">${f('很久没保养，容易坏，出油也少', 'Long without service: may break, gives less oil')}</b>` : m.wear === 1 && !did.care ? f('该保养了', 'Due for service') : `<span style="color:#15803d">${f('运转良好', 'Running well')}</span>`;
+    const arrow = m.price > m.prev ? '↑' : m.price < m.prev ? '↓' : '→';
+    const per = Math.round(MILL_OER.good * m.price), pkv = Math.round(PK_RATE * PK_PRICE);
+    const status = landBox(`🌴 ${f('果场', 'Fruit yard')}${c}<b>${t1(yard)} ${f('吨', 't')}</b>${m.stale >= 0.1 ? f(`（${t1(m.stale)} 吨放久了）`, ` (${t1(m.stale)} t is old)`) : ''} · ${f('这个月还可以榨', 'can still mill')} <b>${t1(room)}</b> ${f('吨', 't')}<br>🛢️ ${f('油缸', 'Oil tank')}${c}<b>${t1(m.cpo)}</b> / ${L.tank} ${f('吨', 't')}<br>💹 ${f('毛棕油价', 'Oil price')}${c}<b>${rmF(m.price)}</b>/${f('吨', 't')} ${arrow} ${f(`上个月 ${rmF(m.prev)}`, `last month ${rmF(m.prev)}`)}<br>🍂 ${f('空果串', 'Empty bunches')}${c}${t1(m.efb)} ${f('吨', 't')}<br>🔧 ${f('机器', 'Machines')}${c}${mach}<br>📒 ${f('这个月厂里的账', 'Mill account this month')}${c}<b style="color:${m.net >= 0 ? '#15803d' : '#dc2626'}">${pm(m.net)}</b>${m.lastNet ? ` · ${f('上个月', 'last month')} ${pm(m.lastNet)}` : ''}<br>👔 ${m.broke ? `<b style="color:#dc2626">${f('机器坏了：修好以前，厂里没有收入', 'The mill is broken: no mill income until it is repaired')}</b>` : mine ? f(`这个月你是厂长（没有经理的固定收入 ${rmF(millPassive())}）`, `You are the manager this month (no fixed ${rmF(millPassive())} from the hired manager)`) : f(`这个月还没有收果、开机：经理打理，固定 +${rmF(millPassive())}`, `No fruit taken in or milled yet this month: the hired manager runs it, fixed +${rmF(millPassive())}`)}`);
+    const calc = landBox(f(`🧮 <b>算一算</b>：1 吨好果 → 大约 200 公斤油（${rmF(per)}）+ 棕仁（${rmF(pkv)}），扣工钱电费 ${rmF(millCost())}。这个月集果站的果价是 <b>${rmF(state.basePrice)}</b>/吨。收果来榨，会赚还是会亏？`, `🧮 <b>Do the sums</b>: 1 t of good fruit → about 200 kg of oil (${rmF(per)}) + kernel (${rmF(pkv)}), less ${rmF(millCost())} wages and power. Fruit costs <b>${rmF(state.basePrice)}</b>/t at the collection centre this month. Will buying fruit make or lose money?`), '#eff6ff', '#93c5fd');
+    const goals = `<details style="text-align:left;font-size:12px;margin:4px 0;"><summary style="font-weight:800;cursor:pointer;">🎯 ${f('厂长任务', 'Manager tasks')} ${m.goals.length}/${MILL_GOALS.length}${m.goals.length >= MILL_GOALS.length ? ' 🏆' : ''}${f(`（每个 ${rmF(GOAL_RM)} ⭐）`, ` (${rmF(GOAL_RM)} ⭐ each)`)}</summary>${MILL_GOALS.map(g => `<div style="padding:2px 0;">${m.goals.includes(g.id) ? '✅' : '⬜'} ${L2(g.t)}</div>`).join('')}</details>`;
+    const row = (ico, t, price, desc, fn, cls) => ({ cls: 'station-btn' + (cls || ''), html: `<div class="st-top"><span>${ico} ${t}</span><span class="st-price">${price}</span></div><div class="st-desc">${desc}</div>`, onClick: millTap(fn) });
+    const ch = [];
+    if (m.broke) ch.push(row('🔧', f('修理机器', 'Repair the mill'), rmF(L.fix), f('机器坏了，修好才可以开机。没修好，厂里没有收入。', 'The mill cannot run until it is repaired — and earns nothing meanwhile.'), millFix, ' best'));
+    if (!m.broke && m.buyM !== now && room - yard >= 5) {
+      const q1 = millBuyMax('good'), q2 = millBuyMax('junk');
+      ch.push(row('👓', f('① 向四眼仔油棕集果站收果', '① Buy from Four-Eyes Palm centre'), `${rmF(q1.price)}/${f('吨', 't')}`, f(`果熟、新鲜、秤准，老字号。你最多可以收 ${q1.max} 吨。`, `Ripe, fresh, honestly weighed — a trusted name. You can buy up to ${q1.max} t.`), () => openBuy('good')));
+      ch.push(row('🛻', f('① 路边果贩的便宜果', '① Cheap fruit from a roadside trader'), `${rmF(q2.price)}/${f('吨', 't')}`, f(`“一样的果，算你便宜！”你看到车斗里的果，有些还青青的，有些已经发黑……`, `"Same fruit, cheaper for you!" In his lorry you notice some bunches are still green, and some have turned black…`), () => openBuy('junk')));
+    }
+    if (!m.broke && yard >= 0.1 && room >= 0.1) ch.push(row('🏭', f('② 开机榨油', '② Run the mill'), f(`${t1(Math.min(yard, room))} 吨`, `${t1(Math.min(yard, room))} t`), f(`工钱和电费每吨 ${rmF(millCost())}${bio ? '（有自己的电，便宜一半）' : ''}，一共 ${rmF(Math.round(Math.min(yard, room) * millCost()))}`, `Wages and power ${rmF(millCost())} per t${bio ? ' (own power: half price)' : ''}: ${rmF(Math.round(Math.min(yard, room) * millCost()))} in total`), millPress, ' best'));
+    if (m.cpo >= 0.1) ch.push(row('🛢️', f('③ 卖油', '③ Sell the oil'), rmF(Math.round(m.cpo * m.price)), f(`${t1(m.cpo)} 吨，现在 ${rmF(m.price)}/吨。也可以留着，等下个月的价钱（可能更高，也可能更低）。`, `${t1(m.cpo)} t at ${rmF(m.price)}/t. Or keep it for next month's price — which may be higher or lower.`), millSell));
+    if (!m.broke && m.careM !== now) ch.push(row('🔧', f('④ 保养机器', '④ Service the machines'), rmF(L.care), f('每个月保养：不容易坏，出油率 +1%。', 'Service monthly: fewer breakdowns and +1% oil.'), millCare));
+    if (m.efb >= 1 && bio) ch.push(row('⚡', f('⑤ 空果串拿去发电', '⑤ Burn empty bunches for power'), `+${rmF(Math.round(m.efb * EFB_RM))}`, f(`${t1(m.efb)} 吨全部烧来发电，厂里自己用，多的卖给国家电网。`, `Burn all ${t1(m.efb)} t: power for the mill, the rest sold to the grid.`), millPower));
+    if (m.efb >= 2 && ownedPlots().some(p => overallStage(p) === 4)) ch.push(row('🍂', f('⑤ 空果串铺回园里当肥料', '⑤ Mulch your palms with empty bunches'), f('免费施肥', 'Free fertilizer'), f('铺一块园要的吨数 = 英亩 ÷ 2。', 'Tonnes needed for a plot = acres ÷ 2.'), openMulch));
+    if (m.lv === 1) ch.push(row('🏗️', f('加一条生产线（大榨油厂）', 'Add a second line (big mill)'), rmF(MILL_UP), f('一个月可以榨 1,000 吨，油缸 500 吨。', 'Mills 1,000 t a month, with a 500 t tank.'), millUp));
+    ch.push({ label: f('关闭', 'Close'), btnClass: 'btn-3d blue', onClick: null });
+    showModal({ icon: '🏭', title: `${f('我的', 'My ')}${L2(L.n)}${bio ? f(' + 发电厂', ' + power plant') : ''}`, body: flow + status + calc + goals, choices: ch });
+  }
+  function millCard() {
+    if (!millBuilt('mill') || drvOn()) return '';
+    const m = MX(), yard = millYard(m), mine = m.run === state.month;
+    const line = m.broke ? `<b style="color:#dc2626">${L2(['机器坏了，要修理！没修好，厂里没有收入', 'Broken — needs repair! No mill income until it is fixed'])}</b>`
+      : yard >= 0.1 ? `<b style="color:#b45309">${L2([`果场有 ${t1(yard)} 吨果，等你开机榨油（放到下个月会烂一半）`, `${t1(yard)} t of fruit in the yard, waiting to be milled (half rots next month)`])}</b>`
+      : m.cpo >= 0.1 ? L2([`油缸有 <b>${t1(m.cpo)} 吨</b>油，现在 ${rmF(m.price)}/吨`, `<b>${t1(m.cpo)} t</b> of oil in the tank, now ${rmF(m.price)}/t`])
+      : mine ? L2(['这个月你是厂长 👔', 'You are the manager this month 👔']) : L2([`经理在打理（每月固定 +${rmF(millPassive())}）。自己当厂长，会算的人可以赚更多！`, `The hired manager runs it (fixed +${rmF(millPassive())} a month). Run it yourself — if you do the sums, you can earn more!`]);
+    return `<div class="act-card" style="border-color:#fcd34d;background:#fffbeb;margin-bottom:7px;"><div><div class="act-title">🏭 ${L2(['我的榨油厂', 'My oil mill'])}${millBuilt('bio') ? ' ⚡' : ''} · 🎯 ${m.goals.length}/${MILL_GOALS.length}</div><div class="act-desc">${line}</div></div><button class="act-btn amber" id="bMill" ${busy ? 'disabled' : ''}>${L2(['进厂', 'Open'])}</button></div>`;
+  }
+  // ================= 第 21 段 完 =================
+
 
   let story = null, arrive = null;
   const storyEl = document.getElementById('story');
@@ -4690,6 +4963,8 @@
     if (!state.hasInsurance && cash >= 1000) m('买一份保险吧。大风和生病，什么时候来没有人知道。', 'Buy insurance. Nobody knows when storms or sickness will come.');
     const up = TOOLS.find(x => toolLv(x.id) > 0 && toolLv(x.id) < 3 && cash >= discount(TOOL_UP[x.id][toolLv(x.id) - 1].price) * 3);
     if (up) { const u = TOOL_UP[up.id][toolLv(up.id) - 1]; m(`你的钱够升级工具了：「${u.name[0]}」。${u.desc[0]}。`, `You can afford an upgrade: ${u.name[1]}. ${u.desc[1]}.`); }
+    if (millBuilt('mill') && millYard(MX()) >= 0.1) add(`榨油厂的果场还有 ${t1(millYard(MX()))} 吨果没榨。快去开机，放到下个月会烂掉一半。`, `Your mill yard still holds ${t1(millYard(MX()))} t of fruit. Run the mill soon — left until next month, half of it rots.`);
+    else if (millBuilt('mill') && MX().run < state.month - 1) m('你有榨油厂了。去「成长理财」的「我的榨油厂」自己当厂长：收果、榨油、卖油、保养。会算的人，赚的比交给经理多。', 'You own a mill. Open "My oil mill" in Life & Money and run it yourself: get fruit, mill, sell oil, service the machines. If you do the sums, it earns more than the hired manager.');
     if (ownedPlots().length < 6 && cash >= 4000) m('可以想一想多买一块园。买以前，要看地契，也要算每英亩多少钱。', 'Think about another plot. First check the land title and work out the price per acre.');
     if ((state.filialCount || 0) < 2) m('有空多陪爸爸妈妈和公公婆婆。饮水思源，做人要懂得感恩。', 'Spend time with your parents and grandparents. Remember where you came from and be grateful.');
     if (cash >= 10000) m('村里有人有困难，能帮就帮。一个人走得快，大家一起走得远。', 'When villagers are in trouble, help if you can. Alone you go fast; together you go far.');
@@ -5210,7 +5485,11 @@
         cls: 'station-btn',
         html: `<div class="st-top"><span>${s.ico} ${T3(s.label)}</span><span class="st-price">RM ${s.price}/${tr('吨', 'tonne', 'tan')}</span></div><div class="st-desc">${T3(s.desc)}</div>`,
         onClick: () => runHarvestSequence(s)
-      }))
+      })).concat(millBuilt('mill') && !drvOn() ? [{
+        cls: 'station-btn',
+        html: `<div class="st-top"><span>🏭 ${L2(['自己的榨油厂', 'My own oil mill'])}</span><span class="st-price">${L2(['榨成油', 'Make oil'])}</span></div><div class="st-desc">${MX().broke ? L2(['<b style="color:#dc2626">机器坏了，要先修好才可以榨。</b>果送进去放久了会烂。', '<b style="color:#dc2626">The mill is broken — repair it first.</b> Fruit left waiting will rot.']) : L2([`不卖钱，送进果场，榨成油再卖。这个月机器还可以榨 ${t1(Math.max(0, millRoom(MX()) - millYard(MX())))} 吨。`, `No cash now: the fruit goes to your yard to be milled into oil. The mill can still take ${t1(Math.max(0, millRoom(MX()) - millYard(MX())))} t this month.`])}</div>`,
+        onClick: () => runHarvestSequence({ id: 'mymill', name: '自己的榨油厂', price: 0, stealRate: 0, leakRate: 0 })
+      }] : [])
     });
   }
 
@@ -5218,7 +5497,7 @@
   function runHarvestSequence(station) {
     const p = getPlot();
     if (busy || p.ripeFruit < 0.4) return;
-    state.stationSign = station.name;
+    if (station.id !== 'mymill') state.stationSign = station.name;
     busy = true; renderUI();
     const roadY = H * 0.84;
     const lorry = { type: 'lorry', x: -100, y: roadY, load: 0, stuck: false };
@@ -5263,6 +5542,13 @@
               actors = actors.filter(a => a !== lorry);
               const h = haul(p);   // 罗里载不完的，烂在路边
               const rawTons = +(h.load * toolMult()).toFixed(2);
+              if (station.id === 'mymill') {   // 第 21 段：送进自己的榨油厂，不卖钱
+                p.ripeFruit = 0; p.ripeWait = 0; busy = false;
+                millIn(rawTons);
+                if (h.rot > 0) rotModal([{ p, h, loss: Math.round(h.rot * toolMult() * (state.basePrice - 20)) }]);
+                saveState(); renderUI();
+                return;
+              }
               const lostRatio = station.stealRate + station.leakRate;
               const paidTons = +(rawTons * (1 - lostRatio)).toFixed(2);
               const vipBonus = (station.id === 'siyanzai' && getInsiderTier() >= 3) ? 1.10 : 1.0;
@@ -6719,7 +7005,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     state.activePlotId = 'A'; state.tab = 'work'; state.cash = 0; state.loan = null; state.uncleOwe = 0;
     state.hasLuxuryCar = false; state.financeCount = 0;
     Object.assign(x, { buyer: 0, after: null, dev: null, inv: null, invNo: null, bank: [], lm: null, q: [], ind: [] });
-    s.builds = []; s.wage = 0; s.flags = s.flags.filter(f => f !== 'premium');
+    s.builds = []; s.mill = null; s.wage = 0; s.flags = s.flags.filter(f => f !== 'premium');
     if (state.kidx && Array.isArray(state.kidx.list)) state.kidx.list.forEach(k => { k.job = null; });
     state.drv = { on: true, n: (d.n || 0) + 1, at: state.month, job: null, total: 0, until: 0 };
     khWhenFree(() => { sfxOops(); showModal({ icon: '💔', title: L2(['破产了……', 'Bankrupt…']),
@@ -7162,6 +7448,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     const tierRow = (n, pts, txt, gold) => `<span style="color:${tier >= n ? (gold ? '#b45309' : '#15803d') : '#64748b'};font-weight:${tier >= n ? '800' : '600'};">${tier >= n ? '✅' : '🔒'} ${pts}${tr('分', ' pts', ' mata')} · ${txt}</span>`;
     el.innerHTML = `<div class="act-list">
       ${storyBookCard()}
+      ${millCard()}
       ${landCard()}
       ${kidCard()}
       ${head('var(--green-dark)', tr('🌟 好选择（提高产量、保护家庭、钱生钱）', '🌟 Good choices (more fruit, a safe family, money that grows)', '🌟 Pilihan baik (lebih buah, keluarga selamat, wang bertambah)'))}
@@ -7241,6 +7528,7 @@ const picOf = (k, c) => PIC ? `<img class="${c}" src="img/art/${PIC[k]}.webp" al
     </div>`;
 
     el.querySelector('#bStoryBook')?.addEventListener('click', openStoryBook);
+    el.querySelector('#bMill')?.addEventListener('click', openMill);
     el.querySelector('#bStudy')?.addEventListener('click', doStudy);
     el.querySelector('#bLearnAI')?.addEventListener('click', doLearnAI);
     el.querySelector('#bAskAI')?.addEventListener('click', () => openAIReport());
